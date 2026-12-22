@@ -118,6 +118,19 @@ main{width:100%;height:100dvh;max-width:none;margin:0;padding:0;position:relativ
 
 #map{cursor:grab;touch-action:none;user-select:none}
 #map.dragging{cursor:grabbing}
+#board .device{touch-action:none;user-select:none}
+#devices .jack-hit{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);width:var(--hit,20px);height:var(--hit,20px);border:0;background:transparent;box-shadow:none;padding:0;touch-action:none;cursor:crosshair;z-index:4}
+#devices .jack-hit::before{content:"";position:absolute;inset:25%;border:1.5px solid #ffdf99;border-radius:3px;box-shadow:0 0 5px #31243e;background:#ffdf9933;pointer-events:none}
+#devices .jack-hit[data-used="true"]::before{border-color:#95e5c5;background:#95e5c511;box-shadow:none}
+#devices .jack-hit[data-used="true"]{cursor:default}
+#devices .jack-hit[data-down="true"]::before{border-color:#ff8e72}
+#devices .jack-hit:hover::before,#devices .jack-hit:focus-visible::before,#devices .jack-hit.wire-target::before,#devices .jack-hit.wire-source::before{inset:12%;border:2px solid #aaffdd;background:#83efd055;box-shadow:0 0 10px #83efd0}
+#devices .jack-hit.wire-invalid::before{border-color:#ff8e72;background:#ff8e7244;box-shadow:0 0 8px #ff8e72}
+#devices .jack-hit.wire-ready::before{border-color:#aaffdd}
+#devices .jack-hit .port-label{position:absolute;top:100%;left:50%;transform:translateX(-50%);color:#fff1cc;background:#32283ee8;padding:0 2px;font-size:10px;white-space:nowrap;pointer-events:none}
+#board.wiring,#board.wiring .device{cursor:crosshair}
+#board.wiring .device.wire-hover{border:2px dashed #aaffdd;background:#83efd022}
+#board.wiring .device.wire-blocked{border:2px dashed #ff8e72}
 #resetView:disabled{opacity:.65;cursor:default;transform:none}
 
 #trace{width:min(92vw,740px);max-height:85dvh;padding:0;overflow:auto}
@@ -162,6 +175,7 @@ const mac=i=>'02:00:00:00:00:'+String(i).padStart(2,'0');
 const nodes={pc:{name:'PC-01',kind:'pc',x:17.708333333333336,y:50.917431192660544,ip:'',prefix:24,gw:'',mac:mac(1)},printer:{name:'プリンタ',kind:'printer',x:46.875,y:29.81651376146789,ip:'10.4.1.20',prefix:24,gw:'',mac:mac(2)},pc2:{name:'PC-02',kind:'pc',x:17.708333333333336,y:81.19266055045871,ip:'10.4.1.11',prefix:24,gw:'',mac:mac(3)},sw:{name:'L2スイッチ',kind:'sw',x:43.75,y:64.22018348623854,table:{}},router:{name:'ルータ',kind:'router',x:61.979166666666664,y:64.22018348623854,ip:'10.4.1.1',prefix:24,mac:mac(4),wan:'10.4.2.1',wanPrefix:24,defaultGw:'',wanMac:mac(5)},server:{name:'支社サーバ',kind:'server',x:84.89583333333334,y:50.45871559633027,ip:'10.4.2.8',prefix:24,gw:'10.4.2.1',mac:mac(6)}};
 const stories=['ミナ：新しいPCが届いたよ。まずはプリンタと直接ケーブルでつなごう。PCにIPアドレスを設定し、プリンタを選択してpingを送ってね。','ミナ：社員が増えたよ。プリンタのLANポートは一つしかない。直接接続を外し、スイッチにPC二台とプリンタをつなげば共有できるね。両方のPCからpingを試そう。','ミナ：支社ができたよ。別のIPネットワークにあるサーバへ通信したい。ルータを本社スイッチと支社サーバにつなぎ、PCのゲートウェイを設定してみよう。'];
 let wireTutorialSeen=false;
+let switchPorts={},wireDrag=null,clickWirePort=null,suppressWireClick=false;
 let netCache={},downLinks=new Set(),routerPorts={},wireRouterPort='',traceResult=null,tracePlayable=false;
 let day=0,edges=[],selected=null,source='pc',passed=new Set(),events=[],idx=0,progress=0,running=false,last=0,connecting=false;
 const active=()=>[['pc','printer'],['pc','printer','pc2','sw'],['pc','printer','pc2','sw','router','server']][day];
@@ -211,18 +225,31 @@ const knownRoutes={
  'router|sw':[[220,140],[186,140]],
  'router|server':[[256,140],[295,140],[295,110],[310,110]]
 };
+const switchPreference={pc:'p1',pc2:'p2',printer:'p3',router:'p4',server:'p5'};
+function sockets(id){
+ const [x,y]=xy(id),make=(key,dx,dy,label)=>({id,key,x:x+dx,y:y+dy,label});
+ if(id==='sw')return [make('p1',-18,-4,'1'),make('p2',-18,5,'2'),make('p3',0,-12,'3'),make('p4',18,0,'4'),make('p5',18,-8,'5'),make('p6',18,8,'6'),make('p7',-9,-12,'7'),make('p8',9,-12,'8')];
+ if(id==='router')return [make('lan',-18,0,'LAN'),make('wan',18,0,'WAN')];
+ return [make('eth0',id==='pc'||id==='pc2'?28:-16,id==='server'?0:1,'LAN')];
+}
+function socketPeer(id,key){
+ return neighbors(id).find(peer=>(id==='router'?routerPorts[peer]:id==='sw'?switchPorts[peer]:'eth0')===key);
+}
+function socket(id,key){return sockets(id).find(p=>p.key===key)}
+function defaultSocket(id,peer){
+ const preferred=id==='router'?(peer==='server'?'wan':'lan'):id==='sw'?switchPreference[peer]:'eth0';
+ const free=sockets(id).filter(p=>!socketPeer(id,p.key));
+ return free.find(p=>p.key===preferred)||free[0];
+}
 function port(id,other){
- const [x,y]=xy(id);
- if(id==='pc'||id==='pc2')return [x+28,y+1];
- if(id==='printer')return [x-16,y+1];
- if(id==='server')return [x-16,y];
- if(id==='sw')return other==='pc'?[x-18,y-4]:other==='pc2'?[x-18,y+5]:other==='printer'?[x,y-12]:[x+18,y];
- return (routerPorts[other]||(other==='server'?'wan':'lan'))==='wan'?[x+18,y]:[x-18,y];
+ const key=id==='router'?(routerPorts[other]||(other==='server'?'wan':'lan')):id==='sw'?(switchPorts[other]||switchPreference[other]||'p4'):'eth0';
+ const p=socket(id,key);return [p.x,p.y];
 }
 function cableRoute(a,b){
  let key=a+'|'+b,rev=b+'|'+a;
- if(knownRoutes[key]&&Math.abs(knownRoutes[key][0][0]-port(a,b)[0])<.01&&Math.abs(knownRoutes[key].at(-1)[0]-port(b,a)[0])<.01)return knownRoutes[key];
- if(knownRoutes[rev]&&Math.abs(knownRoutes[rev][0][0]-port(b,a)[0])<.01&&Math.abs(knownRoutes[rev].at(-1)[0]-port(a,b)[0])<.01)return [...knownRoutes[rev]].reverse();
+ const matches=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])<.1;
+ if(knownRoutes[key]&&matches(knownRoutes[key][0],port(a,b))&&matches(knownRoutes[key].at(-1),port(b,a)))return knownRoutes[key];
+ if(knownRoutes[rev]&&matches(knownRoutes[rev][0],port(b,a))&&matches(knownRoutes[rev].at(-1),port(a,b)))return [...knownRoutes[rev]].reverse();
  // Non-standard wiring still uses right-angle corridors, not diagonal lines.
  let p=port(a,b),q=port(b,a),u=p[0],v=q[0];
  let corridor=Math.max(u,v)+10;if(corridor>360)corridor=Math.min(u,v)-10;
@@ -246,10 +273,9 @@ function jack(x,y,color='#526b70'){
  r(x-2.4,y-2.4,4.8,4.8,'#302b38');r(x-1.8,y-1.8,3.6,3.6,color);r(x-1.1,y-1.1,2.2,1.9,'#182933');r(x-1,y+1.15,2,.38,'#e5c981')
 }
 function drawPorts(id){
- let peers=id==='sw'?['pc','pc2','printer','router']:id==='router'?['sw','server']:['sw'];
- for(let peer of peers){let [x,y]=port(id,peer);jack(x,y,neighbors(id).includes(peer)?'#7dd9b6':'#697c80')}
- // Also light connected sockets, including a direct PC-to-printer link.
- for(let peer of neighbors(id)){let [x,y]=port(id,peer);jack(x,y,downLinks.has(linkKey(id,peer))?'#ff8e72':'#79d6ad')}
+ for(let p of sockets(id)){
+  const peer=socketPeer(id,p.key);jack(p.x,p.y,peer?(downLinks.has(linkKey(id,peer))?'#ff8e72':'#79d6ad'):'#697c80');
+ }
 }
 function computer(x,y,t){
  desk(x-29,y+5);
@@ -291,6 +317,13 @@ function office(ms){
  // Cables are visible from the socket to the socket, above the floor/furniture.
  for(let [a,b] of edges)cable(a,b);
  for(let id of active())drawPorts(id);
+ if(wireDrag?.started){
+  const a=wireDrag.from,p=wireDrag.target||wireDrag.point,valid=wireDrag.target&&canWire(a,wireDrag.target);
+  const q=[p.x,p.y],start=[a.x,a.y],mid=(start[0]+q[0])/2,path=[start,[mid,start[1]],[mid,q[1]],q];
+  traceRoute(path);c.strokeStyle='#32283eaa';c.lineWidth=3.4;c.stroke();
+  traceRoute(path);c.strokeStyle=valid?'#aaffdd':wireDrag.target?'#ff8e72':'#ffe6aa';c.lineWidth=1.8;c.stroke();
+  if(!wireDrag.target)jack(q[0],q[1],'#ffe6aa');
+ }
  if(edges.some(([a,b])=>(a==='router'&&b==='server')||(a==='server'&&b==='router'))){box(266,137,8,6,'#6b7078');r(267,139.2,6,1.6,'#83c9c8')}
 
  if(day<2){r(274,41,Math.max(0,right-274),floorH-41,'#29263e75');c.font='bold 9px monospace';c.fillStyle=cream;c.textAlign='center';c.fillText('BRANCH OFFICE',329,153);c.fillText('COMING SOON',329,165);c.textAlign='start'}
@@ -299,6 +332,11 @@ function office(ms){
 function draw(){
  $('day').textContent='DAY 0'+(day+1);
  $('devices').innerHTML=active().map(id=>{let n=nodes[id];return '<button aria-pressed="'+(selected===id)+'" aria-label="'+n.name+'" data-kind="'+n.kind+'" data-node="'+id+'" class="device '+(selected===id?'selected':'')+'" style="left:'+screenX(n.x*384/100)+'px;top:'+screenY(n.y)+'px;width:'+((n.kind==='server'?38:46)*worldScale)+'px;height:'+((n.kind==='server'?65:33)*worldScale)+'px" onclick="choose(\''+id+'\')"><span>'+n.name+'</span></button>'}).join('');
+ $('devices').innerHTML+=active().flatMap(id=>sockets(id).map(p=>{
+  const peer=socketPeer(id,p.key),used=!!peer,down=used&&downLinks.has(linkKey(id,peer));
+  const title=nodes[id].name+' '+(id==='sw'?'ポート '+p.label:p.label)+(used?'（'+nodes[peer].name+' 接続済み）':'（ドラッグして接続）');
+  return '<button class="jack-hit" data-port-node="'+id+'" data-port-key="'+p.key+'" data-used="'+used+'" data-down="'+!!down+'" aria-label="'+title+'" title="'+title+'" style="left:'+screenX(p.x)+'px;top:'+screenY(p.y/218*100)+'px;--hit:'+Math.max(16,(id==='sw'?7:10)*worldScale)+'px">'+(id==='router'?'<span class="port-label">'+p.label+'</span>':'')+'</button>';
+ })).join('');
  updateGuide();
 }
 requestAnimationFrame(office);
@@ -312,7 +350,7 @@ function wireStep(a,b){
  for(let id of [a,b]){if(neighbors(id).length>=cap(id)){
   let other=neighbors(id)[0];return {key:'disconnect',target:id,action:'disconnect',other,title:'不要な配線を外す',text:nodes[id].name+'の空きポートがありません。機器情報から「'+nodes[other].name+'との接続を外す」を選んでください。'}
  }}
- return {key:'wire',target:connecting?(selected===a?b:a):a,action:'wire',a,b,title:nodes[a].name+'と'+nodes[b].name+'を接続',text:connecting?'光っている機器をクリックして、ケーブルの接続先を選んでください。':nodes[a].name+'をクリックし、「ケーブル接続」を押してから'+nodes[b].name+'を選んでください。'};
+ return {key:'wire',target:connecting?(selected===a?b:a):a,action:'wire',a,b,title:nodes[a].name+'と'+nodes[b].name+'を接続',text:connecting?'接続先の空きポートを選んでください。':nodes[a].name+'の光るLANポートから'+nodes[b].name+'のポートまで、ケーブルをドラッグしてつなぎましょう。'};
 }
 function hostOk(id){
  let n=nodes[id],p=nodes.printer;
@@ -368,11 +406,20 @@ function celebrateWire(){
  $('stepHelp').showModal();
 }
 $('stepOK').onclick=()=>{$('stepHelp').close();let g=getGuide();if(g.target)choose(g.target)};
-function choose(id){if(connecting&&selected===id)return;if(connecting&&selected!==id){connecting=false;if(connect(selected,id))selected=id;wireRouterPort='';draw();panel();celebrateWire();return}selected=id;draw();panel()}
-function connect(a,b){
+function choose(id){if(connecting&&selected===id)return;if(connecting&&selected!==id){connecting=false;if(connect(selected,id,clickWirePort?{[selected]:clickWirePort.key}:{}))selected=id;wireRouterPort='';clickWirePort=null;draw();panel();celebrateWire();return}selected=id;draw();panel()}
+function connect(a,b,chosen={}){
+ if(a===b)return status('同じ機器には接続できません');
  if(neighbors(a).includes(b))return status('既に接続されています');
  if([a,b].some(id=>neighbors(id).length>=cap(id)))return status('空きポートがありません。既存のケーブルを外してください。');
- if(a==='router'||b==='router'){let other=a==='router'?b:a,used=Object.values(routerPorts),preferred=wireRouterPort||(other==='server'?'wan':'lan');let p=!used.includes(preferred)?preferred:wireRouterPort?null:['lan','wan'].find(x=>!used.includes(x));if(!p)return status('選択したルータポートは使用中です');routerPorts[other]=p}
+ const ports={};
+ for(const [id,peer] of [[a,b],[b,a]]){
+  const requested=chosen[id]||(id==='router'?wireRouterPort:'');
+  const p=requested?socket(id,requested):defaultSocket(id,peer);
+  if(!p||socketPeer(id,p.key))return status('選択したポートは使用中です');
+  ports[id]=p.key;
+ }
+ if(a==='router'||b==='router')routerPorts[a==='router'?b:a]=ports.router;
+ if(a==='sw'||b==='sw')switchPorts[a==='sw'?b:a]=ports.sw;
  edges.push([a,b]);downLinks.delete(linkKey(a,b));invalidate();status('ケーブルを接続しました');return true
 }
 function invalidate(reset=false){
@@ -467,6 +514,9 @@ function updateCamera(){
  for(let d of $('devices').querySelectorAll('[data-node]')){
   const n=nodes[d.dataset.node];d.style.left=screenX(n.x*384/100)+'px';d.style.top=screenY(n.y)+'px';
  }
+ for(let d of $('devices').querySelectorAll('[data-port-node]')){
+  const p=socket(d.dataset.portNode,d.dataset.portKey);d.style.left=screenX(p.x)+'px';d.style.top=screenY(p.y/218*100)+'px';
+ }
  if(!connecting&&selected&&!$('inspector').hidden){
   const n=nodes[selected],x=screenX(n.x*384/100),y=screenY(n.y),board=$('board');
   if(x<0||x>board.clientWidth||y<0||y>board.clientHeight){$('inspector').hidden=true;selected=null;draw()}
@@ -475,7 +525,7 @@ function updateCamera(){
 }
 let cameraDrag=null,dragFrame=0;
 $('map').addEventListener('pointerdown',e=>{
- if(!e.isPrimary||e.button!==0)return;
+ if(!e.isPrimary||e.button!==0||wireDrag)return;
  e.preventDefault();cameraDrag={id:e.pointerId,x:e.clientX,y:e.clientY,px:panX,py:panY};
  $('map').setPointerCapture(e.pointerId);$('map').classList.add('dragging');
 });
@@ -494,6 +544,94 @@ $('map').addEventListener('pointerup',endCameraDrag);
 $('map').addEventListener('pointercancel',endCameraDrag);
 $('map').addEventListener('lostpointercapture',endCameraDrag);
 $('resetView').onclick=()=>{panX=panY=0;updateCamera()};
+// Drag from a physical RJ45 socket, or from an equipment body with a free socket.
+function canWire(a,b){return !!b&&a.id!==b.id&&!hasLink(a.id,b.id)&&!socketPeer(a.id,a.key)&&!socketPeer(b.id,b.key)}
+function pointerWorld(e){
+ const r=$('board').getBoundingClientRect();
+ return {x:(e.clientX-r.left)/worldScale-worldX-panX,y:(e.clientY-r.top)/worldScale-worldOffset-panY};
+}
+function nearestSocket(id,p,freeOnly=false){
+ return sockets(id).filter(s=>!freeOnly||!socketPeer(id,s.key)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+}
+function dropSocket(point,from){
+ // Prefer the actual jack, then the equipment body (larger touch target).
+ const near=active().flatMap(sockets).map(p=>({p,d:Math.hypot(p.x-point.x,p.y-point.y)})).sort((a,b)=>a.d-b.d)[0];
+ if(near&&near.d<=Math.max(5,10/worldScale))return near.p;
+ for(const id of active()){
+  const [x,y]=xy(id),w=id==='server'?19:23,h=id==='server'?32.5:16.5;
+  if(Math.abs(point.x-x)<=w&&Math.abs(point.y-y)<=h)return nearestSocket(id,point,true)||nearestSocket(id,point);
+ }
+ return null;
+}
+function paintWire(){
+ const d=wireDrag;
+ $('board').classList.toggle('wiring',!!d?.started);
+ for(const el of $('devices').querySelectorAll('[data-port-node]')){
+  const p=socket(el.dataset.portNode,el.dataset.portKey),same=q=>q&&q.id===p.id&&q.key===p.key;
+  el.classList.toggle('wire-source',!!d?.started&&same(d.from));
+  el.classList.toggle('wire-ready',!!d?.started&&canWire(d.from,p));
+  el.classList.toggle('wire-target',!!d?.started&&same(d.target)&&canWire(d.from,p));
+  el.classList.toggle('wire-invalid',!!d?.started&&same(d.target)&&!canWire(d.from,p));
+ }
+ for(const el of $('devices').querySelectorAll('[data-node]')){
+  const hit=!!d?.started&&d.target?.id===el.dataset.node;
+  el.classList.toggle('wire-hover',hit&&canWire(d.from,d.target));
+  el.classList.toggle('wire-blocked',hit&&!canWire(d.from,d.target));
+ }
+}
+function beginDragWire(e){
+ if(!e.isPrimary||e.button!==0||cameraDrag||wireDrag)return;
+ const jackEl=e.target.closest('[data-port-node]'),dev=e.target.closest('[data-node]');
+ if(!jackEl&&!dev)return;
+ const point=pointerWorld(e),from=jackEl?socket(jackEl.dataset.portNode,jackEl.dataset.portKey):nearestSocket(dev.dataset.node,point,true);
+ if(!from||socketPeer(from.id,from.key))return;
+ wireDrag={id:e.pointerId,from,point,target:null,x:e.clientX,y:e.clientY,started:false,wasOpen:!$('inspector').hidden};
+}
+function moveDragWire(e){
+ const d=wireDrag;if(!d||e.pointerId!==d.id)return;
+ if(!d.started&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)return;
+ if(!d.started){
+  d.started=true;connecting=false;wireRouterPort='';clickWirePort=null;$('inspector').hidden=true;
+  $('devices').setPointerCapture(e.pointerId);status('ケーブルを引っ張って接続先の空きポートへ');
+ }
+ e.preventDefault();d.point=pointerWorld(e);d.target=dropSocket(d.point,d.from);paintWire();
+}
+function completeWire(a,b){
+ if(!canWire(a,b))return false;
+ const ok=connect(a.id,b.id,{[a.id]:a.key,[b.id]:b.key});
+ if(ok){selected=b.id;draw();panel();celebrateWire()}return !!ok;
+}
+function endDragWire(e,cancel=false){
+ const d=wireDrag;if(!d||e.pointerId!==d.id)return;
+ wireDrag=null;
+ if(!d.started)return;
+ e.preventDefault();suppressWireClick=true;setTimeout(()=>suppressWireClick=false,0);
+ paintWire();
+ const target=cancel?null:dropSocket(pointerWorld(e),d.from);
+ if(target&&completeWire(d.from,target))return;
+ if(d.wasOpen&&selected)panel();
+ status(cancel||!target?'配線を中止しました':target.id===d.from.id?'同じ機器には接続できません':hasLink(d.from.id,target.id)?'既に接続されています':'接続先のポートは使用中です');
+}
+$('devices').addEventListener('pointerdown',beginDragWire);
+window.addEventListener('pointermove',moveDragWire,{passive:false});
+window.addEventListener('pointerup',e=>endDragWire(e));
+window.addEventListener('pointercancel',e=>endDragWire(e,true));
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&wireDrag){endDragWire({pointerId:wireDrag.id,preventDefault(){}},true)}});
+$('devices').addEventListener('lostpointercapture',e=>{if(e.target===$('devices'))endDragWire(e,true)});
+$('devices').addEventListener('click',e=>{
+ if(suppressWireClick){e.preventDefault();e.stopPropagation();return}
+ const el=e.target.closest('[data-port-node]');if(!el)return;
+ e.preventDefault();e.stopPropagation();
+ const p=socket(el.dataset.portNode,el.dataset.portKey);
+ if(connecting){
+  if(selected===p.id)return;
+  const from=clickWirePort||((selected==='router'&&wireRouterPort)?socket(selected,wireRouterPort):defaultSocket(selected,p.id));
+  connecting=false;wireRouterPort='';clickWirePort=null;
+  if(!from||!completeWire(from,p)){status('接続先のポートは使用中です');draw()}
+ }else if(!socketPeer(p.id,p.key)){
+  selected=p.id;connecting=true;clickWirePort=p;wireRouterPort=p.id==='router'?p.key:'';$('inspector').hidden=true;draw();status('接続先の空きポートをクリック、またはドラッグしてください');
+ }else choose(p.id);
+},true);
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function networkCIDR(ip,p){let x=ipnum(ip);if(x===null||!Number.isInteger(p)||p<0||p>32)return '未設定';let n=(x&(p===0?0:(0xffffffff<<(32-p))))>>>0;return [n>>>24,(n>>>16)&255,(n>>>8)&255,n&255].join('.')+'/'+p}
 function cacheHTML(id){
@@ -519,10 +657,10 @@ function panel(){
  $('panel').innerHTML='<b>'+n.name+'</b>　'+(peers.some(x=>!downLinks.has(linkKey(selected,x)))?'● 接続中':peers.length?'○ リンクダウン':'○ 未接続')+'<div>接続先：'+(peers.map(x=>nodes[x].name).join('、')||'なし')+'</div>'+((g.action==='ping'&&g.target===selected)?pingUI:'')+((g.action==='wire'&&g.target===selected)?cableUI:'')+configs+((g.action==='wire'&&g.target===selected)?'':cableUI)+linkUI+((g.action==='ping'&&g.target===selected)?'':pingUI)+cacheHTML(selected);
  $('panel').scrollTop=0;updateGuide();positionInspector();
 }
-function beginWire(){wireRouterPort=selected==='router'?$('routerPort')?.value||'':'';connecting=true;$('inspector').hidden=true;status('接続先の機器を選んでください')}
-function closePanel(){connecting=false;wireRouterPort='';selected=null;$('inspector').hidden=true;draw();$('cancelWire').hidden=true}
-$('closePanel').onclick=closePanel;$('cancelWire').onclick=()=>{connecting=false;wireRouterPort='';status('配線を中止しました');panel()};
-function disconnect(b){flushPort(selected,b);downLinks.delete(linkKey(selected,b));if(selected==='router'||b==='router')delete routerPorts[selected==='router'?b:selected];edges=edges.filter(e=>!(e.includes(selected)&&e.includes(b)));invalidate();draw();panel();status('ケーブルを外しました')}
+function beginWire(){clickWirePort=null;wireRouterPort=selected==='router'?$('routerPort')?.value||'':'';connecting=true;$('inspector').hidden=true;status('接続先の機器を選んでください')}
+function closePanel(){connecting=false;wireRouterPort='';clickWirePort=null;selected=null;$('inspector').hidden=true;draw();$('cancelWire').hidden=true}
+$('closePanel').onclick=closePanel;$('cancelWire').onclick=()=>{connecting=false;wireRouterPort='';clickWirePort=null;status('配線を中止しました');panel()};
+function disconnect(b){flushPort(selected,b);downLinks.delete(linkKey(selected,b));if(selected==='router'||b==='router')delete routerPorts[selected==='router'?b:selected];if(selected==='sw'||b==='sw')delete switchPorts[selected==='sw'?b:selected];edges=edges.filter(e=>!(e.includes(selected)&&e.includes(b)));invalidate();draw();panel();status('ケーブルを外しました')}
 function ipnum(s){if(typeof s!=='string')return null;let p=s.split('.');return p.length===4&&p.every(x=>/^\d+$/.test(x)&&+x<=255)?p.reduce((a,b)=>(a*256+ +b)>>>0,0):null}
 function same(a,b,p){let x=ipnum(a),y=ipnum(b);return x!==null&&y!==null&&(p===0||(x>>>(32-p))===(y>>>(32-p)))}
 function save(){
@@ -741,5 +879,5 @@ function showTrace(){running=false;updateGuide();$('traceSummary').textContent=e
 $('stepPrev').onclick=previousEvent;
 $('stepNext').onclick=()=>{running=false;nextEvent();updateGuide()};
 $('logBtn').onclick=showTrace;
-$('packet').onclick=$('detail').onclick=inspectPacket;$('pause').onclick=()=>{if(tracePlayable&&events.length&&!(idx===events.length-1&&progress===1)){running=!running;last=performance.now();updateGuide()}};$('help').onclick=()=>{running=false;updateGuide();storyShow()};$('readBook').onclick=()=>{running=false;updateGuide();$('scene').textContent='ネットワーク用語集';$('book').showModal()};$('advance').onclick=()=>{day++;invalidate(true);connecting=false;wireRouterPort='';selected=null;$('inspector').hidden=true;draw();status('新しい機器が追加されました');storyShow()};fitWorld();window.addEventListener('resize',fitWorld);new ResizeObserver(()=>{document.documentElement.style.setProperty('--dock-height',$('dock').offsetHeight+'px');positionInspector()}).observe($('dock'));status('機器を選択してケーブルを接続しよう');storyShow();requestAnimationFrame(tick);
+$('packet').onclick=$('detail').onclick=inspectPacket;$('pause').onclick=()=>{if(tracePlayable&&events.length&&!(idx===events.length-1&&progress===1)){running=!running;last=performance.now();updateGuide()}};$('help').onclick=()=>{running=false;updateGuide();storyShow()};$('readBook').onclick=()=>{running=false;updateGuide();$('scene').textContent='ネットワーク用語集';$('book').showModal()};$('advance').onclick=()=>{day++;invalidate(true);connecting=false;wireRouterPort='';selected=null;$('inspector').hidden=true;draw();status('新しい機器が追加されました');storyShow()};fitWorld();window.addEventListener('resize',fitWorld);new ResizeObserver(()=>{document.documentElement.style.setProperty('--dock-height',$('dock').offsetHeight+'px');positionInspector()}).observe($('dock'));status('LANポートからケーブルを引っ張って接続しよう');storyShow();requestAnimationFrame(tick);
 </script></html>
