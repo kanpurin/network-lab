@@ -1,0 +1,47 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Network Lab | 支社の朝</title>
+<style>
+*{box-sizing:border-box}body{background:#09121e;color:#e6efff;font:15px/1.6 system-ui;margin:0}main{max-width:930px;margin:auto;padding:20px}header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}b,small,summary{color:#5fe7ce}small{letter-spacing:2px}h1{font-size:clamp(22px,4vw,32px);margin:18px 0 4px}p{margin:4px 0 16px;color:#aec2da}section,article{background:#101e30;border:1px solid #283c53;border-radius:16px;padding:16px;margin:12px 0}button,select{background:#192e46;color:inherit;border:1px solid #38516b;padding:10px 13px;font:inherit;border-radius:9px;cursor:pointer}button:hover,select:hover{border-color:#5fe7ce}.go{background:#61e5c8;color:#072124;font-weight:bold}svg{width:100%;display:block;background:radial-gradient(#27394d 1px,transparent 1px) 0 0/16px 16px;margin:10px 0}text{fill:#ddecff;text-anchor:middle;font:bold 17px system-ui}.ip{font:15px monospace;fill:#9fbad6}input{flex:1;min-width:70px;accent-color:#61e5c8}#log{border-left:3px solid #61e5c8;padding-left:12px;margin-top:14px}#old{color:#ffbf75}summary{cursor:pointer}label{display:grid;gap:4px;color:#bdd0e6}#win{background:#103935} @media(max-width:550px){main{padding:10px}section,article{padding:10px}button,select{padding:8px;font-size:14px}svg{margin:16px 0}text{font-size:20px}.ip{font-size:18px}}
+</style>
+<main><header><b>◈　NETWORK LAB</b><button onclick="location.reload()">最初から</button></header>
+<h1>01　支社にだけ届かない</h1><p>青葉物流 ｜ 本社のPCを交換したら、印刷はできるのに支社の在庫サーバに接続できません。両方への ping を成功させてください。</p>
+<section><nav><select id="dst" aria-label="宛先"><option>支社サーバ</option><option>本社プリンタ</option></select><button class="go" id="send">▷ ping 送信</button><b id="score">確認 0 / 2</b></nav>
+<svg viewBox="0 0 600 245"><g stroke="#49647e" fill="none" stroke-width="4"><path d="M68 155H525M213 155V53H325"/></g>
+<g id="nodes"></g><circle id="ghost" r="10" fill="none" stroke="#ffbf75" stroke-width="3" visibility="hidden"/><circle id="dot" r="6" fill="#5fe7ce"/></svg>
+<div class="row"><button id="back" aria-label="前のコマ">◀</button><button id="play">再生</button><button id="next" aria-label="次のコマ">▶</button><input type="range" id="bar" min="0" max="0" value="0" aria-label="通信の時間"><span id="time"></span></div>
+<div id="log" aria-live="polite"></div><div id="old"></div></section>
+<article id="win" hidden><b>✓ MISSION CLEAR　両方の通信が復旧しました</b><div>この構成では /16 だと支社も同じリンク上と判定し、PCは支社サーバ自身のMACアドレスを探します。/24 に直すと、支社宛てのIPパケットをルータのMACアドレス宛てに送れます。</div></article>
+<article><small>PC-01　/　IPv4</small><div class="row"><label>IPアドレス<strong>10.4.1.10</strong></label><label>サブネットマスク<select id="mask"><option value="16">255.255.0.0　/16</option><option value="24">255.255.255.0　/24</option></select></label><label>デフォルトゲートウェイ<select id="gw"><option>10.4.1.1</option><option>10.4.1.99</option><option>未設定</option></select></label></div><p>設定は即時反映。変更後は両方の宛先を再確認してください。</p>
+<details><summary>設計資料とヒント</summary>本社は 10.4.1.0/24、支社は 10.4.2.0/24。ルータは両方に直結し、代理ARPは無効です。PCが最初にARPで探す相手に注目しましょう。</details></article>
+<p>学習範囲　IPv4・ARP・経路選択<br>独自の模擬環境です。毎回ARPキャッシュを空にし、支社側のARPや再試行は省略しています。実際の通信は行いません。</p></main>
+<script>
+const $=id=>document.getElementById(id), P=[[68,155],[213,155],[325,53],[370,155],[525,155]], names=['本社 PC','L2 SW','プリンタ','ルータ','支社サーバ'],ips=['10.4.1.10','','10.4.1.20','10.4.1.1','10.4.2.8'];
+$('nodes').innerHTML=P.map(([x,y],i)=>'<g transform="translate('+x+' '+y+')"><rect x="-55" y="-24" width="110" height="48" rx="11" fill="#17334c" stroke="#5784a8"/><text y="6">'+names[i]+'</text><text class="ip" y="46">'+ips[i]+'</text></g>').join('');
+let hist=[],cur,prev,k=0,timer,ok=new Set();
+function simulate(d){
+let local=d||$('mask').value==='16',target=d?2:4,hop=local?target:3,addr=local?ips[target]:$('gw').value;
+let a=[[0,'宛先 '+ips[target]+' を'+(local?'同一ネットワーク':'別ネットワーク')+'と判定']];
+if(addr==='未設定')return {a,pass:false};
+a.push([1,'ARP 要求　'+addr+' のMACアドレスは？']);
+if(hop===4||addr==='10.4.1.99')return {a,pass:false};
+a.push([hop,'ARP 応答　'+names[hop]+' が応答'],[0,'MACアドレスを取得'],[1,'Echo Request　宛先IP '+ips[target]+' ／ フレーム宛先 '+names[hop]]);
+if(!d)a.push([3,'ルータが支社側へ転送']);
+a.push([target,'Echo Request 到着']);
+if(!d)a.push([3,'Echo Reply が本社側へ戻る']);
+a.push([1,'スイッチがPCへ転送'],[0,'成功　Echo Reply を受信']);
+return {a,pass:true}
+}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='再生'}
+function render(){
+let max=+$('bar').max;$('bar').value=k;$('time').textContent=k+' / '+max;
+function plot(r,id){let [n,msg]=r.a[Math.min(k,r.a.length-1)],e=$(id);e.setAttribute('cx',P[n][0]);e.setAttribute('cy',P[n][1]-18);return msg}
+$('log').textContent='今回　'+plot(cur,'dot');$('ghost').setAttribute('visibility',prev?'visible':'hidden');$('old').textContent=prev?'前回　'+plot(prev,'ghost'):'同じ宛先に再送すると前回と比較できます';
+if(k>=cur.a.length-1&&cur.pass){ok.add(cur.d);$('score').textContent='確認 '+ok.size+' / 2';$('win').hidden=ok.size!==2}
+if(k===max)stop()
+}
+function move(v){stop();if(cur){k=Math.max(0,Math.min(v,+$('bar').max));render()}}
+function play(){if(!cur)return run();if(timer)return stop();if(k===+$('bar').max)k=0;render();$('play').textContent='停止';timer=setInterval(()=>{k++;render()},750)}
+function run(){stop();let d=$('dst').selectedIndex;prev=hist[d];cur=simulate(d);cur.d=d;if(!cur.pass)cur.a.push([0,cur.a.length===1?'失敗　宛先への経路がありません':'失敗　ARP 応答なし。ICMP は未送信']);hist[d]=cur;k=0;$('bar').max=Math.max(cur.a.length,prev?.a.length||0)-1;play()}
+function clearTrace(){stop();cur=prev=null;$('bar').max=0;$('time').textContent='';$('ghost').setAttribute('visibility','hidden');$('dot').setAttribute('cx',68);$('dot').setAttribute('cy',137);$('log').textContent='宛先を選んで ping を送信してください。';$('old').textContent=''}
+$('mask').onchange=$('gw').onchange=()=>{clearTrace();ok.clear();$('score').textContent='確認 0 / 2';$('win').hidden=true};
+$('dst').onchange=clearTrace;$('send').onclick=run;$('play').onclick=play;$('back').onclick=()=>move(k-1);$('next').onclick=()=>move(k+1);$('bar').oninput=e=>move(+e.target.value);clearTrace()
+</script></html>
