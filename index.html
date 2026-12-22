@@ -92,6 +92,28 @@ main{width:100%;height:100dvh;max-width:none;margin:0;padding:0;position:relativ
  #missionFocus{margin-top:2px}#missionText{line-height:1.25}
  #dock{width:55%;max-width:460px}
 }
+
+/* Device-local inspector, positioned by the shared game coordinates. */
+#inspector{
+ inset:auto;left:0;top:0;right:auto;bottom:auto;
+ width:clamp(260px,26vw,345px);min-width:0;max-width:calc(100% - 20px);
+ max-height:calc(100% - 20px);z-index:15;
+ background:#382c50fc;box-shadow:4px 5px #32283e99;
+}
+#inspector::before{
+ content:"";position:absolute;width:13px;height:13px;background:#382c50;
+ border-left:3px solid #ffe6aa;border-bottom:3px solid #ffe6aa;
+ transform:rotate(45deg);pointer-events:none;z-index:-1;
+}
+#inspector[data-side="right"]::before{left:-10px;top:calc(var(--arrow-offset,22px) - 7px)}
+#inspector[data-side="left"]::before{right:-10px;top:calc(var(--arrow-offset,22px) - 7px);transform:rotate(225deg)}
+#inspector[data-side="below"]::before{top:-10px;left:calc(var(--arrow-offset,22px) - 7px);transform:rotate(135deg)}
+#inspector[data-side="above"]::before{bottom:-10px;left:calc(var(--arrow-offset,22px) - 7px);transform:rotate(-45deg)}
+#inspector[data-side="fallback"]::before{display:none}
+#inspector header{flex:none}
+#panel{scrollbar-width:thin;scrollbar-color:#b5a09b #30243e}
+@media (max-width:700px),(max-aspect-ratio:5/4){#inspector{width:min(325px,calc(100% - 20px));max-width:calc(100% - 20px)}}
+@media(max-height:460px) and (min-aspect-ratio:5/4){#inspector{width:clamp(235px,30vw,325px)}}
 </style><main>
 <div id="board"><canvas id="map" width="384" height="260" aria-hidden="true"></canvas><div id="devices"></div><button id="packet" hidden aria-label="通信の詳細"></button>
 <header id="hud"><strong>回線係の日誌 <span id="day"></span></strong><div class="tools"><button id="help">操作ガイド</button><button id="readBook">用語集</button><button onclick="location.reload()">最初から</button></div></header>
@@ -150,7 +172,7 @@ function fitWorld(){
  map.width=Math.round(worldW*DENSITY);map.height=Math.round(worldH*DENSITY);
  // Explicit CSS dimensions preserve the exact aspect ratio (at most one pixel of overscan).
  map.style.width=worldW*worldScale+'px';map.style.height=worldH*worldScale+'px';
- draw();
+ draw();positionInspector();
 }
 function xy(id){return [nodes[id].x*384/100,nodes[id].y*218/100]}
 // Real connector coordinates and cable routes in office-world units.
@@ -313,7 +335,79 @@ $('stepOK').onclick=()=>{$('stepHelp').close();let g=getGuide();if(g.target)choo
 function choose(id){if(connecting&&selected===id)return;if(connecting&&selected!==id){connecting=false;if(connect(selected,id))selected=id;draw();panel();celebrateWire();return}selected=id;draw();panel()}
 function connect(a,b){if(neighbors(a).includes(b))return status('既に接続されています');if([a,b].some(id=>neighbors(id).length>=(id==='sw'?8:id==='router'?2:1)))return status('空きポートがありません。既存のケーブルを外してください。');edges.push([a,b]);invalidate();status('ケーブルを接続しました');return true}
 function invalidate(){running=false;events=[];$('packet').hidden=true;passed.clear();$('advance').hidden=true;nodes.sw.table={}}
-function panel(){if(!selected)return;$('inspector').hidden=false;let n=nodes[selected],g=getGuide();const pingSources=active().filter(x=>['pc','pc2'].includes(x)&&x!==selected);const pingUI=['printer','server','pc','pc2'].includes(selected)&&pingSources.length?'<div class="ping-controls"><label>ping送信元 <select id="src">'+pingSources.map(x=>'<option value="'+x+'"'+(g.action==='ping'&&g.target===selected&&g.source===x?' selected':'')+'>'+nodes[x].name+'</option>').join('')+'</select></label><button data-action="ping" onclick="ping()">この機器にpingを送信</button></div><hr>':'';$('panel').innerHTML='<b>'+n.name+'</b>　'+(neighbors(selected).length?'● 接続中':'○ 未接続')+'<div>接続先：'+(neighbors(selected).map(x=>nodes[x].name).join('、')||'なし')+'</div>'+((g.action==='ping'&&g.target===selected)?pingUI:'')+ (n.kind==='sw'?'<div>MACアドレステーブル：'+(Object.entries(n.table).map(([m,p])=>m+' → '+nodes[p].name).join(' / ')||'空')+'</div>':'<label>IP <input id="ip" value="'+n.ip+'"></label><label>プレフィックス長 <input id="prefix" type="number" min="0" max="32" value="'+n.prefix+'"></label><div>MAC：'+n.mac+'</div>'+(n.kind==='router'?'<div>支社側：'+n.wan+' /24　MAC：'+n.wanMac+'</div>':'<label>ゲートウェイ <input id="gw" value="'+n.gw+'"></label>')+'<button data-action="save" onclick="save()">設定を保存</button>')+' <button data-action="wire" onclick="beginWire()">ケーブル接続</button> '+neighbors(selected).map(x=>'<button data-action="disconnect" data-peer="'+x+'" onclick="disconnect(\''+x+'\')">'+nodes[x].name+'との接続を外す</button>').join(' ')+((g.action==='ping'&&g.target===selected)?'':pingUI);updateGuide()}
+const popupGap=14;
+function intersectArea(a,b){return Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y))}
+function placePopup(a,v,w,natural,obstacles){
+ const margin=10,gap=popupGap,minH=Math.min(150,natural);
+ const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+ let candidates=[];
+ const add=(side,x,y,h)=>{
+  if(h<minH||w>v.w-2*margin)return;
+  h=Math.min(h,v.h-2*margin);
+  x=clamp(x,margin,v.w-margin-w);y=clamp(y,margin,v.h-margin-h);
+  const r={side,x,y,w,h};
+  const dx=Math.max(0,a.x-r.x-r.w,r.x-a.x-a.w),dy=Math.max(0,a.y-r.y-r.h,r.y-a.y-a.h);
+  let proximity=Math.hypot(dx,dy);
+  let score=intersectArea(a,r)*25+(natural-h)*w*.52+Math.max(0,proximity-gap)*w*.65;
+  score+=Math.abs(a.x+a.w/2-(r.x+w/2))*2+Math.abs(a.y+a.h/2-(r.y+h/2))*2;
+  for(let ob of obstacles)score+=intersectArea(ob,r)*ob.weight;
+  candidates.push({...r,score});
+ };
+ const heights=[natural,Math.max(minH,natural*.82),Math.max(minH,natural*.65),minH].map(h=>Math.min(h,v.h-2*margin));
+ // Each side candidate remains physically adjacent, with several vertical/horizontal alignments.
+ for(let h of heights){
+  for(let [side,x] of [['right',a.x+a.w+gap],['left',a.x-gap-w]]){
+   if(x<margin||x+w>v.w-margin)continue;
+   const ys=[a.y,a.y+a.h/2-h/2,a.y+a.h-h,a.y+a.h/2+gap,a.y+a.h/2-h-gap];
+   for(let o of obstacles)if(x<o.x+o.w&&x+w>o.x)ys.push(o.y-h-gap,o.y+o.h+gap);
+   for(let y of ys)add(side,x,y,h);
+  }
+  for(let side of ['below','above']){
+   let available=side==='below'?v.h-margin-(a.y+a.h+gap):a.y-gap-margin;
+   let hh=Math.min(h,available);
+   if(hh<minH)continue;
+   let y=side==='below'?a.y+a.h+gap:a.y-gap-hh;
+   const xs=[a.x,a.x+a.w/2-w/2,a.x+a.w-w];
+   for(let o of obstacles)if(y<o.y+o.h&&y+hh>o.y)xs.push(o.x-w-gap,o.x+o.w+gap);
+   for(let x of xs)add(side,x,y,hh);
+  }
+ }
+ // Extremely small viewports may not have a full side. Choose the least obstructive in-bounds fallback.
+ if(!candidates.length){
+  let h=Math.min(natural,v.h-2*margin);
+  for(let x of [margin,v.w-margin-w,a.x+a.w/2-w/2])for(let y of [margin,v.h-margin-h,a.y+a.h+gap])add('fallback',x,y,h);
+ }
+ return candidates.sort((a,b)=>a.score-b.score)[0]||{side:'fallback',x:margin,y:margin,w,h:Math.max(20,v.h-2*margin)};
+}
+function positionInspector(){
+ const pop=$('inspector'),board=$('board');
+ if(pop.hidden||!selected)return;
+ const el=$('devices').querySelector('[data-node="'+selected+'"]');
+ if(!el)return;
+ const base=board.getBoundingClientRect(),v={w:base.width,h:base.height};
+ if(v.w<20||v.h<20)return;
+ const rect=(e)=>{let b=e.getBoundingClientRect();return{x:b.left-base.left,y:b.top-base.top,w:b.width,h:b.height}};
+ let a=rect(el);
+ // Include the actual hardware edge and its name label, not just the click rectangle.
+ let extra=nodes[selected].kind==='pc'?worldScale*7:worldScale*2;
+ a={x:a.x-extra,y:a.y-worldScale,w:a.w+extra*2,h:a.h+worldScale+18};
+ const obstacles=[];
+ function protect(e,weight){if(!e)return;const b=rect(e);if(b.w&&b.h)obstacles.push({...b,weight})}
+ protect($('hud').querySelector('strong'),3);protect($('hud').querySelector('.tools'),3);protect($('dock'),4);
+ for(let d of $('devices').querySelectorAll('[data-node]'))if(d!==el){let b=rect(d);obstacles.push({...b,h:b.h+18,weight:3})}
+ for(let [x,y] of edges){let pts=cableRoute(x,y);for(let i=1;i<pts.length;i++){
+  let p=pts[i-1],q=pts[i],sx=screenX(p[0]),sy=screenY(p[1]/218*100),tx=screenX(q[0]),ty=screenY(q[1]/218*100),pad=worldScale*1.7+2;
+  obstacles.push({x:Math.min(sx,tx)-pad,y:Math.min(sy,ty)-pad,w:Math.abs(sx-tx)+2*pad,h:Math.abs(sy-ty)+2*pad,weight:1.8});
+ }}
+ pop.style.maxHeight=Math.min(480,v.h-20)+'px';
+ let w=pop.offsetWidth,natural=Math.min(480,v.h-20,pop.offsetHeight);
+ let r=placePopup(a,v,w,natural,obstacles);
+ pop.style.maxHeight=r.h+'px';pop.style.left=r.x+'px';pop.style.top=r.y+'px';pop.dataset.side=r.side;
+ const h=pop.offsetHeight;
+ const arrow=(r.side==='left'||r.side==='right')?Math.max(14,Math.min(h-14,a.y+a.h/2-r.y)):Math.max(14,Math.min(w-14,a.x+a.w/2-r.x));
+ pop.style.setProperty('--arrow-offset',arrow+'px');
+}
+function panel(){if(!selected)return;$('inspector').hidden=false;let n=nodes[selected],g=getGuide();const pingSources=active().filter(x=>['pc','pc2'].includes(x)&&x!==selected);const pingUI=['printer','server','pc','pc2'].includes(selected)&&pingSources.length?'<div class="ping-controls"><label>ping送信元 <select id="src">'+pingSources.map(x=>'<option value="'+x+'"'+(g.action==='ping'&&g.target===selected&&g.source===x?' selected':'')+'>'+nodes[x].name+'</option>').join('')+'</select></label><button data-action="ping" onclick="ping()">この機器にpingを送信</button></div><hr>':'';$('panel').innerHTML='<b>'+n.name+'</b>　'+(neighbors(selected).length?'● 接続中':'○ 未接続')+'<div>接続先：'+(neighbors(selected).map(x=>nodes[x].name).join('、')||'なし')+'</div>'+((g.action==='ping'&&g.target===selected)?pingUI:'')+ (n.kind==='sw'?'<div>MACアドレステーブル：'+(Object.entries(n.table).map(([m,p])=>m+' → '+nodes[p].name).join(' / ')||'空')+'</div>':'<label>IP <input id="ip" value="'+n.ip+'"></label><label>プレフィックス長 <input id="prefix" type="number" min="0" max="32" value="'+n.prefix+'"></label><div>MAC：'+n.mac+'</div>'+(n.kind==='router'?'<div>支社側：'+n.wan+' /24　MAC：'+n.wanMac+'</div>':'<label>ゲートウェイ <input id="gw" value="'+n.gw+'"></label>')+'<button data-action="save" onclick="save()">設定を保存</button>')+' <button data-action="wire" onclick="beginWire()">ケーブル接続</button> '+neighbors(selected).map(x=>'<button data-action="disconnect" data-peer="'+x+'" onclick="disconnect(\''+x+'\')">'+nodes[x].name+'との接続を外す</button>').join(' ')+((g.action==='ping'&&g.target===selected)?'':pingUI);$('panel').scrollTop=0;updateGuide();positionInspector()}
 function beginWire(){connecting=true;$('inspector').hidden=true;status('接続先の機器を選んでください')}
 function closePanel(){connecting=false;selected=null;$('inspector').hidden=true;draw();$('cancelWire').hidden=true}
 $('closePanel').onclick=closePanel;$('cancelWire').onclick=()=>{connecting=false;status('配線を中止しました');panel()};
@@ -329,5 +423,5 @@ let destination='',result=false;
 function finish(){running=false;status(result?'成功：Echo Replyを受信':'失敗：応答経路を確認してください');if(result){passed.add(source+'>'+destination);let win=day===0?passed.has('pc>printer'):day===1?passed.has('pc>printer')&&passed.has('pc2>printer'):passed.has('pc>server');if(win){$('advance').hidden=day===2;status(day===2?'全ステージクリア！':'目標達成！ 次の日へ進めます。')}}if(!$('inspector').hidden)panel();updateGuide()}
 function tick(t){if(running&&events[idx]){progress+=Math.min(80,t-last)/1200;if(progress>=1){let e=events[idx];if(e.b==='sw')nodes.sw.table[e.frame.srcMAC]=e.a;progress=0;if(idx===events.length-1){progress=1;finish()}else{idx++;status(events[idx].frame.type)}}}last=t;let e=events[idx];if(e){let [x,y]=pointOnCable(e.a,e.b,progress);$('packet').style.left=screenX(x)+'px';$('packet').style.top=screenY(y/218*100)+'px'}requestAnimationFrame(tick)}
 function inspectPacket(){if(!events[idx])return status('まだ通信がありません');running=false;updateGuide();let e=events[idx];$('fields').textContent='区間：'+nodes[e.a].name+' → '+nodes[e.b].name+'\n\n'+Object.entries(e.frame).map(([k,v])=>k+'：'+v).join('\n');$('inspect').showModal()}
-$('packet').onclick=$('detail').onclick=inspectPacket;$('pause').onclick=()=>{if(events.length&&!(idx===events.length-1&&progress===1)){running=!running;last=performance.now();updateGuide()}};$('help').onclick=()=>{running=false;updateGuide();storyShow()};$('readBook').onclick=()=>{running=false;updateGuide();$('scene').textContent='ネットワーク用語集';$('book').showModal()};$('advance').onclick=()=>{day++;invalidate();connecting=false;selected=null;$('inspector').hidden=true;draw();status('新しい機器が追加されました');storyShow()};fitWorld();window.addEventListener('resize',fitWorld);new ResizeObserver(()=>document.documentElement.style.setProperty('--dock-height',$('dock').offsetHeight+'px')).observe($('dock'));status('機器を選択してケーブルを接続しよう');storyShow();requestAnimationFrame(tick);
+$('packet').onclick=$('detail').onclick=inspectPacket;$('pause').onclick=()=>{if(events.length&&!(idx===events.length-1&&progress===1)){running=!running;last=performance.now();updateGuide()}};$('help').onclick=()=>{running=false;updateGuide();storyShow()};$('readBook').onclick=()=>{running=false;updateGuide();$('scene').textContent='ネットワーク用語集';$('book').showModal()};$('advance').onclick=()=>{day++;invalidate();connecting=false;selected=null;$('inspector').hidden=true;draw();status('新しい機器が追加されました');storyShow()};fitWorld();window.addEventListener('resize',fitWorld);new ResizeObserver(()=>{document.documentElement.style.setProperty('--dock-height',$('dock').offsetHeight+'px');positionInspector()}).observe($('dock'));status('機器を選択してケーブルを接続しよう');storyShow();requestAnimationFrame(tick);
 </script></html>
