@@ -1,0 +1,24 @@
+const fs=require('fs'),assert=require('assert');
+const html=fs.readFileSync(require('path').join(__dirname,'../index.html'),'utf8');const ip=html.slice(html.indexOf('function ipnum('),html.indexOf('function save(){'));const eng=html.slice(html.indexOf('// IPv4/Ethernet educational simulator'),html.indexOf("let destination='',result=false;"));const sim=new Function(ip+'\n'+eng+';return simulateNetwork')();
+const mac=n=>'02:00:00:00:00:'+('0'+n).slice(-2);
+const scope={enabled:true,start:'10.4.1.100',end:'10.4.1.101',prefix:24,gw:'10.4.1.1',seconds:3600};
+const host=(name,ip,m,extra={})=>({name,kind:'pc',ip,prefix:24,gw:'',mac:mac(m),...extra});
+const nodes={pc3:host('PC-03','',1),pc4:host('PC-04','',2),printer:host('プリンタ','10.4.1.20',3),sw:{name:'SW',kind:'sw'},router:{name:'router',kind:'router',ip:'10.4.1.1',prefix:24,mac:mac(4),wan:'10.4.2.1',wanPrefix:24,wanMac:mac(5)},dhcp:host('DHCP','10.4.1.2',6,{kind:'server',dhcp:scope}),server:host('支社','10.4.2.8',7,{kind:'server',gw:'10.4.2.1',dhcp:{...scope,start:'10.4.2.100',end:'10.4.2.110',gw:'10.4.2.1'}})};
+const edges=[['pc3','sw'],['pc4','sw'],['printer','sw'],['router','sw'],['router','server'],['dhcp','sw']];
+const base={nodes,edges,ports:{sw:'lan',server:'wan'},source:'pc3',mode:'dhcp',now:1000};
+function test(name,options={},modify=()=>{},check=()=>{}){const n=JSON.parse(JSON.stringify(nodes));modify(n);const r=sim({...base,nodes:n,...options});check(r,r.events.map(e=>e.code));console.log('PASS',name,r.outcome.summary);return r}
+const has=(c,x)=>assert(c.includes(x),x);
+const ok=test('DORA',{},()=>{},(r,c)=>{assert(r.outcome.ok);assert.equal(r.outcome.ip,'10.4.1.100');for(let k of ['DHCP_DISCOVER','DHCP_OFFER','DHCP_REQUEST','DHCP_ACK','DHCP_BOUND','DHCP_PROBE','DHCP_BROADCAST_DROP','MAC_LEARN'])has(c,k);assert.equal(r.events[0].state.dhcp.client.ip,'');assert.equal(r.events.at(-1).state.dhcp.client.ip,'10.4.1.100');const discover=r.events.find(e=>e.code==='DHCP_DISCOVER').frame;assert.equal(discover.srcPort,68);assert.equal(discover.dstPort,67);assert.equal(discover.srcIP,'0.0.0.0');assert.equal(discover.dstMAC,'ff:ff:ff:ff:ff:ff');assert.equal(r.events.find(e=>e.code==='DHCP_REQUEST').frame.requestedIP,'10.4.1.100');assert.equal(r.events.find(e=>e.code==='DHCP_ACK').frame.srcPort,67)});
+const two=test('second unique lease',{source:'pc4',leases:ok.leases},()=>{},r=>assert.equal(r.outcome.ip,'10.4.1.101'));
+test('full pool',{source:'pc4',leases:ok.leases},n=>n.dhcp.dhcp.end='10.4.1.100',(r,c)=>{assert(!r.outcome.ok);has(c,'DHCP_NO_OFFER')});
+test('reuse same client',{leases:two.leases},()=>{},r=>assert.equal(r.outcome.ip,'10.4.1.100'));
+test('expired lease',{source:'pc4',leases:ok.leases,now:4000000},()=>{},r=>assert.equal(r.outcome.ip,'10.4.1.100'));
+test('server off',{},n=>n.dhcp.dhcp.enabled=false,(r,c)=>{assert(!r.outcome.ok);has(c,'DHCP_DISABLED');has(c,'DHCP_BROADCAST_DROP');assert(!c.includes('DHCP_OFFER'))});
+test('link down',{down:['dhcp|sw']},()=>{},(r,c)=>{assert(!r.outcome.ok);has(c,'DHCP_TIMEOUT')});
+test('wrong scope',{},n=>n.dhcp.dhcp.start='10.4.2.100',(r,c)=>{assert(!r.outcome.ok);has(c,'DHCP_NO_OFFER')});
+test('wrong gateway',{},n=>n.dhcp.dhcp.gw='10.4.1.99',r=>{assert(r.outcome.ok);assert.equal(r.outcome.gw,'10.4.1.99')});
+test('wrong prefix',{},n=>n.dhcp.dhcp.prefix=16,r=>{assert(r.outcome.ok);assert.equal(r.outcome.prefix,16)});
+test('NAK',{},n=>n.dhcp.dhcp.nak=true,(r,c)=>{assert(!r.outcome.ok);has(c,'DHCP_NAK');assert(!r.events.at(-1).state.dhcp.client.ip)});
+test('static IP collision',{},n=>n.printer.ip='10.4.1.100',(r,c)=>{assert(!r.outcome.ok);has(c,'DHCP_DECLINE');assert(r.leases.dhcp['DECLINED:10.4.1.100'])});
+test('two servers on LAN',{edges:edges.filter(e=>!e.includes('server')).concat([['server','sw']])},n=>{n.server.ip='10.4.1.3';n.server.dhcp={...scope,start:'10.4.1.120',end:'10.4.1.125'}},(r,c)=>{assert(r.outcome.ok);has(c,'DHCP_MULTIPLE_OFFERS');has(c,'DHCP_NOT_SELECTED')});
+console.log('DHCP tests complete');
