@@ -122,9 +122,10 @@ main{width:100%;height:100dvh;max-width:none;margin:0;padding:0;position:relativ
 #devices .jack-hit{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);width:var(--hit,20px);height:var(--hit,20px);border:0;background:transparent;box-shadow:none;padding:0;touch-action:none;cursor:crosshair;z-index:4}
 #devices .jack-hit::before{content:"";position:absolute;inset:25%;border:1.5px solid #ffdf99;border-radius:3px;box-shadow:0 0 5px #31243e;background:#ffdf9933;pointer-events:none}
 #devices .jack-hit[data-used="true"]::before{border-color:#95e5c5;background:#95e5c511;box-shadow:none}
-#devices .jack-hit[data-used="true"]{cursor:default}
+#devices .jack-hit[data-used="true"]{cursor:pointer}
 #devices .jack-hit[data-down="true"]::before{border-color:#ff8e72}
 #devices .jack-hit:hover::before,#devices .jack-hit:focus-visible::before,#devices .jack-hit.wire-target::before,#devices .jack-hit.wire-source::before{inset:12%;border:2px solid #aaffdd;background:#83efd055;box-shadow:0 0 10px #83efd0}
+#devices .jack-hit[data-used="true"]:hover::before{border-color:#ff9d90;background:#ff8e7244;box-shadow:0 0 8px #ff8e72}
 #devices .jack-hit.wire-invalid::before{border-color:#ff8e72;background:#ff8e7244;box-shadow:0 0 8px #ff8e72}
 #devices .jack-hit.wire-ready::before{border-color:#aaffdd}
 #devices .jack-hit .port-label{position:absolute;top:100%;left:50%;transform:translateX(-50%);color:#fff1cc;background:#32283ee8;padding:0 2px;font-size:10px;white-space:nowrap;pointer-events:none}
@@ -348,7 +349,7 @@ function draw(){
  $('devices').innerHTML=active().map(id=>{let n=nodes[id];return '<button aria-pressed="'+(selected===id)+'" aria-label="'+n.name+'" data-kind="'+n.kind+'" data-node="'+id+'" class="device '+(selected===id?'selected':'')+'" style="left:'+screenX(n.x*384/100)+'px;top:'+screenY(n.y)+'px;width:'+((n.kind==='server'?38:46)*worldScale)+'px;height:'+((n.kind==='server'?65:33)*worldScale)+'px" onclick="choose(\''+id+'\')"><span>'+n.name+'</span></button>'}).join('');
  $('devices').innerHTML+=active().flatMap(id=>sockets(id).map(p=>{
   const peer=socketPeer(id,p.key),used=!!peer,down=used&&downLinks.has(linkKey(id,peer));
-  const title=nodes[id].name+' '+(id==='sw'?'ポート '+p.label:p.label)+(used?'（'+nodes[peer].name+' 接続済み）':'（ドラッグして接続）');
+  const title=nodes[id].name+' '+(id==='sw'?'ポート '+p.label:p.label)+(used?'（'+nodes[peer].name+' 接続済み・ダブルクリックで解除）':'（ドラッグして接続）');
   return '<button class="jack-hit" data-port-node="'+id+'" data-port-key="'+p.key+'" data-used="'+used+'" data-down="'+!!down+'" aria-label="'+title+'" title="'+title+'" style="left:'+screenX(p.x)+'px;top:'+screenY(p.y/218*100)+'px;--hit:'+Math.max(16,(id==='sw'?7:10)*worldScale)+'px">'+(id==='router'?'<span class="port-label">'+p.label+'</span>':'')+'</button>';
  })).join('');
  updateGuide();
@@ -362,7 +363,7 @@ function cap(id){return id==='sw'?8:id==='router'?2:1}
 function wireStep(a,b){
  if(hasLink(a,b)){if(downLinks.has(linkKey(a,b)))return {key:'linkdown',target:a,action:'link',other:b,title:'リンクダウンを復旧する',text:nodes[a].name+'の機器情報から「'+nodes[b].name+'：復旧」を押してください。'};return {done:true}}
  for(let id of [a,b]){if(neighbors(id).length>=cap(id)){
-  let other=neighbors(id)[0];return {key:'disconnect',target:id,action:'disconnect',other,title:'不要な配線を外す',text:nodes[id].name+'の空きポートがありません。機器情報から「'+nodes[other].name+'との接続を外す」を選んでください。'}
+  let other=neighbors(id)[0];return {key:'disconnect',target:id,action:'disconnect',other,title:'不要な配線を外す',text:nodes[id].name+'の空きポートがありません。'+nodes[other].name+'に接続しているLANポートをダブルクリックして外してください。'}
  }}
  return {key:'wire',target:connecting?(selected===a?b:a):a,action:'wire',a,b,title:nodes[a].name+'と'+nodes[b].name+'を接続',text:connecting?'接続先の空きポートを選んでください。':nodes[a].name+'の光るLANポートから'+nodes[b].name+'のポートまで、ケーブルをドラッグしてつなぎましょう。'};
 }
@@ -383,7 +384,7 @@ function pingStep(a,b){
 }
 function getGuide(){
  let steps=day===0?[wireStep('pc','printer'),configStep('pc'),pingStep('pc','printer')]:day===1?[
-  hasLink('pc','printer')?{key:'unlink',target:'pc',action:'disconnect',other:'printer',title:'直接接続を外す',text:'PC-01を開き、「プリンタとの接続を外す」を押してください。スイッチを使って共有できる構成に変更します。'}:{done:true},
+  hasLink('pc','printer')?{key:'unlink',target:'pc',action:'disconnect',other:'printer',title:'直接接続を外す',text:'PC-01またはプリンタの接続済みLANポートをダブルクリックして、直接接続を外しましょう。スイッチを使って共有できる構成に変更します。'}:{done:true},
   wireStep('pc','sw'),wireStep('pc2','sw'),wireStep('printer','sw'),configStep('pc'),configStep('pc2'),pingStep('pc','printer'),pingStep('pc2','printer')
  ]:[wireStep('sw','router'),wireStep('router','server'),configStep('pc'),configStep('pc',true),pingStep('pc','server')];
  let index=steps.findIndex(s=>!s.done);
@@ -638,6 +639,9 @@ $('devices').addEventListener('click',e=>{
  const el=e.target.closest('[data-port-node]');if(!el)return;
  e.preventDefault();e.stopPropagation();
  const p=socket(el.dataset.portNode,el.dataset.portKey);
+ // Do not replace the occupied socket DOM on the first click: the second
+ // click must reach the same target to produce a native dblclick.
+ if(socketPeer(p.id,p.key)){status('接続済み：ダブルクリックでケーブルを外す');return}
  if(connecting){
   if(selected===p.id)return;
   const from=clickWirePort||((selected==='router'&&wireRouterPort)?socket(selected,wireRouterPort):defaultSocket(selected,p.id));
@@ -646,6 +650,14 @@ $('devices').addEventListener('click',e=>{
  }else if(!socketPeer(p.id,p.key)){
   selected=p.id;connecting=true;clickWirePort=p;wireRouterPort=p.id==='router'?p.key:'';$('inspector').hidden=true;draw();status('接続先の空きポートをクリック、またはドラッグしてください');
  }else choose(p.id);
+},true);
+$('devices').addEventListener('dblclick',e=>{
+ const el=e.target.closest('[data-port-node]');if(!el)return;
+ const p=socket(el.dataset.portNode,el.dataset.portKey),peer=p&&socketPeer(p.id,p.key);
+ if(!peer)return;
+ e.preventDefault();e.stopPropagation();
+ connecting=false;clickWirePort=null;wireRouterPort='';
+ disconnectLink(p.id,peer);
 },true);
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function networkCIDR(ip,p){let x=ipnum(ip);if(x===null||!Number.isInteger(p)||p<0||p>32)return '未設定';let n=(x&(p===0?0:(0xffffffff<<(32-p))))>>>0;return [n>>>24,(n>>>16)&255,(n>>>8)&255,n&255].join('.')+'/'+p}
@@ -673,7 +685,14 @@ function panel(){
 function beginWire(){clickWirePort=null;wireRouterPort=selected==='router'?$('routerPort')?.value||'':'';connecting=true;$('inspector').hidden=true;status('接続先の機器を選んでください')}
 function closePanel(){connecting=false;wireRouterPort='';clickWirePort=null;selected=null;$('inspector').hidden=true;draw();$('cancelWire').hidden=true}
 $('closePanel').onclick=closePanel;$('cancelWire').onclick=()=>{connecting=false;wireRouterPort='';clickWirePort=null;status('配線を中止しました');panel()};
-function disconnect(b){flushPort(selected,b);downLinks.delete(linkKey(selected,b));if(selected==='router'||b==='router')delete routerPorts[selected==='router'?b:selected];if(selected==='sw'||b==='sw')delete switchPorts[selected==='sw'?b:selected];edges=edges.filter(e=>!(e.includes(selected)&&e.includes(b)));invalidate();draw();panel();status('ケーブルを外しました')}
+function disconnectLink(a,b){
+ if(!a||!b||!hasLink(a,b))return false;
+ flushPort(a,b);downLinks.delete(linkKey(a,b));if(a==='router'||b==='router')delete routerPorts[a==='router'?b:a];if(a==='sw'||b==='sw')delete switchPorts[a==='sw'?b:a];
+ edges=edges.filter(e=>!(e.includes(a)&&e.includes(b)));invalidate();draw();
+ if(selected&&!$('inspector').hidden)panel();
+ status(nodes[a].name+'と'+nodes[b].name+'のケーブルを外しました');return true;
+}
+function disconnect(b){return disconnectLink(selected,b)}
 function ipnum(s){if(typeof s!=='string')return null;let p=s.split('.');return p.length===4&&p.every(x=>/^\d+$/.test(x)&&+x<=255)?p.reduce((a,b)=>(a*256+ +b)>>>0,0):null}
 function same(a,b,p){let x=ipnum(a),y=ipnum(b);return x!==null&&y!==null&&(p===0||(x>>>(32-p))===(y>>>(32-p)))}
 function save(){
