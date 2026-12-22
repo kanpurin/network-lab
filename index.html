@@ -66,6 +66,8 @@ main{width:100%;height:100dvh;max-width:none;margin:0;padding:0;position:relativ
  #inspector{right:5px;bottom:5px;max-height:55dvh;width:32vw;min-width:220px}
  #panel{font-size:11px}
 }
+#board .device.selected{border-color:#83efd0c0;background:#83efd010;box-shadow:0 0 7px #83efd080}
+#board #packet{width:clamp(10px,1.25vw,17px);height:clamp(10px,1.25vw,17px);border:1px solid #ffffff;box-shadow:0 0 7px #63f4c1,0 0 11px #63f4c1}
 </style><main>
 <div id="board"><canvas id="map" width="384" height="260" aria-hidden="true"></canvas><div id="devices"></div><button id="packet" hidden aria-label="通信の詳細"></button>
 <header id="hud"><strong>回線係の日誌 <span id="day"></span></strong><div class="tools"><button id="help">操作ガイド</button><button id="readBook">用語集</button><button onclick="location.reload()">最初から</button></div></header>
@@ -90,10 +92,16 @@ const stories=['ミナ：新しいPCが届いたよ。まずはプリンタと�
 let day=0,edges=[],selected=null,source='pc',passed=new Set(),events=[],idx=0,progress=0,running=false,last=0,connecting=false;
 const active=()=>[['pc','printer'],['pc','printer','pc2','sw'],['pc','printer','pc2','sw','router','server']][day];
 const c=$('map').getContext('2d'),ink='#32283e',cream='#ffe6aa',teal='#63f4c1';
-function r(x,y,w,h,f){c.fillStyle=f;c.fillRect(Math.round(x),Math.round(y),w,h)}
-function box(x,y,w,h,f){r(x,y,w,h,ink);r(x+2,y+2,w-4,h-4,f);r(x+2,y+2,w-4,2,'#ffffff52')}
+const DENSITY=3;
+function r(x,y,w,h,f){c.fillStyle=f;c.fillRect(Math.round(x*DENSITY)/DENSITY,Math.round(y*DENSITY)/DENSITY,w,h)}
+function box(x,y,w,h,f){r(x,y,w,h,ink);r(x+1,y+1,w-2,h-2,f);r(x+1,y+1,w-2,.65,'#ffffff55')}
 function plant(x,y){box(x-6,y,13,11,'#c96045');for(let i=-1;i<2;i++){box(x+i*6-4,y-13+(i?3:-4),9,14,i?'#338471':'#73bb65');r(x+i*6-2,y-9,2,5,'#a7d968')}}
-function desk(x,y){r(x-2,y+8,62,23,'#70455766');box(x,y,58,26,'#99545b');box(x,y,58,19,'#e5965f');r(x+4,y+5,50,2,'#ffc27a')}
+function desk(x,y){
+ r(x+1,y+8,60,25,'#62405235');box(x,y+13,58,13,'#975f55');
+ r(x+3,y+16,4,9,'#654253');r(x+51,y+16,4,9,'#654253');
+ box(x,y,58,18,'#dfa16b');r(x+2,y+2,54,.7,'#ffe1a6');r(x+3,y+14,52,.8,'#be825e');
+ for(let k=0;k<3;k++)r(x+5+k*15,y+5+k%2,11,.33,'#bb825b66');
+}
 function person(x,y,f,t){box(x-8,y,17,15,f);box(x-9,y-16,19,19,'#ffc18e');r(x-10,y-17,21,8,ink);r(x-6,y-19,13,3,ink);r(x-10,y-11,5,9,ink);r(x-5,y-15,10,2,'#744054');r(x-2,y-7,2,3,ink);r(x+6,y-7,2,3,ink);r(x-4,y-3,3,2,'#ee775f');r(x+5,y+6+t,8,4,cream);r(x-6,y+15,5,3,ink);r(x+3,y+15,5,3,ink)}
 
 let worldH=260,worldOffset=0;
@@ -103,33 +111,97 @@ function fitWorld(){
  const portrait=matchMedia('(max-aspect-ratio:5/4), (max-width:700px)').matches;
  worldOffset=portrait?Math.round($('hud').getBoundingClientRect().bottom/Math.max(px,.01)+4):0;
  worldH=Math.max(260+worldOffset,Math.round(h/Math.max(px,.01)));
- $('map').height=worldH;
+ $('map').width=384*DENSITY;$('map').height=worldH*DENSITY;
  draw();
 }
 function xy(id){return [nodes[id].x*384/100,nodes[id].y*218/100]}
-function cable(a,b){let [x,y]=xy(a),[u,v]=xy(b);c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.strokeStyle=ink;c.lineWidth=4;c.stroke();c.strokeStyle='#f8c94c';c.lineWidth=2;c.stroke()}
-function computer(x,y,t){desk(x-29,y+5);box(x-16,y-11,32,21,'#637487');r(x-12,y-7,24,12,'#173750');r(x-10,y-5,15,2,teal);r(x-10,y,7+t*6,2,teal);box(x-11,y+12,24,8,cream)}
+// Real connector coordinates and cable routes in office-world units.
+const knownRoutes={
+ 'pc|printer':[[96,112],[108,112],[108,100],[145,100],[145,66],[164,66]],
+ 'pc|sw':[[96,112],[112,112],[112,136],[150,136]],
+ 'pc2|sw':[[96,178],[112,178],[112,145],[150,145]],
+ 'printer|sw':[[164,66],[145,66],[145,118],[168,118],[168,128]],
+ 'router|sw':[[220,140],[186,140]],
+ 'router|server':[[256,140],[295,140],[295,110],[310,110]]
+};
+function port(id,other){
+ const [x,y]=xy(id);
+ if(id==='pc'||id==='pc2')return [x+28,y+1];
+ if(id==='printer')return [x-16,y+1];
+ if(id==='server')return [x-16,y];
+ if(id==='sw')return other==='pc'?[x-18,y-4]:other==='pc2'?[x-18,y+5]:other==='printer'?[x,y-12]:[x+18,y];
+ return other==='server'?[x+18,y]:[x-18,y];
+}
+function cableRoute(a,b){
+ let key=a+'|'+b,rev=b+'|'+a;
+ if(knownRoutes[key])return knownRoutes[key];
+ if(knownRoutes[rev])return [...knownRoutes[rev]].reverse();
+ // Non-standard wiring still uses right-angle corridors, not diagonal lines.
+ let p=port(a,b),q=port(b,a),u=p[0],v=q[0];
+ let corridor=Math.max(u,v)+10;if(corridor>360)corridor=Math.min(u,v)-10;
+ return [p,[corridor,p[1]],[corridor,q[1]],q];
+}
+function traceRoute(points){
+ c.beginPath();c.moveTo(...points[0]);for(let i=1;i<points.length;i++)c.lineTo(...points[i]);
+ c.lineJoin='round';c.lineCap='round';
+}
+function cable(a,b){
+ let p=cableRoute(a,b);traceRoute(p);c.strokeStyle='#382f3e66';c.lineWidth=2.6;c.stroke();
+ traceRoute(p);c.strokeStyle='#244b56';c.lineWidth=1.85;c.stroke();
+ traceRoute(p);c.strokeStyle='#83c9c8';c.lineWidth=.85;c.stroke();
+}
+function pointOnCable(a,b,t){
+ let p=cableRoute(a,b),lens=p.slice(1).map((q,i)=>Math.hypot(q[0]-p[i][0],q[1]-p[i][1])),d=lens.reduce((a,b)=>a+b,0)*Math.min(1,Math.max(0,t));
+ for(let i=0;i<lens.length;i++){if(d<=lens[i]||i===lens.length-1){let f=lens[i]?Math.min(1,d/lens[i]):0;return [p[i][0]+(p[i+1][0]-p[i][0])*f,p[i][1]+(p[i+1][1]-p[i][1])*f]}d-=lens[i]}
+ return p[0]
+}
+function jack(x,y,color='#526b70'){
+ r(x-2.4,y-2.4,4.8,4.8,'#302b38');r(x-1.8,y-1.8,3.6,3.6,color);r(x-1.1,y-1.1,2.2,1.9,'#182933');r(x-1,y+1.15,2,.38,'#e5c981')
+}
+function drawPorts(id){
+ let peers=id==='sw'?['pc','pc2','printer','router']:id==='router'?['sw','server']:['sw'];
+ for(let peer of peers){let [x,y]=port(id,peer);jack(x,y,neighbors(id).includes(peer)?'#7dd9b6':'#697c80')}
+ // Also light connected sockets, including a direct PC-to-printer link.
+ for(let peer of neighbors(id)){let [x,y]=port(id,peer);jack(x,y,'#79d6ad')}
+}
+function computer(x,y,t){
+ desk(x-29,y+5);
+ box(x-16,y-11,30,21,'#646e80');r(x-14,y-9,26,15,'#243b4c');r(x-13,y-8,24,13,'#163c4c');
+ r(x-11,y-6,14,.7,teal);r(x-11,y-3,8+t*5,.7,teal);r(x-11,y,11,.6,'#5eabaf');r(x+9,y-8,2,2,'#b5feb366');
+ r(x-1,y+10,3,3,'#526374');box(x-7,y+13,14,2.4,'#80919b');
+ box(x-13,y+18,24,4.5,'#e4d7b7');for(let i=0;i<10;i++)r(x-11+i*2,y+19,1.3,.8,'#9d9390');
+ // Small desktop system unit, with its Ethernet socket visible on its right side.
+ box(x+17,y-7,11,18,'#78848a');r(x+19,y-5,6,2,'#b5bcc0');r(x+19,y+4,6,4,'#445363');
+ r(x+20,y-1,2,2,'#7df6c1');r(x+27,y-5,1,14,'#465360');
+}
 function office(ms){
  let t=Math.floor(ms/360)%2;
- c.setTransform(1,0,0,1,0,0);r(0,0,384,worldH,ink);c.setTransform(1,0,0,1,0,worldOffset);let floorH=worldH-worldOffset;
- for(let x=4;x<380;x+=16)for(let y=42;y<floorH-6;y+=17){r(x,y,15,16,x<270?'#cf946b':'#798099');r(x,y,15,1,x<270?'#f7bb82':'#a1abc0');r(x+3,y+6,6,1,'#392c481c')}
- r(0,0,384,46,'#9a5762');r(0,3,384,35,'#ffd08c');r(270,0,114,40,'#717594');r(266,0,8,floorH,ink);
+ c.setTransform(DENSITY,0,0,DENSITY,0,0);r(0,0,384,worldH,ink);c.setTransform(DENSITY,0,0,DENSITY,0,worldOffset*DENSITY);let floorH=worldH-worldOffset;
+ for(let x=4;x<380;x+=16)for(let y=42;y<floorH-6;y+=17){r(x,y,15.7,16.7,x<270?'#cf946b':'#798099');r(x,y,15.7,.6,x<270?'#efb47e':'#a1abc0');r(x+3,y+6,6,.45,'#392c4817');r(x+8,y+12,4,.33,'#f9d5a32b')}
+ r(0,0,384,46,'#9a5762');r(0,3,384,35,'#ffd08c');r(270,0,114,40,'#717594');r(266,0,8,floorH,'#574353');r(266,0,1,floorH,'#32283e');r(273,0,1,floorH,'#32283e');
  for(let x of [12,90,210,286]){box(x,6,51,31,'#84cbe0');for(let j=0;j<7;j++)r(x+3+j*6,31-j%4*4,5,4+j%4*4,'#5686ae');r(x+24,8,3,27,ink);r(x+2,19,47,2,ink);r(x,35,53,3,cream)}
  for(let x of [6,115,351]){box(x,53,26,33,'#795166');for(let j=0;j<3;j++){r(x+3,56+j*9,20,7,'#bb8290');r(x+10,58+j*9,6,2,ink)}}
  plant(44,61);plant(252,65);plant(295,179);plant(15,190);
  for(let x of [105,310,346]){let y=x<200?181:170;box(x,y,29,26,'#b77958');r(x+12,y+2,5,22,cream);r(x+4,y+14,6,6,'#f7dca1')}
  if(day===0){box(63,181,29,26,'#b77958');r(75,183,5,22,cream)}
- // Draw physical links under the devices. Packets move along the same line.
- for(let [a,b] of edges)cable(a,b);
+
  for(let id of active()){
   let [x,y]=xy(id);
   if(id==='pc'||id==='pc2')computer(x,y,t);
-  if(id==='printer'){desk(x-29,y+5);box(x-15,y-11,30,24,'#9eaaba');box(x-10,y-18,20,16,'#fffae1');r(x-12,y+2,24,5,ink);r(x-8,y+5,16,passed.has('pc>printer')?12:4,cream)}
+  if(id==='printer'){
+   desk(x-29,y+5);box(x-16,y-11,32,24,'#97a7b1');box(x-11,y-18,22,16,'#fffae1');r(x-9,y-15,16,.6,'#c5c9be');r(x-9,y-12,12,.6,'#c5c9be');
+   r(x-14,y-3,28,6,'#b4c0c8');r(x-11,y+3,22,5,'#41485d');r(x-8,y+6,16,passed.has('pc>printer')?12:4,cream);r(x+10,y-2,2,1.5,'#6af2c1');
+  }
   if(id==='sw'||id==='router'){box(x-18,y-12,36,23,'#526883');for(let j=0;j<(id==='sw'?5:2);j++)r(x-13+j*6,y-1,4,5,ink);r(x-13,y-7,8,2,teal);if(id==='router'){r(x+4,y-7,10,2,cream);r(x+9,y-10,3,8,cream)}}
   if(id==='server'){box(x-16,y-30,32,61,'#4e526e');for(let j=0;j<5;j++){box(x-13,y-25+j*10,26,10,'#22243d');r(x-9,y-21+j*10,10,2,'#83819a');r(x+5,y-22+j*10,3,3,j%2===t?teal:'#ff8552')}}
  }
  if(floorH>290){for(let yy=250;yy<Math.min(floorH-20,560);yy+=100){plant(18,yy);box(114,yy-6,29,26,'#b77958');r(126,yy-4,5,22,cream)}}
  person(27,136+t,'#fc7853',t);person(200,191+t,'#5085b0',t);
+ // Cables are visible from the socket to the socket, above the floor/furniture.
+ for(let [a,b] of edges)cable(a,b);
+ for(let id of active())drawPorts(id);
+ if(edges.some(([a,b])=>(a==='router'&&b==='server')||(a==='server'&&b==='router'))){box(266,137,8,6,'#6b7078');r(267,139.2,6,1.6,'#83c9c8')}
+
  if(day<2){r(274,41,110,floorH-41,'#29263e75');c.font='bold 9px monospace';c.fillStyle=cream;c.textAlign='center';c.fillText('BRANCH OFFICE',329,153);c.fillText('COMING SOON',329,165);c.textAlign='start'}
  requestAnimationFrame(office)
 }
@@ -141,8 +213,8 @@ requestAnimationFrame(office);
 function status(t){$('statusText').textContent=t;$('cancelWire').hidden=!connecting}
 function storyShow(){ $('storyTitle').textContent=['初めてのネットワーク','社員が増えた！','支社ができた！'][day];$('storyText').textContent=stories[day];$('story').showModal()}
 function neighbors(id){return edges.filter(e=>e.includes(id)).map(e=>e[0]===id?e[1]:e[0])}
-function choose(id){if(connecting&&selected!==id){connecting=false;connect(selected,id);draw();panel();return}selected=id;draw();panel()}
-function connect(a,b){if(neighbors(a).includes(b))return status('既に接続されています');if([a,b].some(id=>neighbors(id).length>=(id==='sw'?8:id==='router'?2:1)))return status('空きポートがありません。既存のケーブルを外してください。');edges.push([a,b]);invalidate();status('ケーブルを接続しました')}
+function choose(id){if(connecting&&selected!==id){connecting=false;if(connect(selected,id))selected=id;draw();panel();return}selected=id;draw();panel()}
+function connect(a,b){if(neighbors(a).includes(b))return status('既に接続されています');if([a,b].some(id=>neighbors(id).length>=(id==='sw'?8:id==='router'?2:1)))return status('空きポートがありません。既存のケーブルを外してください。');edges.push([a,b]);invalidate();status('ケーブルを接続しました');return true}
 function invalidate(){running=false;events=[];$('packet').hidden=true;passed.clear();$('advance').hidden=true;nodes.sw.table={}}
 function panel(){if(!selected)return;$('inspector').hidden=false;let n=nodes[selected];$('panel').innerHTML='<b>'+n.name+'</b>　'+(neighbors(selected).length?'● 接続中':'○ 未接続')+'<div>接続先：'+(neighbors(selected).map(x=>nodes[x].name).join('、')||'なし')+'</div>'+ (n.kind==='sw'?'<div>MACアドレステーブル：'+(Object.entries(n.table).map(([m,p])=>m+' → '+nodes[p].name).join(' / ')||'空')+'</div>':'<label>IP <input id="ip" value="'+n.ip+'"></label><label>プレフィックス長 <input id="prefix" type="number" min="0" max="32" value="'+n.prefix+'"></label><div>MAC：'+n.mac+'</div>'+(n.kind==='router'?'<div>支社側：'+n.wan+' /24　MAC：'+n.wanMac+'</div>':'<label>ゲートウェイ <input id="gw" value="'+n.gw+'"></label>')+'<button onclick="save()">設定を保存</button>')+' <button onclick="beginWire()">ケーブル接続</button> '+neighbors(selected).map(x=>'<button onclick="disconnect(\''+x+'\')">'+nodes[x].name+'との接続を外す</button>').join(' ') + (['printer','server','pc','pc2'].includes(selected)&&active().some(x=>['pc','pc2'].includes(x)&&x!==selected)?'<hr><label>ping送信元 <select id="src">'+active().filter(x=>['pc','pc2'].includes(x)&&x!==selected).map(x=>'<option value="'+x+'">'+nodes[x].name+'</option>').join('')+'</select></label><button onclick="ping()">この機器にpingを送信</button>':'')}
 function beginWire(){connecting=true;$('inspector').hidden=true;status('接続先の機器を選んでください')}
@@ -158,7 +230,7 @@ function arp(a,b,p,ip,sm,dm){add(p,{type:'ARP Request',srcMAC:sm,dstMAC:'ff:ff:f
 function ping(){let a=$('src')?.value,b=selected;if(!a||a===b)return;let A=nodes[a],B=nodes[b];events=[];idx=0;progress=0;running=false;if(!A.ip||!B.ip)return status('IPアドレスが未設定です');let local=same(A.ip,B.ip,A.prefix),p=path(a,local?b:'router');if(!p||(!local&&(A.gw!==nodes.router.ip||!same(A.ip,A.gw,A.prefix))))return status('失敗：リンクまたはゲートウェイを確認してください');let hop=local?B:nodes.router;arp(a,hop.ip,p,A.ip,A.mac,hop.mac);let req={type:'ICMP Echo Request',srcIP:A.ip,dstIP:B.ip,ttl:64,icmpType:8,code:0,srcMAC:A.mac,dstMAC:hop.mac};add(p,req);let success=true;if(local){if(!same(B.ip,A.ip,B.prefix))success=false;else add([...p].reverse(),{...req,type:'ICMP Echo Reply',srcIP:B.ip,dstIP:A.ip,icmpType:0,srcMAC:B.mac,dstMAC:A.mac})}else{let w=path('router',b);if(!w||!same(nodes.router.wan,B.ip,24)||B.gw!==nodes.router.wan)success=false;else{arp('router',B.ip,w,nodes.router.wan,nodes.router.wanMac,B.mac);add(w,{...req,ttl:63,srcMAC:nodes.router.wanMac,dstMAC:B.mac});add([...w].reverse(),{...req,type:'ICMP Echo Reply',srcIP:B.ip,dstIP:A.ip,icmpType:0,srcMAC:B.mac,dstMAC:nodes.router.wanMac});add([...p].reverse(),{...req,type:'ICMP Echo Reply',srcIP:B.ip,dstIP:A.ip,ttl:63,icmpType:0,srcMAC:nodes.router.mac,dstMAC:A.mac})}}source=a;destination=b;result=success;running=true;last=performance.now();$('packet').hidden=false;status(events[0].frame.type)}
 let destination='',result=false;
 function finish(){running=false;status(result?'成功：Echo Replyを受信':'失敗：応答経路を確認してください');if(result){passed.add(source+'>'+destination);let win=day===0?passed.has('pc>printer'):day===1?passed.has('pc>printer')&&passed.has('pc2>printer'):passed.has('pc>server');if(win){$('advance').hidden=day===2;status(day===2?'全ステージクリア！':'目標達成！ 次の日へ進めます。')}}if(!$('inspector').hidden)panel()}
-function tick(t){if(running&&events[idx]){progress+=Math.min(80,t-last)/1200;if(progress>=1){let e=events[idx];if(e.b==='sw')nodes.sw.table[e.frame.srcMAC]=e.a;progress=0;if(idx===events.length-1){progress=1;finish()}else{idx++;status(events[idx].frame.type)}}}last=t;let e=events[idx];if(e){let a=nodes[e.a],b=nodes[e.b];$('packet').style.left=(a.x+(b.x-a.x)*progress)+'%';$('packet').style.top=screenY(a.y+(b.y-a.y)*progress)+'%'}requestAnimationFrame(tick)}
+function tick(t){if(running&&events[idx]){progress+=Math.min(80,t-last)/1200;if(progress>=1){let e=events[idx];if(e.b==='sw')nodes.sw.table[e.frame.srcMAC]=e.a;progress=0;if(idx===events.length-1){progress=1;finish()}else{idx++;status(events[idx].frame.type)}}}last=t;let e=events[idx];if(e){let [x,y]=pointOnCable(e.a,e.b,progress);$('packet').style.left=(x/384*100)+'%';$('packet').style.top=screenY(y/218*100)+'%'}requestAnimationFrame(tick)}
 function inspectPacket(){if(!events[idx])return status('まだ通信がありません');running=false;let e=events[idx];$('fields').textContent='区間：'+nodes[e.a].name+' → '+nodes[e.b].name+'\n\n'+Object.entries(e.frame).map(([k,v])=>k+'：'+v).join('\n');$('inspect').showModal()}
 $('packet').onclick=$('detail').onclick=inspectPacket;$('pause').onclick=()=>{if(events.length&&!(idx===events.length-1&&progress===1)){running=!running;last=performance.now()}};$('help').onclick=()=>{running=false;storyShow()};$('readBook').onclick=()=>{running=false;$('scene').textContent='ネットワーク用語集';$('book').showModal()};$('advance').onclick=()=>{day++;invalidate();connecting=false;selected=null;$('inspector').hidden=true;draw();status('新しい機器が追加されました');storyShow()};fitWorld();window.addEventListener('resize',fitWorld);status('機器を選択してケーブルを接続しよう');storyShow();requestAnimationFrame(tick);
 </script></html>
