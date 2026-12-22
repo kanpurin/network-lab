@@ -1,8 +1,8 @@
 <!doctype html><html lang=ja><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>回線係の日誌｜Network Lab</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#211d35;color:#fff1cc;font:bold clamp(13px,2vw,19px)/1.5 monospace;display:grid;min-height:100dvh;place-items:center}main{width:min(100%,1100px)}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:9px}button,select{font:inherit;color:#30243e;background:#ffe6aa;border:2px solid #342440;box-shadow:0 3px #936052;padding:5px 10px;cursor:pointer;border-radius:0}button:hover,button:focus-visible{background:#ffaf65}button:active{transform:translateY(2px)}canvas{width:100%;image-rendering:pixelated;display:block}#room{position:relative}#room button{position:absolute;transform:translate(-50%,-50%);padding:1px 4px;font-size:clamp(10px,1.6vw,17px);white-space:nowrap}#room button:before{content:'▸ ';color:#bb442f}#room button:hover{background:#9df1d1}#speech{padding:12px 16px;border:4px double #ffdf99;background:#382c50;min-height:4.7em;margin:5px}b,#score{color:#ffce73}#old{color:#f9ab95;font-size:.85em}input{min-width:60px;flex:1;accent-color:#ffae62}dialog{background:#fff0c4;color:#312644;border:5px solid #312644;box-shadow:0 0 0 4px #e6aa68;width:min(90%,460px)}dialog::backdrop{background:#18172c99}select{display:block;margin:6px 0 15px}summary{cursor:pointer}#win{background:#98edc4;color:#222039;padding:12px}header strong{letter-spacing:.12em}footer{font-size:.85em}details{margin:12px} @media(max-width:540px){#room button{padding:0 2px}button{padding:5px}header{font-size:12px}}
-#book{padding:0;width:min(92vw,540px);max-height:82dvh}#book header{position:sticky;top:0;background:#342947;color:#ffe6aa}#book details{border-bottom:1px solid #bf9966;padding-bottom:8px}#book summary{padding:6px;color:#823a28}#book p{font-weight:normal;margin:6px;line-height:1.7}#book aside{background:#d5ebcf;padding:9px;font-size:.92em}#scene{padding:10px 15px;background:#f4d599}#guide{background:#332846;border-left:5px solid #83efd0;padding:8px 12px;font-size:.94em;line-height:1.55}#guide b{color:#83efd0}#guide button{float:right;font-size:.82em;padding:3px 6px;margin-left:6px}#guide:after{display:block;content:"";clear:both}main button.cue{outline:3px solid #8affdc;outline-offset:2px;background:#ffbf62!important;color:#251736;z-index:2}#room button.cue:after{content:'▼';position:absolute;bottom:110%;left:40%;color:#aaffdd;text-shadow:2px 2px #211d35}#guideText{display:block}#tutorial{font-size:.9em}</style><main><header><strong>回線係の日誌　<span style="color:#ffad74">DAY 01</span></strong><span id=score>確認 0 / 2</span><button id="readBook">用語集</button><button onclick="location.reload()">やり直す</button></header>
-<section id="guide"><button id="skipGuide">案内を閉じる</button><b id="guideTitle">ミナの操作ガイド</b><span id="guideText" aria-live="polite"></span></section><div id=room><canvas width=384 height=218 id=map></canvas>
+#book{padding:0;width:min(92vw,540px);max-height:82dvh}#book header{position:sticky;top:0;background:#342947;color:#ffe6aa}#book details{border-bottom:1px solid #bf9966;padding-bottom:8px}#book summary{padding:6px;color:#823a28}#book p{font-weight:normal;margin:6px;line-height:1.7}#book aside{background:#d5ebcf;padding:9px;font-size:.92em}#scene{padding:10px 15px;background:#f4d599}#guide{background:#332846;border-left:5px solid #83efd0;padding:8px 12px;font-size:.94em;line-height:1.55}#guide b{color:#83efd0}#guide button{float:right;font-size:.82em;padding:3px 6px;margin-left:6px}#guide:after{display:block;content:"";clear:both}main button.cue{outline:3px solid #8affdc;outline-offset:2px;background:#ffbf62!important;color:#251736;z-index:2}#room button.cue:after{content:'▼';position:absolute;bottom:110%;left:40%;color:#aaffdd;text-shadow:2px 2px #211d35}#guideText{display:block}#tutorial{font-size:.9em}#guide{padding:22px;border:4px solid #ffe6aa;background:#382c50;color:#fff1cc;width:min(90vw,480px);box-shadow:0 0 0 4px #211d35,0 12px 40px #0008}#guide::backdrop{background:#18172cb0}#guide h2{font-size:1.25em;color:#ffce73;margin:12px 0}#guide p{font-weight:normal;line-height:1.8;margin:12px 0 24px}.guideName{color:#83efd0;font-size:.85em}.guideActions{display:flex;justify-content:space-between;gap:10px}#guide button{float:none;margin:0;padding:8px 12px}#guideOK{background:#83efd0}</style><main><header><strong>回線係の日誌　<span style="color:#ffad74">DAY 01</span></strong><span id=score>確認 0 / 2</span><button id="readBook">用語集</button><button onclick="location.reload()">やり直す</button></header>
+<dialog id="guide" aria-labelledby="guideTitle"><div class="guideName">ミナ ／ 操作ガイド</div><h2 id="guideTitle"></h2><p id="guideText"></p><div class="guideActions"><button id="skipGuide">案内を終了</button><button id="guideOK" autofocus>わかった ▶</button></div></dialog><div id=room><canvas width=384 height=218 id=map></canvas>
 <button style="left:18%;top:42%" onclick="config.showModal()">PC設定</button>
 <button style="left:47%;top:17%" onclick="test(1)">プリンタ</button>
 <button style="left:85%;top:29%" onclick="test(0)">支社サーバ</button>
@@ -156,18 +156,21 @@ $('readBook').onclick=()=>{
 };
 
 const checked=new Set(), devices=document.querySelectorAll('#room button');
-let looked=false,changed=false;
+let looked=false,changed=false,guideEnabled=true,lastGuide='';
 function hint(target,title,msg){
  document.querySelectorAll('.cue').forEach(el=>el.classList.remove('cue'));
- if($('guide').hidden)return;
+ if(!guideEnabled)return;
  if(target)target.classList.add('cue');
- $('guideTitle').textContent='ミナの操作ガイド　'+title;
+ $('guideTitle').textContent=''+title;
  $('guideText').textContent=msg;
+ if(title==='通信を観察')return;
+ const key=title+'|'+msg;
+ if(key!==lastGuide){lastGuide=key;if(!$('guide').open){if(document.querySelector('dialog[open]'))return;$('guide').showModal();}}
 }
 function guideStep(){
  if(!plugged)return hint(devices[3],'配線チェック','ケーブルが抜けてるよ。「配線」をもう一度押してつなごう。');
  if(ok.size===2)return hint(null,'★ 完了','両方から返事が来たよ！ 下の復旧メモで原因を振り返ろう。');
- if(!checked.has(1))return hint(devices[1],'① 本社を確認',checked.has(0)?'次は「プリンタ」を押して、本社内の通信も試そう。':changed?'設定を変えたら両方に再テスト。まず「プリンタ」を押そう。':'まずは矢印のついた「プリンタ」を押してね。PCから確認の通信を送って、返事が来るか試すよ。');
+ if(!checked.has(1))return hint(devices[1],'① 本社を確認',checked.has(0)?'次は「プリンタ」を押して、本社内の通信も試そう。':changed?'設定を変えたら両方に再テスト。まず「プリンタ」を押そう。':'まずは矢印のついた「プリンタ」を押してね。PCから確認の通信を送るよ。水色の光を追ってみよう。停止や矢印で通信を観察できるよ。');
  if(!checked.has(0))return hint(devices[2],'② 支社と比較','プリンタから返事が来たね。次は「支社サーバ」を押して、通信がどこまで進むか見てみよう。');
  if(!looked)return hint($('diagramGuide'),'③ 原因を探す','支社から返事がないね。下の「設計図」を開いて、本社と支社のネットワークを比べよう。');
  hint(devices[0],'④ 設定を試す','「PC設定」を開き、設計図と見比べて設定を一つ変えてみよう。変更はすぐに反映されるよ。');
@@ -177,7 +180,9 @@ function guideFrame(max){
  hint(null,'通信を観察','水色の光が今回の通信、赤い光は前回の記録だよ。「停止」で止めて ◀ ▶ で一コマずつ見られるよ。知らない言葉は「用語集」で調べよう。');
 }
 $('plan').addEventListener('close',()=>{looked=checked.has(0)&&checked.has(1);if(!cur||k===+$('bar').max)guideStep()});
-$('skipGuide').onclick=()=>{$('guide').hidden=true;$('tutorial').hidden=false;guideStep()};
-$('tutorial').onclick=()=>{$('tutorial').hidden=true;$('guide').hidden=false;if(cur)guideFrame(+$('bar').max);else guideStep();$('guide').scrollIntoView({block:'nearest'})};
+$('guideOK').onclick=()=>$('guide').close();
+$('skipGuide').onclick=()=>{guideEnabled=false;$('guide').close();$('tutorial').hidden=false;document.querySelectorAll('.cue').forEach(el=>el.classList.remove('cue'))};
+$('tutorial').onclick=()=>{guideEnabled=true;lastGuide='';$('tutorial').hidden=true;if(cur&&k<+$('bar').max){stop();$('guideTitle').textContent='通信を観察';$('guideText').textContent='水色は今回、赤は前回の通信。再生・停止と矢印で観察できるよ。';$('guide').showModal()}else guideStep()};
+
 guideStep();
 </script></html>
