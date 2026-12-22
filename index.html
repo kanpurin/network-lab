@@ -548,7 +548,7 @@ function playbackEnded(){return events.length>0&&idx===events.length-1&&progress
 function updatePlayback(){
  const end=playbackEnded(),available=tracePlayable&&events.length>0;
  $('stepPrev').disabled=!available||(idx===0&&progress===0);
- $('stepNext').disabled=!available||end||singleStep&&running;
+ $('stepNext').disabled=!available||end;
  const play=$('pause');play.disabled=!available;
  const icon=running?'pause':end?'replay':'play';
  $('playIcon').dataset.icon=icon;play.dataset.playing=String(running);
@@ -1145,10 +1145,15 @@ function restoreUnfinishedTrace(){
 }
 function pausePlayback(){running=false;singleStep=false;updateGuide()}
 function stepForward(){
- if(!tracePlayable||!events.length||playbackEnded()||singleStep&&running)return;
- running=false;
- if(progress===1)nextEvent();
- // Show the complete wire traversal rather than jumping to the next log entry.
+ if(!tracePlayable||!events.length||playbackEnded())return;
+ const skip=running||progress===1;
+ if(skip){
+  // A click during playback completes this event and starts the next.
+  // Apply every event snapshot in order even when the animation is skipped.
+  if(idx===events.length-1){finish();renderPacketPosition();return}
+  nextEvent();
+ }
+ // At a paused partial event, play the remaining traversal.
  singleStep=true;running=true;last=performance.now();updateGuide();
 }
 function previousEvent(){
