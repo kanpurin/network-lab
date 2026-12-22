@@ -1,19 +1,8 @@
-<!doctype html><html lang=ja><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>回線係の日誌｜Network Lab</title>
-<style>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>回線係の日誌</title><style>
 *{box-sizing:border-box}body{margin:0;background:#211d35;color:#fff1cc;font:bold clamp(13px,2vw,19px)/1.5 monospace;display:grid;min-height:100dvh;place-items:center}main{width:min(100%,1100px)}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:9px}button,select{font:inherit;color:#30243e;background:#ffe6aa;border:2px solid #342440;box-shadow:0 3px #936052;padding:5px 10px;cursor:pointer;border-radius:0}button:hover,button:focus-visible{background:#ffaf65}button:active{transform:translateY(2px)}canvas{width:100%;image-rendering:pixelated;display:block}#room{position:relative}#room button{position:absolute;transform:translate(-50%,-50%);padding:1px 4px;font-size:clamp(10px,1.6vw,17px);white-space:nowrap}#room button:before{content:'▸ ';color:#bb442f}#room button:hover{background:#9df1d1}#speech{padding:12px 16px;border:4px double #ffdf99;background:#382c50;min-height:4.7em;margin:5px}b,#score{color:#ffce73}#old{color:#f9ab95;font-size:.85em}input{min-width:60px;flex:1;accent-color:#ffae62}dialog{background:#fff0c4;color:#312644;border:5px solid #312644;box-shadow:0 0 0 4px #e6aa68;width:min(90%,460px)}dialog::backdrop{background:#18172c99}select{display:block;margin:6px 0 15px}summary{cursor:pointer}#win{background:#98edc4;color:#222039;padding:12px}header strong{letter-spacing:.12em}footer{font-size:.85em}details{margin:12px} @media(max-width:540px){#room button{padding:0 2px}button{padding:5px}header{font-size:12px}}
-#book{padding:0;width:min(92vw,540px);max-height:82dvh}#book header{position:sticky;top:0;background:#342947;color:#ffe6aa}#book details{border-bottom:1px solid #bf9966;padding-bottom:8px}#book summary{padding:6px;color:#823a28}#book p{font-weight:normal;margin:6px;line-height:1.7}#book aside{background:#d5ebcf;padding:9px;font-size:.92em}#scene{padding:10px 15px;background:#f4d599}#guide{background:#332846;border-left:5px solid #83efd0;padding:8px 12px;font-size:.94em;line-height:1.55}#guide b{color:#83efd0}#guide button{float:right;font-size:.82em;padding:3px 6px;margin-left:6px}#guide:after{display:block;content:"";clear:both}main button.cue{outline:3px solid #8affdc;outline-offset:2px;background:#ffbf62!important;color:#251736;z-index:2}#room button.cue:after{content:'▼';position:absolute;bottom:110%;left:40%;color:#aaffdd;text-shadow:2px 2px #211d35}#guideText{display:block}#tutorial{font-size:.9em}#guide{padding:22px;border:4px solid #ffe6aa;background:#382c50;color:#fff1cc;width:min(90vw,480px);box-shadow:0 0 0 4px #211d35,0 12px 40px #0008}#guide::backdrop{background:#18172cb0}#guide h2{font-size:1.25em;color:#ffce73;margin:12px 0}#guide p{font-weight:normal;line-height:1.8;margin:12px 0 24px}.guideName{color:#83efd0;font-size:.85em}.guideActions{display:flex;justify-content:space-between;gap:10px}#guide button{float:none;margin:0;padding:8px 12px}#guideOK{background:#83efd0}</style><main><header><strong>回線係の日誌　<span style="color:#ffad74">DAY 01</span></strong><span id=score>確認 0 / 2</span><button id="readBook">用語集</button><button onclick="location.reload()">やり直す</button></header>
-<dialog id="guide" aria-labelledby="guideTitle"><div class="guideName">ミナ ／ 操作ガイド</div><h2 id="guideTitle"></h2><p id="guideText"></p><div class="guideActions"><button id="skipGuide">案内を終了</button><button id="guideOK" autofocus>わかった ▶</button></div></dialog><div id=room><canvas width=384 height=218 id=map></canvas>
-<button style="left:18%;top:42%" onclick="config.showModal()">PC設定</button>
-<button style="left:47%;top:17%" onclick="test(1)">プリンタ</button>
-<button style="left:85%;top:29%" onclick="test(0)">支社サーバ</button>
-<button style="left:44%;top:78%" onclick="wire()">配線</button>
-<button style="left:62%;top:78%" onclick="plan.showModal()">ルータ</button>
-</div>
-<div id=speech><b id=who>ミナ　／　出荷担当</b><div id=log aria-live=polite></div><div id=old></div></div>
-<nav><button id=back aria-label=前のコマ>◀</button><button id=play>再生</button><button id=next aria-label=次のコマ>▶</button><input id=bar type=range min=0 max=0 value=0 aria-label=通信の時間><span id=time></span></nav>
-<div id=win hidden>★ 出荷再開！　両方の通信が復旧しました。<br>/16 では支社も同じリンク上と判断して、サーバ自身をARPで探していました。/24 なら支社宛てのフレームはルータに渡ります。</div>
-<footer><button id="tutorial" hidden>操作ガイド</button>本社で印刷し、支社から在庫表を取得しよう。<button id="diagramGuide" onclick="plan.showModal()">設計図</button></footer>
-<dialog id="book" aria-label="用語集"><header>回線係の用語集<button autofocus onclick="document.getElementById('book').close()">戻る</button></header><div id="scene"></div><details><summary>サブネットマスク</summary><p>IPv4アドレスのどこまでがネットワーク部かを示す値。/16 は先頭16ビット、/24 は先頭24ビットを使う。</p><aside>▶ PCと通信先の先頭2組、次に先頭3組を比べよう。PCの判定はどう変わる？</aside></details>
+#book{padding:0;width:min(92vw,540px);max-height:82dvh}#book header{position:sticky;top:0;background:#342947;color:#ffe6aa}#book details{border-bottom:1px solid #bf9966;padding-bottom:8px}#book summary{padding:6px;color:#823a28}#book p{font-weight:normal;margin:6px;line-height:1.7}#book aside{background:#d5ebcf;padding:9px;font-size:.92em}#scene{padding:10px 15px;background:#f4d599}#guide{background:#332846;border-left:5px solid #83efd0;padding:8px 12px;font-size:.94em;line-height:1.55}#guide b{color:#83efd0}#guide button{float:right;font-size:.82em;padding:3px 6px;margin-left:6px}#guide:after{display:block;content:"";clear:both}main button.cue{outline:3px solid #8affdc;outline-offset:2px;background:#ffbf62!important;color:#251736;z-index:2}#room button.cue:after{content:'▼';position:absolute;bottom:110%;left:40%;color:#aaffdd;text-shadow:2px 2px #211d35}#guideText{display:block}#tutorial{font-size:.9em}#guide{padding:22px;border:4px solid #ffe6aa;background:#382c50;color:#fff1cc;width:min(90vw,480px);box-shadow:0 0 0 4px #211d35,0 12px 40px #0008}#guide::backdrop{background:#18172cb0}#guide h2{font-size:1.25em;color:#ffce73;margin:12px 0}#guide p{font-weight:normal;line-height:1.8;margin:12px 0 24px}.guideName{color:#83efd0;font-size:.85em}.guideActions{display:flex;justify-content:space-between;gap:10px}#guide button{float:none;margin:0;padding:8px 12px}#guideOK{background:#83efd0}</style><style>
+main{padding:12px}#board{position:relative;background:#b88765;border:5px solid #513d51;aspect-ratio: 2/1;overflow:hidden}#links{position:absolute;inset:0;width:100%;height:100%}.device{position:absolute;transform:translate(-50%,-50%);background:none;border:0;box-shadow:none;color:#fff1cc;padding:4px;text-shadow:1px 2px #30243e}.device svg{display:block;width:clamp(42px,9vw,88px);height:auto;margin:auto}.device.selected{outline:3px solid #83efd0;background:#83efd033;filter:drop-shadow(0 0 8px #83efd0)}.device:hover{background:#ffffff33}.device span{display:block;font-size:clamp(10px,2vw,16px)}#packet{position:absolute;transform:translate(-50%,-50%);width:25px;height:25px;border:2px solid white;border-radius:50%;background:#63f4c1;box-shadow:0 0 12px #63f4c1;padding:0;z-index:5}#panel{background:#382c50;padding:12px;min-height:100px}#panel input,#panel select{font:inherit;max-width:100%;display:inline-block;margin:4px;color:#30243e}#panel label{display:block}#story p{line-height:1.8}#story h2{color:#a14138}#inspect pre{white-space:pre-wrap;font-size:.85em}#status{padding:10px;background:#30243e}#book{max-height:80vh}button[hidden]{display:none}
+</style><main><header><strong>回線係の日誌 <span id="day"></span></strong><button id="help">操作ガイド</button><button id="readBook">用語集</button><button onclick="location.reload()">最初から</button></header><div id="board"><svg id="links" viewBox="0 0 100 50" preserveAspectRatio="none"></svg><div id="devices"></div><button id="packet" hidden aria-label="通信の詳細"></button></div><div id="status" aria-live="polite"></div><nav><button id="pause">再生 / 停止</button><button id="detail">通信詳細</button><button id="advance" hidden>次の日へ ▶</button></nav><section id="panel">機器のイラストを選択してください。</section></main><dialog id="story"><h2 id="storyTitle"></h2><p id="storyText"></p><button onclick="story.close()">わかった ▶</button></dialog><dialog id="inspect"><h2>通信詳細</h2><pre id="fields"></pre><button onclick="inspect.close()">閉じる</button></dialog><dialog id="book" aria-label="用語集"><header>回線係の用語集<button autofocus onclick="document.getElementById('book').close()">戻る</button></header><div id="scene"></div><details><summary>サブネットマスク</summary><p>IPv4アドレスのどこまでがネットワーク部かを示す値。/16 は先頭16ビット、/24 は先頭24ビットを使う。</p><aside>▶ PCと通信先の先頭2組、次に先頭3組を比べよう。PCの判定はどう変わる？</aside></details>
 <details><summary>IPアドレス</summary><p>ネットワークを越えてパケットを届けるための論理的な住所。</p><aside>▶ 支社サーバは 10.4.2.8。途中のルータを通るときも、この通信の宛先IPは同じ。</aside></details>
 <details><summary>ARP</summary><p>同じリンク上で、次に渡す相手のIPv4アドレスからMACアドレスを調べる仕組み。</p><aside>▶ 要求は同じLAN内に一斉送信される。プリンタ宛てと支社宛てで、誰のアドレスを尋ねているか見よう。</aside></details>
 <details><summary>MACアドレス</summary><p>イーサネットでフレームの送信元と宛先を示す識別子。</p><aside>▶ ARP応答で得たMACアドレスが、PCから送り出すフレームの宛先になる。</aside></details>
@@ -24,165 +13,33 @@
 <details><summary>ping・ICMP</summary><p>pingは応答を確かめるコマンド。ICMPのEcho Request（要求）を送り、Echo Reply（応答）を待つ。</p><aside>▶ この実験ではARPに失敗すると要求を送れない。pingの成功だけでは在庫アプリの動作までは分からない。</aside></details>
 <details><summary>リンクダウン</summary><p>機器どうしの物理的な接続などが使えない状態。</p><aside>▶ 「配線」でケーブルを抜いて通信を試そう。もう一度押すと接続が戻る。</aside></details>
 <details><summary>ARPキャッシュ</summary><p>ARPで得たIPアドレスとMACアドレスの対応を一時的に保存する表。</p><aside>▶ この実験では毎回空にしているので、同じ相手にもARP要求を送る。</aside></details>
-<details><summary>代理ARP</summary><p>別の機器に代わって、ルータなどが自分のMACアドレスでARPに応答する仕組み。</p><aside>▶ この実験では無効。支社サーバの代わりに本社のルータが答えることはない。</aside></details></dialog><dialog id=config><b style="color:#a14138">本社のPC　10.4.1.10</b><p>サブネットマスク<select id=mask><option value=16>255.255.0.0 /16</option><option value=24>255.255.255.0 /24</option></select>デフォルトゲートウェイ<select id=gw><option>10.4.1.1</option><option>10.4.1.99</option><option>未設定</option></select></p>変更は即時反映されます。<button onclick="config.close()">戻る</button></dialog>
-<dialog id=plan>青葉物流　配線図<br>本社 10.4.1.0/24<br>PC .10 ／ プリンタ .20<br>ルータ 10.4.1.1 ⇄ 10.4.2.1<br>支社 10.4.2.0/24<br>在庫サーバ 10.4.2.8<p>どちらもルータに直結。代理ARPは無効。毎回ARPキャッシュを空にし、支社側ARPと再試行は省略します。</p><details><summary>ヒントを見る</summary>PCは支社宛ての通信で、誰のMACアドレスを探している？</details><button onclick="plan.close()">閉じる</button></dialog>
-<div hidden><select id=dst><option>支社</option><option>本社</option></select><button id=send></button><i id=ghost></i><i id=dot></i></div></main>
-<script>
-const $=id=>document.getElementById(id),P=[[68,119],[168,141],[180,83],[238,141],[326,126]],names=['本社 PC','L2 SW','プリンタ','ルータ','支社サーバ'],ips=['10.4.1.10','','10.4.1.20','10.4.1.1','10.4.2.8'];
-let plugged=true;
-function test(d){$('dst').selectedIndex=d;run()}
-function wire(){plugged=!plugged;reset();$('log').textContent=plugged?'PCとスイッチを接続した。通信先を選んで再確認しよう。':'PCのケーブルを抜いた。もう一度「配線」で接続。'}
-let hist=[],cur,prev,k=0,timer,ok=new Set();
-function simulate(d){
-if(!plugged)return {a:[[0,'リンクダウン'],[0,'PCの配線を確認']],pass:false};let local=d||$('mask').value==='16',target=d?2:4,hop=local?target:3,addr=local?ips[target]:$('gw').value;
-let a=[[0,'宛先 '+ips[target]+' を'+(local?'同一ネットワーク':'別ネットワーク')+'と判定']];
-if(addr==='未設定')return {a,pass:false};
-a.push([1,'ARP 要求　'+addr+' のMACアドレスは？']);
-if(hop===4||addr==='10.4.1.99')return {a,pass:false};
-a.push([hop,'ARP 応答　'+names[hop]+' が応答'],[0,'MACアドレスを取得'],[1,'Echo Request　宛先IP '+ips[target]+' ／ フレーム宛先 '+names[hop]]);
-if(!d)a.push([3,'ルータが支社側へ転送']);
-a.push([target,'Echo Request 到着']);
-if(!d)a.push([3,'Echo Reply が本社側へ戻る']);
-a.push([1,'スイッチがPCへ転送'],[0,'成功　Echo Reply を受信']);
-return {a,pass:true}
-}
-let elapsed=0,lastTick=0;
-function stop(){timer=null;$('play').textContent='再生'}
-function render(){
-let max=+$('bar').max;$('bar').value=k;$('time').textContent=k+' / '+max;
-function plot(r,id){let [n,msg]=r.a[Math.min(k,r.a.length-1)],e=$(id);e.setAttribute('cx',P[n][0]);e.setAttribute('cy',P[n][1]-18);return msg}
-$('log').textContent='今回　'+plot(cur,'dot');$('ghost').setAttribute('visibility',prev?'visible':'hidden');$('old').textContent=prev?'前回　'+plot(prev,'ghost'):'同じ宛先に再送すると前回と比較できます';
-if(k>=cur.a.length-1&&cur.pass){ok.add(cur.d);$('score').textContent='確認 '+ok.size+' / 2';$('win').hidden=ok.size!==2}
-if(k===max)stop()
-guideFrame(max)
-}
-function move(v){stop();elapsed=0;if(cur){k=Math.max(0,Math.min(v,+$('bar').max));render()}}
-function play(){if(!cur)return run();if(timer)return stop();if(k===+$('bar').max){k=0;elapsed=0}render();$('play').textContent='停止';timer=true;lastTick=performance.now()}
-function run(){elapsed=0;$('who').textContent='PING ▶ '+$('dst').value;stop();let d=$('dst').selectedIndex;prev=hist[d];cur=simulate(d);cur.d=d;if(!cur.pass)cur.a.push([0,!plugged?'ケーブル未接続':cur.a.length===1?'失敗　宛先への経路がありません':'失敗　ARP 応答なし。ICMP は未送信']);hist[d]=cur;k=0;$('bar').max=Math.max(cur.a.length,prev?.a.length||0)-1;play()}
-function clearTrace(){elapsed=0;stop();cur=prev=null;$('bar').max=0;$('time').textContent='';$('ghost').setAttribute('visibility','hidden');$('dot').setAttribute('cx',68);$('dot').setAttribute('cy',137);$('log').textContent='「PCを替えたら支社の在庫表が開かないの。プリンタと支社サーバを押して、通信を試してくれる？」';$('old').textContent=''}
-function reset(){clearTrace();checked.clear();looked=false;changed=true;$('who').textContent='再点検';$('log').textContent='プリンタと支社サーバを押して通信を再確認しよう。';ok.clear();$('score').textContent='確認 0 / 2';guideStep();$('win').hidden=true};
-$('mask').onchange=$('gw').onchange=reset;$('dst').onchange=clearTrace;$('send').onclick=run;$('play').onclick=play;$('back').onclick=()=>move(k-1);$('next').onclick=()=>move(k+1);$('bar').oninput=e=>move(+e.target.value);clearTrace()
-
-const c=$('map').getContext('2d'),ink='#32283e',cream='#ffe6aa',teal='#63f4c1';
-function r(x,y,w,h,f){c.fillStyle=f;c.fillRect(Math.round(x),Math.round(y),w,h)}
-function box(x,y,w,h,f){r(x,y,w,h,ink);r(x+2,y+2,w-4,h-4,f);r(x+2,y+2,w-4,2,'#ffffff52')}
-function plant(x,y){box(x-6,y,13,11,'#c96045');for(let i=-1;i<2;i++){box(x+i*6-4,y-13+(i?3:-4),9,14,i?'#338471':'#73bb65');r(x+i*6-2,y-9,2,5,'#a7d968')}}
-function desk(x,y){r(x-2,y+8,62,23,'#70455766');box(x,y,58,26,'#99545b');box(x,y,58,19,'#e5965f');r(x+4,y+5,50,2,'#ffc27a')}
-function person(x,y,f,t){box(x-8,y,17,15,f);box(x-9,y-16,19,19,'#ffc18e');r(x-10,y-17,21,8,ink);r(x-6,y-19,13,3,ink);r(x-10,y-11,5,9,ink);r(x-5,y-15,10,2,'#744054');r(x-2,y-7,2,3,ink);r(x+6,y-7,2,3,ink);r(x-4,y-3,3,2,'#ee775f');r(x+5,y+6+t,8,4,cream);r(x-6,y+15,5,3,ink);r(x+3,y+15,5,3,ink)}
-// Each branch begins at the switch. Follow the bends of the drawn cables.
-const branches=[
- [P[1],[130,142],[130,132],[94,132],[68,132],P[0]],
- [P[1]],
- [P[1],[179,141],[179,96],P[2]],
- [P[1],P[3]],
- [P[1],P[3],[327,142],P[4]]
-];
-function route(trace){
- if(!trace||k>=trace.a.length-1)return null;
- const [src]=trace.a[k],[dst,msg]=trace.a[k+1];
- if(src===dst)return null;
- if(msg.startsWith('失敗'))return {fade:true,len:70,points:[P[src]]};
- const a=branches[src],b=branches[dst];
- let j=0;
- while(a[j+1]&&a[j+1]===b[j+1])j++;
- const points=a.slice(j).reverse().concat(b.slice(j+1));
- let len=0;
- for(let i=1;i<points.length;i++)len+=distance(points[i-1],points[i]);
- return {points,len};
-}
-function distance(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1])}
-function along(path,d){
- let a=path.points[0];
- for(const b of path.points.slice(1)){
-  const l=distance(a,b);
-  if(d<=l)return a.map((v,i)=>Math.round(v+(b[i]-v)*d/l));
-  d-=l;a=b;
- }
- return a;
-}
-function frame(ms){
-let paths=[route(prev),route(cur)];
-const travel=Math.max(750,...paths.map(p=>(p?.len||0)*11));
-if(timer){
- elapsed+=Math.min(75,Math.max(0,ms-lastTick));lastTick=ms;
- if(elapsed>=travel+360){elapsed=0;k++;render();paths=[route(prev),route(cur)]}
-}
-const progress=Math.max(0,(elapsed-360)/travel);
-let t=Math.floor(ms/360)%2,done=ok.size===2;
-r(0,0,384,218,ink);
-for(let x=4;x<380;x+=16)for(let y=42;y<212;y+=17){r(x,y,15,16,x<270?'#cf946b':'#798099');r(x,y,15,1,x<270?'#f7bb82':'#a1abc0');r(x+3,y+6,6,1,'#392c481c')}
-r(0,0,384,46,'#9a5762');r(0,3,384,35,'#ffd08c');r(270,0,114,40,'#717594');r(266,0,8,218,ink);
-for(let x of [12,90,210,286]){box(x,6,51,31,'#84cbe0');for(let j=0;j<7;j++)r(x+3+j*6,31-j%4*4,5,4+j%4*4,'#5686ae');r(x+24,8,3,27,ink);r(x+2,19,47,2,ink);r(x,35,53,3,cream)}
-for(let x of [6,115,351]){box(x,53,26,33,'#795166');for(let j=0;j<3;j++){r(x+3,56+j*9,20,7,'#bb8290');r(x+10,58+j*9,6,2,ink)}}
-plant(44,61);plant(252,65);plant(295,179);plant(15,190);
-desk(151,70);box(165,54,30,24,'#9eaaba');box(170,47,20,16,'#fffae1');r(168,67,24,5,ink);r(172,70,16,ok.has(1)?12:4,cream);
-desk(39,116);box(52,100,32,21,'#637487');r(56,104,24,12,'#173750');r(58,106,15,2,teal);r(58,111,7+t*6,2,teal);box(57,123,24,8,cream);
-person(37,136+t,'#fc7853',done?t*2:0);
-if(!done){box(22,90-t*2,16,20,'#ffe39b');r(29,94-t*2,3,7,'#ca393a');r(29,103-t*2,3,3,'#ca393a')}
-for(let x of [306,344]){box(x,80,31,61,'#4e526e');for(let j=0;j<5;j++){box(x+3,85+j*10,25,10,'#22243d');r(x+7,89+j*10,10,2,'#83819a');r(x+21,88+j*10,3,3,ok.has(0)||j%2===t?teal:'#ff8552')}}
-for(let x of [168,238]){box(x-18,128,36,23,'#526883');for(let j=0;j<5;j++)r(x-13+j*6,139,4,5,ink);r(x-13,133,8,2,teal)}
-function line(x,y,w,h){r(x-1,y-1,w+2,h+2,ink);r(x,y,w,h,'#f8c94c')}
-if(plugged){line(93,131,38,2);line(129,131,2,12);line(129,141,23,2)}
-line(178,96,2,33);line(185,141,36,2);line(255,141,73,2);line(326,135,2,8);
-for(let x of [63,105,310,346]){let y=x<200?181:170;box(x,y,29,26,'#b77958');r(x+12,y+2,5,22,cream);r(x+4,y+14,6,6,'#f7dca1')}
-person(done?203+Math.round(16*Math.sin(ms/700)):200,191+t,'#5085b0',t);
-for(const [a,col,size,path] of [[prev,'#ff754e',7,paths[0]],[cur,teal,4,paths[1]]])if(a){
- let [x,y]=P[a.a[Math.min(k,a.a.length-1)][0]];
- if(path?.fade)c.globalAlpha=1-progress;
- else if(path){
-  const d=progress*path.len;
-  for(let i=4;i>0;i--)if(d>=i*5){
-   const [u,v]=along(path,d-i*5);
-   c.globalAlpha=(5-i)*.18;r(u-2,v-2,4,4,col)
-  }
-  c.globalAlpha=1;[x,y]=along(path,d);
- }
- r(x-size,y-size,2*size,2*size,col);r(x-2,y-2,4,4,'white');c.globalAlpha=1
-}
-if(done)for(let i=0;i<45;i++)r(i*97%384,(ms/22+i*41)%218,3,4,[cream,teal,'#ff684d'][i%3]);
-requestAnimationFrame(frame)}
-requestAnimationFrame(frame)
-
-$('readBook').onclick=()=>{
- const resume=!!timer, b=$('book'), msg=cur?cur.a[Math.min(k,cur.a.length-1)][1]:'';
- stop();
- const i=[/と判定/,/^IPアドレス/,/ARP/,/MAC/,/経路/,/ルータが/,/スイッチ/,/フレーム/,/Echo/,/リンク|配線|ケーブル/].findIndex(re=>re.test(msg));
- $('scene').textContent=msg?'通信メモ　'+msg:'用語を選んで開こう。通信中はその場面の用語が開きます。';
- const rows=[...b.querySelectorAll('details')];
- rows.forEach((row,j)=>row.open=j===i);
- if(i>=0)$('scene').after(rows[i]);
- b.onclose=()=>{if(resume)play()};
- b.showModal();b.scrollTop=0;
-};
-
-const checked=new Set(), devices=document.querySelectorAll('#room button');
-let looked=false,changed=false,guideEnabled=true,lastGuide='';
-function hint(target,title,msg){
- document.querySelectorAll('.cue').forEach(el=>el.classList.remove('cue'));
- if(!guideEnabled)return;
- if(target)target.classList.add('cue');
- $('guideTitle').textContent=''+title;
- $('guideText').textContent=msg;
- if(title==='通信を観察')return;
- const key=title+'|'+msg;
- if(key!==lastGuide){lastGuide=key;if(!$('guide').open){if(document.querySelector('dialog[open]'))return;$('guide').showModal();}}
-}
-function guideStep(){
- if(!plugged)return hint(devices[3],'配線チェック','ケーブルが抜けてるよ。「配線」をもう一度押してつなごう。');
- if(ok.size===2)return hint(null,'★ 完了','両方から返事が来たよ！ 下の復旧メモで原因を振り返ろう。');
- if(!checked.has(1))return hint(devices[1],'① 本社を確認',checked.has(0)?'次は「プリンタ」を押して、本社内の通信も試そう。':changed?'設定を変えたら両方に再テスト。まず「プリンタ」を押そう。':'まずは矢印のついた「プリンタ」を押してね。PCから確認の通信を送るよ。水色の光を追ってみよう。停止や矢印で通信を観察できるよ。');
- if(!checked.has(0))return hint(devices[2],'② 支社と比較','プリンタから返事が来たね。次は「支社サーバ」を押して、通信がどこまで進むか見てみよう。');
- if(!looked)return hint($('diagramGuide'),'③ 原因を探す','支社から返事がないね。下の「設計図」を開いて、本社と支社のネットワークを比べよう。');
- hint(devices[0],'④ 設定を試す','「PC設定」を開き、設計図と見比べて設定を一つ変えてみよう。変更はすぐに反映されるよ。');
-}
-function guideFrame(max){
- if(k===max){checked.add(cur.d);guideStep();return}
- hint(null,'通信を観察','水色の光が今回の通信、赤い光は前回の記録だよ。「停止」で止めて ◀ ▶ で一コマずつ見られるよ。知らない言葉は「用語集」で調べよう。');
-}
-$('plan').addEventListener('close',()=>{looked=checked.has(0)&&checked.has(1);if(!cur||k===+$('bar').max)guideStep()});
-$('guideOK').onclick=()=>$('guide').close();
-$('skipGuide').onclick=()=>{guideEnabled=false;$('guide').close();$('tutorial').hidden=false;document.querySelectorAll('.cue').forEach(el=>el.classList.remove('cue'))};
-$('tutorial').onclick=()=>{guideEnabled=true;lastGuide='';$('tutorial').hidden=true;if(cur&&k<+$('bar').max){stop();$('guideTitle').textContent='通信を観察';$('guideText').textContent='水色は今回、赤は前回の通信。再生・停止と矢印で観察できるよ。';$('guide').showModal()}else guideStep()};
-
-guideStep();
+<details><summary>代理ARP</summary><p>別の機器に代わって、ルータなどが自分のMACアドレスでARPに応答する仕組み。</p><aside>▶ この実験では無効。支社サーバの代わりに本社のルータが答えることはない。</aside></details></dialog><script>
+const $=id=>document.getElementById(id);
+const mac=i=>'02:00:00:00:00:'+String(i).padStart(2,'0');
+const nodes={pc:{name:'PC-01',kind:'pc',x:16,y:28,ip:'',prefix:24,gw:'',mac:mac(1)},printer:{name:'プリンタ',kind:'printer',x:82,y:28,ip:'10.4.1.20',prefix:24,gw:'',mac:mac(2)},pc2:{name:'PC-02',kind:'pc',x:16,y:78,ip:'10.4.1.11',prefix:24,gw:'',mac:mac(3)},sw:{name:'L2スイッチ',kind:'sw',x:48,y:53,table:{}},router:{name:'ルータ',kind:'router',x:72,y:78,ip:'10.4.1.1',prefix:24,mac:mac(4),wan:'10.4.2.1',wanMac:mac(5)},server:{name:'支社サーバ',kind:'server',x:90,y:78,ip:'10.4.2.8',prefix:24,gw:'10.4.2.1',mac:mac(6)}};
+const stories=['ミナ：新しいPCが届いたよ。まずはプリンタと直接ケーブルでつなごう。PCにIPアドレスを設定し、プリンタを選択してpingを送ってね。','ミナ：社員が増えたよ。プリンタのLANポートは一つしかない。直接接続を外し、スイッチにPC二台とプリンタをつなげば共有できるね。両方のPCからpingを試そう。','ミナ：支社ができたよ。別のIPネットワークにあるサーバへ通信したい。ルータを本社スイッチと支社サーバにつなぎ、PCのゲートウェイを設定してみよう。'];
+let day=0,edges=[],selected=null,source='pc',passed=new Set(),events=[],idx=0,progress=0,running=false,last=0,connecting=false;
+const active=()=>[['pc','printer'],['pc','printer','pc2','sw'],['pc','printer','pc2','sw','router','server']][day];
+const icons={pc:'<rect x="8" y="5" width="64" height="43" rx="3" fill="#526883"/><rect x="14" y="11" width="52" height="31" fill="#173750"/><path d="M20 20h25m-25 8h16" stroke="#63f4c1" stroke-width="3"/><path d="M40 48v9M23 59h34" stroke="#ffe6aa" stroke-width="5"/>',printer:'<rect x="12" y="22" width="56" height="34" rx="3" fill="#9eaaba"/><rect x="24" y="5" width="32" height="28" fill="#fff1cc"/><path d="M23 43h34" stroke="#32283e" stroke-width="5"/>',sw:'<rect x="5" y="24" width="70" height="28" rx="3" fill="#526883"/><path d="M14 39h52" stroke="#32283e" stroke-width="9" stroke-dasharray="7 4"/><path d="M14 30h52" stroke="#63f4c1" stroke-width="3" stroke-dasharray="5 6"/>',router:'<rect x="8" y="19" width="64" height="35" rx="4" fill="#526883"/><path d="M18 36h44m-8-7 8 7-8 7m-28-14-8 7 8 7" fill="none" stroke="#ffe6aa" stroke-width="3"/>',server:'<rect x="20" y="4" width="40" height="58" rx="3" fill="#526883"/><path d="M26 16h28m-28 14h28m-28 14h28" stroke="#211d35" stroke-width="8"/><path d="M48 16v1m0 13v1m0 13v1" stroke="#63f4c1" stroke-width="4"/>'};
+function draw(){ $('day').textContent='DAY 0'+(day+1);$('links').innerHTML=edges.map(([a,b])=>'<line x1="'+nodes[a].x+'" y1="'+nodes[a].y/2+'" x2="'+nodes[b].x+'" y2="'+nodes[b].y/2+'" stroke="#ffe6aa" stroke-width=".65"/>').join('');$('devices').innerHTML=active().map(id=>{let n=nodes[id];return '<button class="device '+(selected===id?'selected':'')+'" style="left:'+n.x+'%;top:'+n.y+'%" onclick="choose(\''+id+'\')"><svg viewBox="0 0 80 66">'+icons[n.kind]+'</svg><span>'+n.name+'</span></button>'}).join('');}
+function status(t){$('status').textContent=t}
+function storyShow(){ $('storyTitle').textContent=['初めてのネットワーク','社員が増えた！','支社ができた！'][day];$('storyText').textContent=stories[day];$('story').showModal()}
+function neighbors(id){return edges.filter(e=>e.includes(id)).map(e=>e[0]===id?e[1]:e[0])}
+function choose(id){if(connecting&&selected!==id){connect(selected,id);connecting=false;draw();panel();return}selected=id;draw();panel()}
+function connect(a,b){if(neighbors(a).includes(b))return status('既に接続されています');if([a,b].some(id=>neighbors(id).length>=(id==='sw'?8:id==='router'?2:1)))return status('空きポートがありません。既存のケーブルを外してください。');edges.push([a,b]);invalidate();status('ケーブルを接続しました')}
+function invalidate(){running=false;events=[];$('packet').hidden=true;passed.clear();$('advance').hidden=true;nodes.sw.table={}}
+function panel(){if(!selected)return;let n=nodes[selected];$('panel').innerHTML='<b>'+n.name+'</b>　'+(neighbors(selected).length?'● 接続中':'○ 未接続')+'<div>接続先：'+(neighbors(selected).map(x=>nodes[x].name).join('、')||'なし')+'</div>'+ (n.kind==='sw'?'<div>MACアドレステーブル：'+(Object.entries(n.table).map(([m,p])=>m+' → '+nodes[p].name).join(' / ')||'空')+'</div>':'<label>IP <input id="ip" value="'+n.ip+'"></label><label>プレフィックス長 <input id="prefix" type="number" min="0" max="32" value="'+n.prefix+'"></label><div>MAC：'+n.mac+'</div>'+(n.kind==='router'?'<div>支社側：'+n.wan+' /24　MAC：'+n.wanMac+'</div>':'<label>ゲートウェイ <input id="gw" value="'+n.gw+'"></label>')+'<button onclick="save()">設定を保存</button>')+' <button onclick="connecting=true;status(\'接続先の機器を選んでください\')">ケーブル接続</button> '+neighbors(selected).map(x=>'<button onclick="disconnect(\''+x+'\')">'+nodes[x].name+'との接続を外す</button>').join(' ') + (['printer','server','pc','pc2'].includes(selected)?'<hr><label>ping送信元 <select id="src">'+active().filter(x=>['pc','pc2'].includes(x)&&x!==selected).map(x=>'<option value="'+x+'">'+nodes[x].name+'</option>').join('')+'</select></label><button onclick="ping()">この機器にpingを送信</button>':'')}
+function disconnect(b){edges=edges.filter(e=>!(e.includes(selected)&&e.includes(b)));invalidate();draw();panel();status('ケーブルを外しました')}
+function ipnum(s){let p=s.split('.');return p.length===4&&p.every(x=>/^\d+$/.test(x)&&+x<=255)?p.reduce((a,b)=>(a*256+ +b)>>>0,0):null}
+function same(a,b,p){let x=ipnum(a),y=ipnum(b);return x!==null&&y!==null&&(p===0||(x>>>(32-p))===(y>>>(32-p)))}
+function save(){let n=nodes[selected],ip=$('ip').value.trim(),p=+$('prefix').value,g=$('gw')?.value.trim()||'';if(ipnum(ip)===null||!Number.isInteger(p)||p<0||p>32||(g&&ipnum(g)===null))return status('IP設定が不正です');Object.assign(n,{ip,prefix:p,gw:g});invalidate();panel();status('設定を保存しました')}
+function path(a,b,allowRouter=false){let q=[[a]],seen=new Set([a]);while(q.length){let p=q.shift(),x=p.at(-1);if(x===b)return p;if(x!==a&&nodes[x].kind!=='sw'&&!(allowRouter&&x==='router'))continue;for(let y of neighbors(x))if(!seen.has(y)){seen.add(y);q.push([...p,y])}}return null}
+function add(p,frame){for(let i=1;i<p.length;i++){events.push({a:p[i-1],b:p[i],frame:{...frame}});}}
+function arp(a,b,p,ip,sm,dm){add(p,{type:'ARP Request',srcMAC:sm,dstMAC:'ff:ff:ff:ff:ff:ff',senderIP:ip,targetIP:b});add([...p].reverse(),{type:'ARP Reply',srcMAC:dm,dstMAC:sm,senderIP:b,targetIP:ip})}
+function ping(){let a=$('src')?.value,b=selected;if(!a||a===b)return;let A=nodes[a],B=nodes[b];events=[];idx=0;progress=0;running=false;if(!A.ip||!B.ip)return status('IPアドレスが未設定です');let local=same(A.ip,B.ip,A.prefix),p=path(a,local?b:'router');if(!p||(!local&&(A.gw!==nodes.router.ip||!same(A.ip,A.gw,A.prefix))))return status('失敗：リンクまたはゲートウェイを確認してください');let hop=local?B:nodes.router;arp(a,hop.ip,p,A.ip,A.mac,hop.mac);let req={type:'ICMP Echo Request',srcIP:A.ip,dstIP:B.ip,ttl:64,icmpType:8,code:0,srcMAC:A.mac,dstMAC:hop.mac};add(p,req);let success=true;if(local){if(!same(B.ip,A.ip,B.prefix))success=false;else add([...p].reverse(),{...req,type:'ICMP Echo Reply',srcIP:B.ip,dstIP:A.ip,icmpType:0,srcMAC:B.mac,dstMAC:A.mac})}else{let w=path('router',b);if(!w||!same(nodes.router.wan,B.ip,24)||B.gw!==nodes.router.wan)success=false;else{arp('router',B.ip,w,nodes.router.wan,nodes.router.wanMac,B.mac);add(w,{...req,ttl:63,srcMAC:nodes.router.wanMac,dstMAC:B.mac});add([...w].reverse(),{...req,type:'ICMP Echo Reply',srcIP:B.ip,dstIP:A.ip,icmpType:0,srcMAC:B.mac,dstMAC:nodes.router.wanMac});add([...p].reverse(),{...req,type:'ICMP Echo Reply',srcIP:B.ip,dstIP:A.ip,ttl:63,icmpType:0,srcMAC:nodes.router.mac,dstMAC:A.mac})}}source=a;destination=b;result=success;running=true;last=performance.now();$('packet').hidden=false;status(events[0].frame.type)}
+let destination='',result=false;
+function finish(){running=false;status(result?'成功：Echo Replyを受信':'失敗：応答経路を確認してください');if(result){passed.add(source+'>'+destination);let win=day===0?passed.has('pc>printer'):day===1?passed.has('pc>printer')&&passed.has('pc2>printer'):passed.has('pc>server');if(win){$('advance').hidden=day===2;status(day===2?'全ステージクリア！':'目標達成！ 次の日へ進めます。')}}panel()}
+function tick(t){if(running&&events[idx]){progress+=Math.min(80,t-last)/1200;if(progress>=1){let e=events[idx];if(e.b==='sw')nodes.sw.table[e.frame.srcMAC]=e.a;progress=0;if(idx===events.length-1){progress=1;finish()}else{idx++;status(events[idx].frame.type)}}}last=t;let e=events[idx];if(e){let a=nodes[e.a],b=nodes[e.b];$('packet').style.left=(a.x+(b.x-a.x)*progress)+'%';$('packet').style.top=(a.y+(b.y-a.y)*progress)+'%'}requestAnimationFrame(tick)}
+function inspectPacket(){if(!events[idx])return status('まだ通信がありません');running=false;let e=events[idx];$('fields').textContent='区間：'+nodes[e.a].name+' → '+nodes[e.b].name+'\n\n'+Object.entries(e.frame).map(([k,v])=>k+'：'+v).join('\n');$('inspect').showModal()}
+$('packet').onclick=$('detail').onclick=inspectPacket;$('pause').onclick=()=>{if(events.length&&!(idx===events.length-1&&progress===1)){running=!running;last=performance.now()}};$('help').onclick=()=>{running=false;storyShow()};$('readBook').onclick=()=>{running=false;$('scene').textContent='ネットワーク用語集';$('book').showModal()};$('advance').onclick=()=>{day++;invalidate();selected=null;$('panel').textContent='機器のイラストを選択してください。';draw();status('新しい機器が追加されました');storyShow()};draw();status('機器を選択してケーブルを接続しよう');storyShow();requestAnimationFrame(tick);
 </script></html>
