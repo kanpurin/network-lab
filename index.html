@@ -104,14 +104,27 @@ function desk(x,y){
 }
 function person(x,y,f,t){box(x-8,y,17,15,f);box(x-9,y-16,19,19,'#ffc18e');r(x-10,y-17,21,8,ink);r(x-6,y-19,13,3,ink);r(x-10,y-11,5,9,ink);r(x-5,y-15,10,2,'#744054');r(x-2,y-7,2,3,ink);r(x+6,y-7,2,3,ink);r(x-4,y-3,3,2,'#ee775f');r(x+5,y+6+t,8,4,cream);r(x-6,y+15,5,3,ink);r(x+3,y+15,5,3,ink)}
 
-let worldH=260,worldOffset=0;
-function screenY(y){return (y*218/100+worldOffset)/worldH*100}
+// One uniform world-to-screen scale. Extra viewport space extends the office.
+let worldW=384,worldH=260,worldOffset=0,worldX=0,worldScale=1;
+function viewportGeometry(w,h,hudPx){
+ const scale=Math.max(.01,Math.min(w/384,Math.max(1,h-hudPx)/260));
+ const width=Math.ceil(w/scale*DENSITY)/DENSITY;
+ const height=Math.ceil(h/scale*DENSITY)/DENSITY;
+ return {scale,width,height,x:(width-384)/2,y:hudPx/scale};
+}
+function screenX(x){return (x+worldX)*worldScale}
+function screenY(y){return (y*218/100+worldOffset)*worldScale}
 function fitWorld(){
- const w=$('board').clientWidth,h=$('board').clientHeight,px=w/384;
+ const board=$('board'),w=board.clientWidth,h=board.clientHeight;
+ if(!w||!h)return;
  const portrait=matchMedia('(max-aspect-ratio:5/4), (max-width:700px)').matches;
- worldOffset=portrait?Math.round($('hud').getBoundingClientRect().bottom/Math.max(px,.01)+4):0;
- worldH=Math.max(260+worldOffset,Math.round(h/Math.max(px,.01)));
- $('map').width=384*DENSITY;$('map').height=worldH*DENSITY;
+ const hudPx=portrait?$('hud').getBoundingClientRect().bottom+4:0;
+ const g=viewportGeometry(w,h,hudPx);
+ worldScale=g.scale;worldW=g.width;worldH=g.height;worldX=g.x;worldOffset=g.y;
+ const map=$('map');
+ map.width=Math.round(worldW*DENSITY);map.height=Math.round(worldH*DENSITY);
+ // Explicit CSS dimensions preserve the exact aspect ratio (at most one pixel of overscan).
+ map.style.width=worldW*worldScale+'px';map.style.height=worldH*worldScale+'px';
  draw();
 }
 function xy(id){return [nodes[id].x*384/100,nodes[id].y*218/100]}
@@ -176,12 +189,16 @@ function computer(x,y,t){
 }
 function office(ms){
  let t=Math.floor(ms/360)%2;
- c.setTransform(DENSITY,0,0,DENSITY,0,0);r(0,0,384,worldH,ink);c.setTransform(DENSITY,0,0,DENSITY,0,worldOffset*DENSITY);let floorH=worldH-worldOffset;
- for(let x=4;x<380;x+=16)for(let y=42;y<floorH-6;y+=17){r(x,y,15.7,16.7,x<270?'#cf946b':'#798099');r(x,y,15.7,.6,x<270?'#efb47e':'#a1abc0');r(x+3,y+6,6,.45,'#392c4817');r(x+8,y+12,4,.33,'#f9d5a32b')}
- r(0,0,384,46,'#9a5762');r(0,3,384,35,'#ffd08c');r(270,0,114,40,'#717594');r(266,0,8,floorH,'#574353');r(266,0,1,floorH,'#32283e');r(273,0,1,floorH,'#32283e');
- for(let x of [12,90,210,286]){box(x,6,51,31,'#84cbe0');for(let j=0;j<7;j++)r(x+3+j*6,31-j%4*4,5,4+j%4*4,'#5686ae');r(x+24,8,3,27,ink);r(x+2,19,47,2,ink);r(x,35,53,3,cream)}
+ c.setTransform(DENSITY,0,0,DENSITY,0,0);r(0,0,worldW,worldH,ink);c.setTransform(DENSITY,0,0,DENSITY,worldX*DENSITY,worldOffset*DENSITY);let floorH=worldH-worldOffset,left=-worldX,right=worldW-worldX;
+ for(let x=4+Math.floor((left-4)/16)*16;x<right;x+=16)for(let y=42;y<floorH-6;y+=17){r(x,y,15.7,16.7,x<270?'#cf946b':'#798099');r(x,y,15.7,.6,x<270?'#efb47e':'#a1abc0');r(x+3,y+6,6,.45,'#392c4817');r(x+8,y+12,4,.33,'#f9d5a32b')}
+ r(left,0,worldW,46,'#9a5762');r(left,3,worldW,35,'#ffd08c');r(270,0,right-270,40,'#717594');r(266,0,8,floorH,'#574353');r(266,0,1,floorH,'#32283e');r(273,0,1,floorH,'#32283e');
+ const windows=[12,90,210,286];for(let x=-66;x>left-51;x-=78)windows.push(x);for(let x=364;x<right;x+=78)windows.push(x);
+ for(let x of windows){box(x,6,51,31,'#84cbe0');for(let j=0;j<7;j++)r(x+3+j*6,31-j%4*4,5,4+j%4*4,'#5686ae');r(x+24,8,3,27,ink);r(x+2,19,47,2,ink);r(x,35,53,3,cream)}
  for(let x of [6,115,351]){box(x,53,26,33,'#795166');for(let j=0;j<3;j++){r(x+3,56+j*9,20,7,'#bb8290');r(x+10,58+j*9,6,2,ink)}}
  plant(44,61);plant(252,65);plant(295,179);plant(15,190);
+ // Continue the floor and furnishings into the added horizontal room, without scaling sprites.
+ for(let x=-42;x>left+12;x-=80){plant(x,64);box(x-12,180,29,26,'#b77958');r(x,182,5,22,cream)}
+ for(let x=412;x<right-12;x+=80){plant(x,179);box(x-13,53,26,33,'#795166');for(let j=0;j<3;j++){r(x-10,56+j*9,20,7,'#bb8290');r(x-3,58+j*9,6,2,ink)}}
  for(let x of [105,310,346]){let y=x<200?181:170;box(x,y,29,26,'#b77958');r(x+12,y+2,5,22,cream);r(x+4,y+14,6,6,'#f7dca1')}
  if(day===0){box(63,181,29,26,'#b77958');r(75,183,5,22,cream)}
 
@@ -202,12 +219,12 @@ function office(ms){
  for(let id of active())drawPorts(id);
  if(edges.some(([a,b])=>(a==='router'&&b==='server')||(a==='server'&&b==='router'))){box(266,137,8,6,'#6b7078');r(267,139.2,6,1.6,'#83c9c8')}
 
- if(day<2){r(274,41,110,floorH-41,'#29263e75');c.font='bold 9px monospace';c.fillStyle=cream;c.textAlign='center';c.fillText('BRANCH OFFICE',329,153);c.fillText('COMING SOON',329,165);c.textAlign='start'}
+ if(day<2){r(274,41,right-274,floorH-41,'#29263e75');c.font='bold 9px monospace';c.fillStyle=cream;c.textAlign='center';c.fillText('BRANCH OFFICE',329,153);c.fillText('COMING SOON',329,165);c.textAlign='start'}
  requestAnimationFrame(office)
 }
 function draw(){
  $('day').textContent='DAY 0'+(day+1);
- $('devices').innerHTML=active().map(id=>{let n=nodes[id];return '<button aria-pressed="'+(selected===id)+'" aria-label="'+n.name+'" data-kind="'+n.kind+'" class="device '+(selected===id?'selected':'')+'" style="left:'+n.x+'%;top:'+screenY(n.y)+'%;height:'+((n.kind==='server'?65:33)/worldH*100)+'%" onclick="choose(\''+id+'\')"><span>'+n.name+'</span></button>'}).join('');
+ $('devices').innerHTML=active().map(id=>{let n=nodes[id];return '<button aria-pressed="'+(selected===id)+'" aria-label="'+n.name+'" data-kind="'+n.kind+'" class="device '+(selected===id?'selected':'')+'" style="left:'+screenX(n.x*384/100)+'px;top:'+screenY(n.y)+'px;width:'+((n.kind==='server'?38:46)*worldScale)+'px;height:'+((n.kind==='server'?65:33)*worldScale)+'px" onclick="choose(\''+id+'\')"><span>'+n.name+'</span></button>'}).join('');
 }
 requestAnimationFrame(office);
 function status(t){$('statusText').textContent=t;$('cancelWire').hidden=!connecting}
@@ -230,7 +247,7 @@ function arp(a,b,p,ip,sm,dm){add(p,{type:'ARP Request',srcMAC:sm,dstMAC:'ff:ff:f
 function ping(){let a=$('src')?.value,b=selected;if(!a||a===b)return;let A=nodes[a],B=nodes[b];events=[];idx=0;progress=0;running=false;if(!A.ip||!B.ip)return status('IPアドレスが未設定です');let local=same(A.ip,B.ip,A.prefix),p=path(a,local?b:'router');if(!p||(!local&&(A.gw!==nodes.router.ip||!same(A.ip,A.gw,A.prefix))))return status('失敗：リンクまたはゲートウェイを確認してください');let hop=local?B:nodes.router;arp(a,hop.ip,p,A.ip,A.mac,hop.mac);let req={type:'ICMP Echo Request',srcIP:A.ip,dstIP:B.ip,ttl:64,icmpType:8,code:0,srcMAC:A.mac,dstMAC:hop.mac};add(p,req);let success=true;if(local){if(!same(B.ip,A.ip,B.prefix))success=false;else add([...p].reverse(),{...req,type:'ICMP Echo Reply',srcIP:B.ip,dstIP:A.ip,icmpType:0,srcMAC:B.mac,dstMAC:A.mac})}else{let w=path('router',b);if(!w||!same(nodes.router.wan,B.ip,24)||B.gw!==nodes.router.wan)success=false;else{arp('router',B.ip,w,nodes.router.wan,nodes.router.wanMac,B.mac);add(w,{...req,ttl:63,srcMAC:nodes.router.wanMac,dstMAC:B.mac});add([...w].reverse(),{...req,type:'ICMP Echo Reply',srcIP:B.ip,dstIP:A.ip,icmpType:0,srcMAC:B.mac,dstMAC:nodes.router.wanMac});add([...p].reverse(),{...req,type:'ICMP Echo Reply',srcIP:B.ip,dstIP:A.ip,ttl:63,icmpType:0,srcMAC:nodes.router.mac,dstMAC:A.mac})}}source=a;destination=b;result=success;running=true;last=performance.now();$('packet').hidden=false;status(events[0].frame.type)}
 let destination='',result=false;
 function finish(){running=false;status(result?'成功：Echo Replyを受信':'失敗：応答経路を確認してください');if(result){passed.add(source+'>'+destination);let win=day===0?passed.has('pc>printer'):day===1?passed.has('pc>printer')&&passed.has('pc2>printer'):passed.has('pc>server');if(win){$('advance').hidden=day===2;status(day===2?'全ステージクリア！':'目標達成！ 次の日へ進めます。')}}if(!$('inspector').hidden)panel()}
-function tick(t){if(running&&events[idx]){progress+=Math.min(80,t-last)/1200;if(progress>=1){let e=events[idx];if(e.b==='sw')nodes.sw.table[e.frame.srcMAC]=e.a;progress=0;if(idx===events.length-1){progress=1;finish()}else{idx++;status(events[idx].frame.type)}}}last=t;let e=events[idx];if(e){let [x,y]=pointOnCable(e.a,e.b,progress);$('packet').style.left=(x/384*100)+'%';$('packet').style.top=screenY(y/218*100)+'%'}requestAnimationFrame(tick)}
+function tick(t){if(running&&events[idx]){progress+=Math.min(80,t-last)/1200;if(progress>=1){let e=events[idx];if(e.b==='sw')nodes.sw.table[e.frame.srcMAC]=e.a;progress=0;if(idx===events.length-1){progress=1;finish()}else{idx++;status(events[idx].frame.type)}}}last=t;let e=events[idx];if(e){let [x,y]=pointOnCable(e.a,e.b,progress);$('packet').style.left=screenX(x)+'px';$('packet').style.top=screenY(y/218*100)+'px'}requestAnimationFrame(tick)}
 function inspectPacket(){if(!events[idx])return status('まだ通信がありません');running=false;let e=events[idx];$('fields').textContent='区間：'+nodes[e.a].name+' → '+nodes[e.b].name+'\n\n'+Object.entries(e.frame).map(([k,v])=>k+'：'+v).join('\n');$('inspect').showModal()}
 $('packet').onclick=$('detail').onclick=inspectPacket;$('pause').onclick=()=>{if(events.length&&!(idx===events.length-1&&progress===1)){running=!running;last=performance.now()}};$('help').onclick=()=>{running=false;storyShow()};$('readBook').onclick=()=>{running=false;$('scene').textContent='ネットワーク用語集';$('book').showModal()};$('advance').onclick=()=>{day++;invalidate();connecting=false;selected=null;$('inspector').hidden=true;draw();status('新しい機器が追加されました');storyShow()};fitWorld();window.addEventListener('resize',fitWorld);status('機器を選択してケーブルを接続しよう');storyShow();requestAnimationFrame(tick);
 </script></html>
