@@ -177,6 +177,7 @@ main{width:100%;height:100dvh;max-width:none;margin:0;padding:0;position:relativ
 #fanoutMarkers button[data-protocol="ARP"]{background:#ffd36d;box-shadow:0 0 9px #ffd36d,0 0 14px #ffd36d}
 #fanoutMarkers button[data-protocol="DHCP"]{background:#a3b2ff;box-shadow:0 0 10px #a3b2ff,0 0 18px #a3b2ff}
 #fanoutMarkers button:active{transform:translate(-50%,-50%)}
+#packet[data-protocol="DNS"]:not([data-level="error"]),#fanoutMarkers button[data-protocol="DNS"]{background:#f7a5ed;box-shadow:0 0 9px #f7a5ed}
 #packet[data-kind="decision"]{border-radius:3px;width:clamp(13px,1.5vw,20px);height:clamp(13px,1.5vw,20px)}
 #terminal{position:absolute;z-index:13;top:76px;right:20px;width:min(460px,calc(100% - 24px));height:min(330px,45dvh);min-height:160px;display:flex;flex-direction:column;background:#172525f7;color:#d9f5d9;border:3px solid #ffdf99;box-shadow:4px 5px #32283e99;font:normal 13px/1.5 monospace}
 #terminal[hidden]{display:none}
@@ -207,18 +208,18 @@ main{width:100%;height:100dvh;max-width:none;margin:0;padding:0;position:relativ
 <details><summary>ping・ICMP</summary><p>pingは応答を確かめるコマンド。ICMPのEcho Request（要求）を送り、Echo Reply（応答）を待つ。</p><aside>▶ この実験ではARPに失敗すると要求を送れない。pingの成功だけでは在庫アプリの動作までは分からない。</aside></details>
 <details><summary>リンクダウン</summary><p>機器どうしの物理的な接続などが使えない状態。</p><aside>▶ 「配線」でケーブルを抜いて通信を試そう。もう一度押すと接続が戻る。</aside></details>
 <details><summary>ARPキャッシュ</summary><p>ARPで得たIPアドレスとMACアドレスの対応を一時的に保存する表。</p><aside>▶ この実験では有効期限による自動消去を行わず、同じ次ホップへの再送時はARP要求を省略する。機器情報からキャッシュを消去できる。実際のネットワークには有効期限がある。</aside></details>
-<details><summary>TTLとICMPエラー</summary><p>ルータを経由するたびにTTLが減る。転送時に0になると破棄され、通常は送信元へICMP Time Exceededを返す。経路なしや次ホップに届かない場合はDestination Unreachableを返すことがある。</p><aside>▶ 支社サーバへのpingのTTLを1にして、ルータがどう動くか観察しよう。</aside></details><details><summary>DHCP・DORA</summary><p>IP未設定の端末はDiscoverでサーバを探し、Offerの提案を受け、Requestで選んだサーバと希望IPを通知し、ACKでリースを確定する。UDPはクライアント68、サーバ67。</p><aside>▶ DAY 4でDHCPサーバの配布範囲やゲートウェイを変更して、パケットを観察しよう。ブロードキャストをルータは転送しない。</aside></details><details><summary>代理ARP</summary><p>別の機器に代わって、ルータなどが自分のMACアドレスでARPに応答する仕組み。</p><aside>▶ この実験では無効。支社サーバの代わりに本社のルータが答えることはない。</aside></details></dialog><script>
+<details><summary>TTLとICMPエラー</summary><p>ルータを経由するたびにTTLが減る。転送時に0になると破棄され、通常は送信元へICMP Time Exceededを返す。経路なしや次ホップに届かない場合はDestination Unreachableを返すことがある。</p><aside>▶ 支社サーバへのpingのTTLを1にして、ルータがどう動くか観察しよう。</aside></details><details><summary>DHCP・DORA</summary><p>IP未設定の端末はDiscoverでサーバを探し、Offerの提案を受け、Requestで選んだサーバと希望IPを通知し、ACKでリースを確定する。UDPはクライアント68、サーバ67。</p><aside>▶ DAY 4でDHCPサーバの配布範囲やゲートウェイを変更して、パケットを観察しよう。ブロードキャストをルータは転送しない。</aside></details><details><summary>DNS・Aレコード</summary><p>DNSは名前をIPアドレスに解決する。AレコードはIPv4アドレス、通常の問い合わせはUDP 53番を使用。応答のTTLに従いキャッシュする。存在しない名前にはNXDOMAINを返す。</p><aside>DAY 5は単一の教育用DNSサーバでAレコードを扱う。nslookup/digはDNSサーバへ直接問い合わせ、pingは端末のDNSキャッシュを使用する。再帰問い合わせ、委任、TCPには未対応。DHCP Option 6でDNSサーバを配布できる。</aside></details><details><summary>代理ARP</summary><p>別の機器に代わって、ルータなどが自分のMACアドレスでARPに応答する仕組み。</p><aside>▶ この実験では無効。支社サーバの代わりに本社のルータが答えることはない。</aside></details></dialog><script>
 const $=id=>document.getElementById(id);
 const mac=i=>'02:00:00:00:00:'+String(i).padStart(2,'0');
-const nodes={pc:{name:'PC-01',kind:'pc',x:17.708333333333336,y:50.917431192660544,ip:'',prefix:24,gw:'',mac:mac(1)},printer:{name:'プリンタ',kind:'printer',x:46.875,y:29.81651376146789,ip:'10.4.1.20',prefix:24,gw:'',mac:mac(2)},pc2:{name:'PC-02',kind:'pc',x:17.708333333333336,y:81.19266055045871,ip:'10.4.1.11',prefix:24,gw:'',mac:mac(3)},sw:{name:'L2スイッチ',kind:'sw',x:43.75,y:64.22018348623854,table:{}},router:{name:'ルータ',kind:'router',x:61.979166666666664,y:64.22018348623854,ip:'10.4.1.1',prefix:24,mac:mac(4),wan:'10.4.2.1',wanPrefix:24,defaultGw:'',wanMac:mac(5)},server:{name:'支社サーバ',kind:'server',x:84.89583333333334,y:50.45871559633027,ip:'10.4.2.8',prefix:24,gw:'10.4.2.1',mac:mac(6),dhcp:{enabled:false,start:'10.4.2.100',end:'10.4.2.110',prefix:24,gw:'10.4.2.1',seconds:3600}},pc3:{name:'PC-03',kind:'pc',x:104/384*100,y:65/218*100,ip:'',prefix:24,gw:'',mac:mac(7)},pc4:{name:'PC-04',kind:'pc',x:220/384*100,y:185/218*100,ip:'',prefix:24,gw:'',mac:mac(8)},dhcp:{name:'DHCPサーバ',kind:'server',x:238/384*100,y:80/218*100,ip:'10.4.1.2',prefix:24,gw:'10.4.1.1',mac:mac(9),dhcp:{enabled:false,start:'10.4.1.100',end:'10.4.1.110',prefix:24,gw:'10.4.1.1',seconds:3600}}};
-const stories=['ミナ：新しいPCが届いたよ。まずはプリンタと直接ケーブルでつなごう。PCにIPアドレスを設定し、PCのターミナルで ping プリンタ を実行してね。','ミナ：社員が増えたよ。プリンタのLANポートは一つしかない。直接接続を外し、スイッチにPC二台とプリンタをつなげば共有できるね。両方のPCからpingを試そう。','ミナ：支社ができたよ。別のIPネットワークにあるサーバへ通信したい。ルータを本社スイッチと支社サーバにつなぎ、PCのゲートウェイを設定してみよう。','ミナ：新入社員が続々と入ってきたよ。全員のIPを手動で設定するのは大変だし、重複も心配。まずは新しいPC二台で、DHCPサーバからアドレスを自動取得できるようにしよう。'];
+const nodes={pc:{name:'PC-01',kind:'pc',x:17.708333333333336,y:50.917431192660544,ip:'',prefix:24,gw:'',mac:mac(1)},printer:{name:'プリンタ',kind:'printer',x:46.875,y:29.81651376146789,ip:'10.4.1.20',prefix:24,gw:'',mac:mac(2)},pc2:{name:'PC-02',kind:'pc',x:17.708333333333336,y:81.19266055045871,ip:'10.4.1.11',prefix:24,gw:'',mac:mac(3)},sw:{name:'L2スイッチ',kind:'sw',x:43.75,y:64.22018348623854,table:{}},router:{name:'ルータ',kind:'router',x:61.979166666666664,y:64.22018348623854,ip:'10.4.1.1',prefix:24,mac:mac(4),wan:'10.4.2.1',wanPrefix:24,defaultGw:'',wanMac:mac(5)},server:{name:'支社サーバ',kind:'server',x:84.89583333333334,y:50.45871559633027,ip:'10.4.2.8',prefix:24,gw:'10.4.2.1',mac:mac(6),dhcp:{enabled:false,start:'10.4.2.100',end:'10.4.2.110',prefix:24,gw:'10.4.2.1',seconds:3600}},pc3:{name:'PC-03',kind:'pc',x:104/384*100,y:65/218*100,ip:'',prefix:24,gw:'',mac:mac(7)},pc4:{name:'PC-04',kind:'pc',x:220/384*100,y:185/218*100,ip:'',prefix:24,gw:'',mac:mac(8)},dhcp:{name:'DHCPサーバ',kind:'server',x:238/384*100,y:80/218*100,ip:'10.4.1.2',prefix:24,gw:'10.4.1.1',mac:mac(9),dhcp:{enabled:false,start:'10.4.1.100',end:'10.4.1.110',prefix:24,gw:'10.4.1.1',seconds:3600}},dns:{name:'DNSサーバ',kind:'server',x:145/384*100,y:202/218*100,ip:'10.4.1.53',prefix:24,gw:'10.4.1.1',mac:mac(10),dnsService:{enabled:false,name:'branch.example.com',ip:'',ttl:300}}};
+const stories=['ミナ：新しいPCが届いたよ。まずはプリンタと直接ケーブルでつなごう。PCにIPアドレスを設定し、PCのターミナルで ping プリンタ を実行してね。','ミナ：社員が増えたよ。プリンタのLANポートは一つしかない。直接接続を外し、スイッチにPC二台とプリンタをつなげば共有できるね。両方のPCからpingを試そう。','ミナ：支社ができたよ。別のIPネットワークにあるサーバへ通信したい。ルータを本社スイッチと支社サーバにつなぎ、PCのゲートウェイを設定してみよう。','ミナ：新入社員が続々と入ってきたよ。全員のIPを手動で設定するのは大変だし、重複も心配。まずは新しいPC二台で、DHCPサーバからアドレスを自動取得できるようにしよう。','ミナ：支社サーバのIPを毎回覚えるのは大変だね。DNSサーバを追加して branch.example.com という名前で通信できるようにしよう。まずPC-03で手動設定、次にDHCPでPC-04へDNSサーバを配布するよ。'];
 let wireTutorialSeen=false;
 let terminalHost=null,shellPing=null,terminalDrag=null;const shells={};
 let switchPorts={},wireDrag=null,clickWirePort=null,suppressWireClick=false;
-let dhcpLeases={},traceKind='ping',netCache={},downLinks=new Set(),routerPorts={},wireRouterPort='',traceResult=null,tracePlayable=false;
+let dhcpLeases={},dnsCache={},traceKind='ping',netCache={},downLinks=new Set(),routerPorts={},wireRouterPort='',traceResult=null,tracePlayable=false;
 let day=0,edges=[],selected=null,source='pc',passed=new Set(),events=[],idx=0,progress=0,running=false,last=0,connecting=false;
 let singleStep=false,tracePassedBefore=new Set();
-const STAGE_NODES=[['pc','printer'],['pc','printer','pc2','sw'],['pc','printer','pc2','sw','router','server'],['pc','printer','pc2','sw','router','server','pc3','pc4','dhcp']];
+const STAGE_NODES=[['pc','printer'],['pc','printer','pc2','sw'],['pc','printer','pc2','sw','router','server'],['pc','printer','pc2','sw','router','server','pc3','pc4','dhcp'],['pc','printer','pc2','sw','router','server','pc3','pc4','dhcp','dns']];
 const active=()=>STAGE_NODES[day];
 const SAVE_KEY='network-lab:progress:v1',SAVE_VERSION=1;
 let saveReady=false,saveDirty=false,saveTimer=null,saveBlocked=false,resettingGame=false;
@@ -260,7 +261,7 @@ function fitWorld(){
 }
 function xy(id){return [nodes[id].x*384/100,nodes[id].y*218/100]}
 // Physical sockets and obstacle-aware orthogonal cable routes.
-const switchPreference={pc:'p1',pc2:'p2',printer:'p3',router:'p4',server:'p5',pc3:'p7',pc4:'p6',dhcp:'p8'};
+const switchPreference={pc:'p1',pc2:'p2',printer:'p3',router:'p4',server:'p5',pc3:'p7',pc4:'p6',dhcp:'p8',dns:'p5'};
 function sockets(id){
  const [x,y]=xy(id),make=(key,dx,dy,label)=>({id,key,x:x+dx,y:y+dy,label});
  if(id==='sw')return [make('p1',-18,-4,'1'),make('p2',-18,5,'2'),make('p3',0,-12,'3'),make('p4',18,0,'4'),make('p5',18,-8,'5'),make('p6',18,8,'6'),make('p7',-9,-12,'7'),make('p8',9,-12,'8')];
@@ -298,8 +299,8 @@ function obstacleRects(){
   }else rect(x-18,y-12,x+18,y+17,id);
  }
  // Fixed desks, cabinets and plants are also obstacles, with clear floor corridors between them.
- for(const x of (day===3?[6,351]:[6,115,351]))rect(x,53,x+26,86);
- for(const x of (day===3?[310,346]:[105,310,346])){const y=x<200?181:170;rect(x,y,x+29,y+26)}
+ for(const x of (day>=3?[6,351]:[6,115,351]))rect(x,53,x+26,86);
+ for(const x of (day>=3?[310,346]:[105,310,346])){const y=x<200?181:170;rect(x,y,x+29,y+26)}
  if(day===0)rect(63,181,92,207);
  // Plants near equipment are soft scenery; avoid drawing through the large furniture above.
  return rects;
@@ -450,12 +451,12 @@ function office(ms){
  r(left,ceilingTop,worldW,46-ceilingTop,'#9a5762');r(left,ceilingTop<0?ceilingTop:3,worldW,38-(ceilingTop<0?ceilingTop:3),'#ffd08c');r(270,ceilingTop,Math.max(0,right-270),40-ceilingTop,'#717594');r(266,ceilingTop,8,floorH-ceilingTop,'#574353');r(266,ceilingTop,1,floorH-ceilingTop,'#32283e');r(273,ceilingTop,1,floorH-ceilingTop,'#32283e');
  const windows=[12,90,210,286];for(let x=-66;x>left-51;x-=78)windows.push(x);for(let x=364;x<right;x+=78)windows.push(x);
  for(let x of windows){box(x,6,51,31,'#84cbe0');for(let j=0;j<7;j++)r(x+3+j*6,31-j%4*4,5,4+j%4*4,'#5686ae');r(x+24,8,3,27,ink);r(x+2,19,47,2,ink);r(x,35,53,3,cream)}
- for(let x of (day===3?[6,351]:[6,115,351])){box(x,53,26,33,'#795166');for(let j=0;j<3;j++){r(x+3,56+j*9,20,7,'#bb8290');r(x+10,58+j*9,6,2,ink)}}
+ for(let x of (day>=3?[6,351]:[6,115,351])){box(x,53,26,33,'#795166');for(let j=0;j<3;j++){r(x+3,56+j*9,20,7,'#bb8290');r(x+10,58+j*9,6,2,ink)}}
  plant(44,61);if(day<3)plant(252,65);plant(295,179);plant(15,190);
  // Continue the floor and furnishings into the added horizontal room, without scaling sprites.
  for(let x=-42;x>left+12;x-=80){plant(x,64);box(x-12,180,29,26,'#b77958');r(x,182,5,22,cream)}
  for(let x=412;x<right-12;x+=80){plant(x,179);box(x-13,53,26,33,'#795166');for(let j=0;j<3;j++){r(x-10,56+j*9,20,7,'#bb8290');r(x-3,58+j*9,6,2,ink)}}
- for(let x of (day===3?[310,346]:[105,310,346])){let y=x<200?181:170;box(x,y,29,26,'#b77958');r(x+12,y+2,5,22,cream);r(x+4,y+14,6,6,'#f7dca1')}
+ for(let x of (day>=3?[310,346]:[105,310,346])){let y=x<200?181:170;box(x,y,29,26,'#b77958');r(x+12,y+2,5,22,cream);r(x+4,y+14,6,6,'#f7dca1')}
  if(day===0){box(63,181,29,26,'#b77958');r(75,183,5,22,cream)}
 
  for(let id of active()){
@@ -466,7 +467,7 @@ function office(ms){
    r(x-14,y-3,28,6,'#b4c0c8');r(x-11,y+3,22,5,'#41485d');r(x-8,y+6,16,passed.has('pc>printer')?12:4,cream);r(x+10,y-2,2,1.5,'#6af2c1');
   }
   if(id==='sw'||id==='router'){box(x-18,y-12,36,23,'#526883');for(let j=0;j<(id==='sw'?5:2);j++)r(x-13+j*6,y-1,4,5,ink);r(x-13,y-7,8,2,teal);if(id==='router'){r(x+4,y-7,10,2,cream);r(x+9,y-10,3,8,cream)}}
-  if(nodes[id].kind==='server'){box(x-16,y-30,32,61,'#4e526e');for(let j=0;j<5;j++){box(x-13,y-25+j*10,26,10,'#22243d');r(x-9,y-21+j*10,10,2,'#83819a');r(x+5,y-22+j*10,3,3,j%2===t?teal:'#ff8552')}}
+  if(nodes[id].kind==='server'){box(x-16,y-30,32,61,id==='dns'?'#3d7777':'#4e526e');for(let j=0;j<5;j++){box(x-13,y-25+j*10,26,10,'#22243d');r(x-9,y-21+j*10,10,2,'#83819a');r(x+5,y-22+j*10,3,3,j%2===t?teal:'#ff8552')}}
  }
  if(floorH>290){for(let yy=250;yy<Math.min(floorH-20,560);yy+=100){plant(18,yy);box(114,yy-6,29,26,'#b77958');r(126,yy-4,5,22,cream)}}
  person(27,136+t,'#fc7853',t);if(day<3)person(200,191+t,'#5085b0',t);
@@ -498,7 +499,7 @@ function draw(){
 }
 requestAnimationFrame(office);
 function status(t){$('statusText').textContent=t;$('cancelWire').hidden=!connecting;updateGuide();queueSave()}
-function storyShow(){ $('storyTitle').textContent=['初めてのネットワーク','社員が増えた！','支社ができた！','IPアドレスを自動設定しよう'][day];$('storyText').textContent=stories[day];$('story').showModal()}
+function storyShow(){ $('storyTitle').textContent=['初めてのネットワーク','社員が増えた！','支社ができた！','IPアドレスを自動設定しよう','名前で通信しよう'][day];$('storyText').textContent=stories[day];$('story').showModal()}
 function neighbors(id){return edges.filter(e=>e.includes(id)).map(e=>e[0]===id?e[1]:e[0])}
 function hasLink(a,b){return neighbors(a).includes(b)}
 function cap(id){return id==='sw'?8:id==='router'?2:1}
@@ -532,14 +533,24 @@ function getGuide(){
  let steps=day===0?[wireStep('pc','printer'),configStep('pc'),pingStep('pc','printer')]:day===1?[
   hasLink('pc','printer')?{key:'unlink',target:'pc',action:'disconnect',other:'printer',title:'直接接続を外す',text:'PC-01またはプリンタの接続済みLANポートをダブルクリックして、直接接続を外しましょう。スイッチを使って共有できる構成に変更します。'}:{done:true},
   wireStep('pc','sw'),wireStep('pc2','sw'),wireStep('printer','sw'),configStep('pc'),configStep('pc2'),pingStep('pc','printer'),pingStep('pc2','printer')
- ]:day===2?[wireStep('sw','router'),wireStep('router','server'),configStep('pc'),configStep('pc',true),pingStep('pc','server')]:[
+ ]:day===2?[wireStep('sw','router'),wireStep('router','server'),configStep('pc'),configStep('pc',true),pingStep('pc','server')]:day===3?[
  wireStep('dhcp','sw'),wireStep('pc3','sw'),wireStep('pc4','sw'),
  nodes.dhcp.dhcp.enabled?{done:true}:{key:'dhcpConfig',target:'dhcp',action:'dhcp-save',title:'DHCPサービスを有効化',text:'DHCPサーバの機器情報で、配布範囲 10.4.1.100～10.4.1.110、/24、ゲートウェイ 10.4.1.1 を確認し、サービスを有効にして保存してください。'},
- dhcpStep('pc3'),dhcpStep('pc4'),pingStep('pc3','printer'),pingStep('pc4','server')];
+ dhcpStep('pc3'),dhcpStep('pc4'),pingStep('pc3','printer'),pingStep('pc4','server')]:[
+ wireStep('dns','sw'),
+ nodes.dns.dnsService.enabled&&nodes.dns.dnsService.name==='branch.example.com'&&nodes.dns.dnsService.ip===nodes.server.ip?{done:true}:{key:'dnsConfig',target:'dns',action:'dns-save',title:'DNSのAレコードを登録',text:'DNSサービスを有効にし、branch.example.com のAレコードに支社サーバのIP '+nodes.server.ip+' を設定して保存。'},
+ nodes.pc3.dnsIP===nodes.dns.ip?{done:true}:{key:'dnsClient',target:'pc3',action:'dns-client-save',title:'PC-03のDNSサーバを指定',text:'PC-03の機器情報でDNSサーバに '+nodes.dns.ip+' を設定して保存。'},
+ passed.has('pc3>dns')?{done:true}:{key:'lookup',source:'pc3',target:'pc3',action:'terminal',title:'名前解決を試す',text:'PC-03で「nslookup branch.example.com」を実行し、UDP 53番の問い合わせと応答を観察。'},
+ passed.has('dns>pc3')?{done:true}:{key:'dnsPing',source:'pc3',target:'pc3',action:'terminal',title:'名前で支社へping',text:'PC-03で「ping branch.example.com」を実行。名前解決後にICMPで支社サーバと通信します。'},
+ nodes.dhcp.dhcp.dns===nodes.dns.ip?{done:true}:{key:'dnsDHCP',target:'dhcp',action:'dhcp-save',title:'DHCPにDNSサーバを追加',text:'DHCPサーバの配布DNSに '+nodes.dns.ip+' を設定して保存。DHCP Option 6で配布します。'},
+ nodes.pc4.dnsIP===nodes.dns.ip&&nodes.pc4.lease?.dns===nodes.dns.ip?{done:true}:{key:'dhcp',source:'pc4',target:'pc4',action:'terminal',title:'PC-04でDNS設定を自動取得',text:'PC-04で「dhclient -v eth0」を実行し、ACKのDNS Server Optionを確認。'},
+ passed.has('dns>pc4')?{done:true}:{key:'dnsPing',source:'pc4',target:'pc4',action:'terminal',title:'自動設定したPCから通信',text:'PC-04で「ping branch.example.com」を実行しよう。'},
+ passed.has('pc4>dns')?{done:true}:{key:'lookup',source:'pc4',target:'pc4',action:'terminal',title:'名前解決の異常を確認',text:'PC-04で「nslookup missing.example.com」を実行。NXDOMAINを確認しよう。'}
+ ];
  let index=steps.findIndex(s=>!s.done);
- if(index===-1)return {key:'complete',title:day===3?'すべての目標を達成！':'目標達成！',text:day===3?'ネットワークを構築できました。':'「次の日へ」を押すと、新しい機器が追加されます。',count:steps.length+'/'+steps.length};
+ if(index===-1)return {key:'complete',title:day===4?'すべての目標を達成！':'目標達成！',text:day===4?'ネットワークを構築できました。':'「次の日へ」を押すと、新しい機器が追加されます。',count:steps.length+'/'+steps.length};
  let step=steps[index];step.count=(index+1)+'/'+steps.length;
- if(tracePlayable&&events.length&&!playbackEnded()&&source===step.source&&((step.key==='ping'&&traceKind==='ping'&&destination===step.dest)||(step.key==='dhcp'&&traceKind==='dhcp'))){
+ if(tracePlayable&&events.length&&!playbackEnded()&&source===step.source&&((step.key==='ping'&&traceKind==='ping'&&destination===step.dest)||(step.key==='dhcp'&&traceKind==='dhcp')||(step.key==='lookup'&&traceKind==='dns')||(step.key==='dnsPing'&&traceKind==='dnsPing'))){
   return {...step,key:'observe',target:null,action:null,title:running?'通信を観察しよう':'通信を再開しよう',text:running?'光がケーブルの上を進みます。パケットを押すと内容を確認できます。':'「▶」で再生、左右のボタンで1コマずつ確認できます。'};
  }
  return step;
@@ -593,7 +604,7 @@ function connect(a,b,chosen={}){
 function invalidate(reset=false){
  if(shellPing){if(!shellPing.entry.result)shellPing.entry.result=(traceKind==='dhcp'?'dhclient':'ping')+': 通信中止（構成変更）';shellPing=null;renderShell()}
  if(!reset&&events.length&&!(idx===events.length-1&&progress===1)){
-  events=events.slice(0,idx+1);events.push({kind:'decision',node:selected||source,code:'CONFIG_CHANGED',message:'通信中に構成が変更されたため、通信を中止しました。新しい構成で再送してください。',level:'error',frame:null,state:{arp:cloneNet(netCache),macTable:cloneNet(nodes.sw.table)}});idx=events.length-1;progress=1;traceResult={ok:false,summary:'通信中止：構成変更',responder:null};
+  events=events.slice(0,idx+1);events.push({kind:'decision',node:selected||source,code:'CONFIG_CHANGED',message:'通信中に構成が変更されたため、通信を中止しました。新しい構成で再送してください。',level:'error',frame:null,state:{arp:cloneNet(netCache),dnsCache:cloneNet(dnsCache),macTable:cloneNet(nodes.sw.table)}});idx=events.length-1;progress=1;traceResult={ok:false,summary:'通信中止：構成変更',responder:null};
  }else if(reset){events=[];idx=0;progress=0;traceResult=null}
  running=false;singleStep=false;tracePlayable=false;result=false;$('packet').hidden=true;clearFanoutMarkers();passed.clear();$('advance').hidden=true;
 }
@@ -822,17 +833,37 @@ function cacheHTML(id){
  const entries=Object.entries(netCache).filter(([k])=>k.startsWith(id+':')).flatMap(([k,t])=>Object.entries(t).map(([ip,e])=>'<div>'+esc(k.split(':')[1].toUpperCase())+'　'+esc(ip)+' → '+esc(e.mac)+'</div>')).join('');
  return '<details class="net-table"><summary>ARPキャッシュ</summary>'+(entries||'未学習')+'<div><button onclick="clearCache()">ARPキャッシュを消去</button></div></details>';
 }
+function dnsHTML(id){
+ if(day<4)return '';
+ const n=nodes[id],d=n.dnsService;
+ if(d)return '<hr><b>DNSサービス（Aレコード）</b><label class="small-check"><input id="dnsEnabled" type="checkbox" '+(d.enabled?'checked':'')+'> DNSサービスを有効にする</label><label>名前 <input id="dnsName" value="'+esc(d.name)+'"></label><label>応答IPv4 <input id="dnsRecordIP" value="'+esc(d.ip)+'" placeholder="10.4.2.8"></label><label>TTL（秒） <input id="dnsTTL" type="number" min="0" max="86400" value="'+d.ttl+'"></label><button data-action="dns-save" onclick="saveDNS()">DNS設定を保存</button><hr>';
+ if(!canTerminal(id))return '';
+ const rows=Object.entries(dnsCache[id]||{}).filter(([q,e])=>e.expires>Date.now()).map(([q,e])=>'<div>'+esc(q)+' → '+esc(e.ip)+'（残り '+Math.ceil((e.expires-Date.now())/1000)+'秒）</div>').join('');
+ return '<hr><b>名前解決設定</b><label>DNSサーバ <input id="dnsClientIP" value="'+esc(n.dnsIP||'')+'"></label><button data-action="dns-client-save" onclick="saveClientDNS()">DNSサーバ設定を保存</button><details class="dns-table"><summary>DNSキャッシュ</summary><div id="dnsCacheRows">'+(rows||'未学習')+'</div><div><button onclick="clearDNSCache()">DNSキャッシュを消去</button></div></details><hr>';
+}
+function saveDNS(){
+ const n=nodes[selected],name=normalizeDNS($('dnsName').value),ip=$('dnsRecordIP').value.trim(),ttl=Number($('dnsTTL').value);
+ if(!n?.dnsService||!name||(ip&&ipnum(ip)===null)||!Number.isInteger(ttl)||ttl<0||ttl>86400)return status('DNS設定が不正です');
+ invalidate();n.dnsService={enabled:!!$('dnsEnabled').checked,name,ip,ttl};panel();status('DNS設定を保存しました。クライアントのキャッシュは保持しています');
+}
+function saveClientDNS(){
+ const id=selected,ip=$('dnsClientIP').value.trim();if(!canTerminal(id)||(ip&&ipnum(ip)===null))return status('DNSサーバのIPが不正です');
+ const old=new Set(passed);invalidate();passed=old;for(const k of [id+'>dns','dns>'+id])passed.delete(k);nodes[id].dnsIP=ip;delete dnsCache[id];panel();status('DNSサーバ設定を保存しました');
+}
+function clearDNSCache(){
+ if(!selected)return;const old=new Set(passed);invalidate();passed=old;delete dnsCache[selected];panel();status('DNSキャッシュを消去しました');
+}
 function dhcpHTML(id){
  const d=nodes[id].dhcp;if(day<3||!d)return '';
  const leaseRows=Object.entries(dhcpLeases[id]||{}).filter(([m,v])=>v.expires>Date.now()).map(([m,v])=>'<div>'+esc(v.ip)+' → '+esc(m)+'（'+Math.max(0,Math.ceil((v.expires-Date.now())/1000))+'秒）</div>').join('');
- return '<hr><b>DHCPサービス</b><label class="small-check"><input id="dhcpEnabled" type="checkbox" '+(d.enabled?'checked':'')+'> DHCPサーバを有効にする</label><label>配布開始IP <input id="dhcpStart" value="'+esc(d.start)+'"></label><label>配布終了IP <input id="dhcpEnd" value="'+esc(d.end)+'"></label><label>配布プレフィックス <input id="dhcpPrefix" type="number" min="1" max="30" value="'+d.prefix+'"></label><label>配布ゲートウェイ <input id="dhcpGw" value="'+esc(d.gw)+'"></label><label>リース秒数 <input id="dhcpSeconds" type="number" min="60" max="86400" value="'+d.seconds+'"></label><label class="small-check"><input id="dhcpNak" type="checkbox" '+(d.nak?'checked':'')+'> Requestを拒否（NAK試験）</label><button data-action="dhcp-save" onclick="saveDHCP()">DHCP設定を保存</button><details open class="net-table"><summary>DHCPリース表</summary><div id="leaseRows">'+(leaseRows||'未割当て')+'</div></details><hr>';
+ return '<hr><b>DHCPサービス</b><label class="small-check"><input id="dhcpEnabled" type="checkbox" '+(d.enabled?'checked':'')+'> DHCPサーバを有効にする</label><label>配布開始IP <input id="dhcpStart" value="'+esc(d.start)+'"></label><label>配布終了IP <input id="dhcpEnd" value="'+esc(d.end)+'"></label><label>配布プレフィックス <input id="dhcpPrefix" type="number" min="1" max="30" value="'+d.prefix+'"></label><label>配布ゲートウェイ <input id="dhcpGw" value="'+esc(d.gw)+'"></label>'+(day>=4?'<label>配布DNS (Option 6) <input id="dhcpDNS" value="'+esc(d.dns||'')+'"></label>':'')+'<label>リース秒数 <input id="dhcpSeconds" type="number" min="60" max="86400" value="'+d.seconds+'"></label><label class="small-check"><input id="dhcpNak" type="checkbox" '+(d.nak?'checked':'')+'> Requestを拒否（NAK試験）</label><button data-action="dhcp-save" onclick="saveDHCP()">DHCP設定を保存</button><details open class="net-table"><summary>DHCPリース表</summary><div id="leaseRows">'+(leaseRows||'未割当て')+'</div></details><hr>';
 }
 function saveDHCP(){
  const n=nodes[selected];if(!n?.dhcp)return;
  let start=$('dhcpStart').value.trim(),end=$('dhcpEnd').value.trim(),prefix=Number($('dhcpPrefix').value),gw=$('dhcpGw').value.trim(),seconds=Number($('dhcpSeconds').value);
- let a=ipnum(start),b=ipnum(end);
- if(a===null||b===null||a>b||b-a>255||!Number.isInteger(prefix)||prefix<1||prefix>30||(gw&&ipnum(gw)===null)||!Number.isInteger(seconds)||seconds<60||seconds>86400)return status('DHCP設定が不正です（配布範囲は最大256アドレス、リース60～86400秒）');
- invalidate();n.dhcp={enabled:!!$('dhcpEnabled').checked,start,end,prefix,gw,seconds,nak:!!$('dhcpNak').checked};panel();status('DHCP設定を保存しました');
+ let a=ipnum(start),b=ipnum(end),dns=day>=4?$('dhcpDNS').value.trim():(n.dhcp.dns||'');
+ if(a===null||b===null||a>b||b-a>255||!Number.isInteger(prefix)||prefix<1||prefix>30||(gw&&ipnum(gw)===null)||(dns&&ipnum(dns)===null)||!Number.isInteger(seconds)||seconds<60||seconds>86400)return status('DHCP設定が不正です（配布範囲は最大256アドレス、リース60～86400秒）');
+ const old=new Set(passed);invalidate();if(day>=4){passed=old;passed.delete('dns>pc4');passed.delete('pc4>dns')}n.dhcp={enabled:!!$('dhcpEnabled').checked,start,end,prefix,gw,seconds,nak:!!$('dhcpNak').checked,dns};panel();status('DHCP設定を保存しました');
 }
 function panel(){
  if(!selected)return;$('inspector').hidden=false;
@@ -844,7 +875,7 @@ function panel(){
  let linkUI=peers.map(x=>{let off=downLinks.has(linkKey(selected,x)),portName=isRouter?' ['+(routerPorts[x]||'').toUpperCase()+']':'';return '<div class="link-row"><span class="'+(off?'link-down':'link-up')+'">'+esc(nodes[x].name+portName)+'：'+(off?'DOWN':'UP')+'</span><button data-action="link" data-peer="'+x+'" onclick="toggleLink(\''+x+'\')">'+esc(nodes[x].name)+'：'+(off?'復旧':'切断')+'</button><button data-action="disconnect" data-peer="'+x+'" onclick="disconnect(\''+x+'\')">'+esc(nodes[x].name)+'との接続を外す</button></div>'}).join('');
  let routerChoose=isRouter?'<label>接続ポート <select id="routerPort"><option value="">自動</option><option value="lan" '+(Object.values(routerPorts).includes('lan')?'disabled':'')+'>LAN</option><option value="wan" '+(Object.values(routerPorts).includes('wan')?'disabled':'')+'>WAN</option></select></label>':'';
  let cableUI=routerChoose+' <button data-action="wire" onclick="beginWire()">ケーブル接続</button>';
- $('panel').innerHTML='<b>'+n.name+'</b>　'+(peers.some(x=>!downLinks.has(linkKey(selected,x)))?'● 接続中':peers.length?'○ リンクダウン':'○ 未接続')+'<div>接続先：'+(peers.map(x=>nodes[x].name).join('、')||'なし')+'</div>'+terminalUI+((g.action==='wire'&&g.target===selected)?cableUI:'')+dhcpHTML(selected)+ (n.lease?'<div>DHCPリース：'+esc(n.lease.ip)+' / '+esc(nodes[n.lease.server]?.name||n.lease.server)+'</div>':'')+configs+((g.action==='wire'&&g.target===selected)?'':cableUI)+linkUI+cacheHTML(selected);
+ $('panel').innerHTML='<b>'+n.name+'</b>　'+(peers.some(x=>!downLinks.has(linkKey(selected,x)))?'● 接続中':peers.length?'○ リンクダウン':'○ 未接続')+'<div>接続先：'+(peers.map(x=>nodes[x].name).join('、')||'なし')+'</div>'+terminalUI+((g.action==='wire'&&g.target===selected)?cableUI:'')+dhcpHTML(selected)+dnsHTML(selected)+ (n.lease?'<div>DHCPリース：'+esc(n.lease.ip)+' / '+esc(nodes[n.lease.server]?.name||n.lease.server)+'</div>':'')+configs+((g.action==='wire'&&g.target===selected)?'':cableUI)+linkUI+cacheHTML(selected);
  $('panel').scrollTop=0;updateGuide();positionInspector();
 }
 function beginWire(){clickWirePort=null;wireRouterPort=selected==='router'?$('routerPort')?.value||'':'';connecting=true;$('inspector').hidden=true;status('接続先の機器を選んでください')}
@@ -858,6 +889,7 @@ function disconnectLink(a,b){
  status(nodes[a].name+'と'+nodes[b].name+'のケーブルを外しました');return true;
 }
 function disconnect(b){return disconnectLink(selected,b)}
+function normalizeDNS(s){const n=String(s||'').trim().toLowerCase().replace(/\.$/,'');return n.length<=253&&/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(n)?n:''}
 function ipnum(s){if(typeof s!=='string')return null;let p=s.split('.');return p.length===4&&p.every(x=>/^\d+$/.test(x)&&+x<=255)?p.reduce((a,b)=>(a*256+ +b)>>>0,0):null}
 function same(a,b,p){let x=ipnum(a),y=ipnum(b);return x!==null&&y!==null&&(p===0||(x>>>(32-p))===(y>>>(32-p)))}
 function save(){
@@ -876,13 +908,13 @@ const linkKey=(a,b)=>[a,b].sort().join('|');
 function simulateNetwork(cfg){
  const N=cfg.nodes,links=cfg.edges,down=new Set(cfg.down||[]),ports=cfg.ports||{},now=cfg.now??Date.now();
  const cache=cloneNet(cfg.arp||{}),macTable=cloneNet(cfg.macTable||{}),events=[];
- const src=cfg.source,dst=cfg.destination,target=cfg.target,ttl=cfg.ttl;
+ const src=cfg.source,ttl=cfg.ttl;let dst=cfg.destination,target=cfg.target;const dnsState=cloneNet(cfg.dnsCache||{}),dnsMode=cfg.mode==='dns'||cfg.mode==='dnsPing';let dnsAnswer=null,dnsFailure=null;
  let outcome={ok:false,summary:'タイムアウト：Echo Replyを受信できませんでした',responder:null},replySeen=false,errorSeen=false;
  const name=id=>N[id]?.name||id;
  const peers=id=>links.filter(e=>e.includes(id)).map(e=>e[0]===id?e[1]:e[0]);
  const up=(a,b)=>peers(a).includes(b)&&!down.has(linkKey(a,b));
- const leases=cloneNet(cfg.leases||{}),client=cfg.mode==='dhcp'?{ip:N[src].ip||'',prefix:N[src].prefix,gw:N[src].gw||'',lease:N[src].lease||null}:null;
- const snapshot=()=>({arp:cloneNet(cache),macTable:cloneNet(macTable),...(client?{dhcp:{leases:cloneNet(leases),client:cloneNet(client),id:src}}:{})});
+ const leases=cloneNet(cfg.leases||{}),client=cfg.mode==='dhcp'?{ip:N[src].ip||'',prefix:N[src].prefix,gw:N[src].gw||'',dnsIP:N[src].dnsIP||'',lease:N[src].lease||null}:null;
+ const snapshot=()=>({arp:cloneNet(cache),macTable:cloneNet(macTable),dnsCache:cloneNet(dnsState),...(client?{dhcp:{leases:cloneNet(leases),client:cloneNet(client),id:src}}:{})});
  function log(node,code,message,frame=null,level='info'){events.push({kind:'decision',node,code,message,frame:frame?cloneNet(frame):null,level,state:snapshot()})}
  function hop(a,b,frame){events.push({kind:'wire',a,b,node:b,code:frame.type,message:name(a)+' → '+name(b)+'：'+frame.type,frame:cloneNet(frame),level:'info',state:snapshot()})}
  const nif=(id,p='eth0')=>{const n=N[id];if(!n||n.kind==='sw')return null;return id==='router'?(p==='wan'?{id,p,ip:n.wan,prefix:n.wanPrefix??24,mac:n.wanMac}:{id,p:'lan',ip:n.ip,prefix:n.prefix,mac:n.mac}):{id,p:'eth0',ip:n.ip,prefix:n.prefix,mac:n.mac}};
@@ -929,9 +961,9 @@ function simulateNetwork(cfg){
  function runDHCP(){
   const i=nif(src),xid=cfg.xid??0x4a100001;
   // Model a new INIT acquisition (not lease renewal), with the broadcast flag set.
-  client.ip='';client.gw='';client.lease=null;delete cache[akey(i)];
+  client.ip='';client.gw='';client.dnsIP='';client.lease=null;delete dnsState[src];delete cache[akey(i)];
   for(const table of Object.values(leases))for(const [m,v] of Object.entries(table))if(v.expires<=now)delete table[m];
-  const frame=(kind,srv=null,ip='',d=null)=>({type:'DHCP '+kind,etherType:'0x0800',protocol:17,srcMAC:srv?srv.mac:i.mac,dstMAC:BROADCAST,srcIP:srv?srv.ip:'0.0.0.0',dstIP:'255.255.255.255',ttl:64,srcPort:srv?67:68,dstPort:srv?68:67,xid:'0x'+xid.toString(16).padStart(8,'0'),clientMAC:i.mac,broadcast:true,ciaddr:'0.0.0.0',yiaddr:srv&&kind!=='NAK'?ip:'0.0.0.0',giaddr:'0.0.0.0',dhcpType:kind,...(d?{serverId:d.serverId,requestedIP:kind==='Request'||kind==='Decline'?ip:undefined,subnetPrefix:kind==='Offer'||kind==='ACK'?d.prefix:undefined,router:kind==='Offer'||kind==='ACK'?d.gw:undefined,leaseTime:kind==='Offer'||kind==='ACK'?d.seconds:undefined}:{})});
+  const frame=(kind,srv=null,ip='',d=null)=>({type:'DHCP '+kind,etherType:'0x0800',protocol:17,srcMAC:srv?srv.mac:i.mac,dstMAC:BROADCAST,srcIP:srv?srv.ip:'0.0.0.0',dstIP:'255.255.255.255',ttl:64,srcPort:srv?67:68,dstPort:srv?68:67,xid:'0x'+xid.toString(16).padStart(8,'0'),clientMAC:i.mac,broadcast:true,ciaddr:'0.0.0.0',yiaddr:srv&&kind!=='NAK'?ip:'0.0.0.0',giaddr:'0.0.0.0',dhcpType:kind,...(d?{serverId:d.serverId,requestedIP:kind==='Request'||kind==='Decline'?ip:undefined,subnetPrefix:kind==='Offer'||kind==='ACK'?d.prefix:undefined,router:kind==='Offer'||kind==='ACK'?d.gw:undefined,dnsServer:kind==='Offer'||kind==='ACK'?d.dns||undefined:undefined,leaseTime:kind==='Offer'||kind==='ACK'?d.seconds:undefined}:{})});
   const fail=(code,msg)=>{log(src,code,msg,null,'error');return {ok:false,summary:'DHCP失敗：'+msg,responder:null}};
   const ipstr=n=>[n>>>24,(n>>>16)&255,(n>>>8)&255,n&255].join('.');
   function offerAddress(j,d){
@@ -984,9 +1016,9 @@ function simulateNetwork(cfg){
    delete leases[j.id][i.mac];leases[j.id]['DECLINED:'+ip]={ip,expires:now+d.seconds*1000};
    return fail('DHCP_DUPLICATE','割当てIP '+ip+' が既存機器と重複しています');
   }
-  client.ip=ip;client.prefix=d.prefix;client.gw=d.gw;client.lease={ip,server:j.id,expires:now+d.seconds*1000};
+  client.ip=ip;client.prefix=d.prefix;client.gw=d.gw;client.dnsIP=d.dns||'';client.lease={ip,server:j.id,expires:now+d.seconds*1000,dns:client.dnsIP};
   log(src,'DHCP_BOUND','IP '+ip+'/'+d.prefix+' とゲートウェイ '+(d.gw||'なし')+' を設定しました',ack,'success');
-  return {ok:true,summary:'DHCP成功：'+ip+'/'+d.prefix+' を取得',responder:j.id,ip,prefix:d.prefix,gw:d.gw,seconds:d.seconds};
+  return {ok:true,summary:'DHCP成功：'+ip+'/'+d.prefix+' を取得',responder:j.id,ip,prefix:d.prefix,gw:d.gw,dnsIP:client.dnsIP,seconds:d.seconds};
  }
  if(cfg.mode==='dhcp'){outcome=runDHCP();return {events,outcome,cache,macTable,leases}}
  function resolve(i,next){
@@ -1029,7 +1061,7 @@ function simulateNetwork(cfg){
   if(!i||!isHost(gw,i.prefix)||gw===i.ip)return {error:'INVALID_GATEWAY',message:'ゲートウェイ '+gw+' は自分の接続ネットワーク上の有効な次ホップではありません'};
   return {i,next:gw,via:'default'};
  }
- const ipFrame=(packet,i,dm)=>({...packet,etherType:'0x0800',protocol:1,srcMAC:i.mac,dstMAC:dm});
+ const ipFrame=(packet,i,dm)=>({...packet,etherType:'0x0800',protocol:packet.protocol??1,srcMAC:i.mac,dstMAC:dm});
  function icmpError(id,pkt,type,code,reason,depth){
   if(pkt.icmpType===3||pkt.icmpType===11)return;
   let rt=route(id,pkt.srcIP);
@@ -1053,7 +1085,19 @@ function simulateNetwork(cfg){
  function receive(i,pkt,depth,frame){
   let id=i.id;
   if(ifaces(id).some(j=>j.ip===pkt.dstIP&&isHost(j.ip,j.prefix))){
-   if(pkt.icmpType===8){
+   if(pkt.protocol===17&&pkt.dnsType){
+    if(pkt.dnsType==='Query'&&pkt.dstPort===53){
+     const d=N[id].dnsService;
+     if(!d?.enabled){log(id,'DNS_SERVICE_OFF','UDP 53番のDNSサービスが停止中',frame,'error');return}
+     const answer=d.name===pkt.qname&&ipnum(d.ip)!==null?d.ip:null,rcode=answer?'NOERROR':'NXDOMAIN';
+     const rep={type:'DNS Response',protocol:17,srcIP:pkt.dstIP,dstIP:pkt.srcIP,ttl:64,srcPort:53,dstPort:pkt.srcPort,dnsType:'Response',dnsID:pkt.dnsID,qname:pkt.qname,qtype:'A',rcode,answerIP:answer||'',dnsTTL:answer?d.ttl:0};
+     log(id,answer?'DNS_RESPONSE':'DNS_NXDOMAIN','DNS応答：'+(answer?pkt.qname+' → '+answer:'NXDOMAIN（名前が存在しない）'),rep,answer?'info':'warn');
+     transmit(id,rep,depth+1,false);
+    }else if(id===src&&pkt.dnsType==='Response'&&pkt.dnsID===cfg.dnsID&&pkt.qname===cfg.qname){
+     if(pkt.rcode==='NOERROR'&&pkt.answerIP){dnsAnswer={ip:pkt.answerIP,dnsTTL:pkt.dnsTTL};if(cfg.mode==='dnsPing'&&pkt.dnsTTL>0)(dnsState[src]??={})[pkt.qname]={ip:pkt.answerIP,expires:now+pkt.dnsTTL*1000};log(id,'DNS_ANSWER','名前解決成功：'+pkt.qname+' → '+pkt.answerIP,frame,'success')}
+     else {dnsFailure=pkt.rcode;log(id,'DNS_NXDOMAIN_RECEIVED','名前が存在しない：'+pkt.qname,frame,'error')}
+    }
+   }else if(pkt.icmpType===8){
     if(N[id].echoOff){log(id,'ICMP_BLOCK','ICMP Echo Requestを受信したが、応答無効設定により破棄',frame,'error');return}
     log(id,'ECHO_REQUEST','宛先IPが自分なのでEcho Replyを生成。返送経路を別に判定',frame);
     if(id!==dst&&target===N[dst]?.ip)log(id,'WRONG_HOST','指定機器以外が同じIPを使用しています',frame,'warn');
@@ -1070,7 +1114,23 @@ function simulateNetwork(cfg){
   log(id,'FORWARD','宛先IPは維持し、TTLを '+pkt.ttl+' → '+f.ttl+' に減算。次のリンクのフレームを生成',f);
   transmit(id,f,depth+1,true);
  }
- const origin=nif(src),packet={type:'ICMP Echo Request',icmpType:8,code:0,srcIP:origin?.ip||'',dstIP:target,ttl,identifier:1,sequence:1};
+ const origin=nif(src);
+ if(dnsMode){
+  const q=cfg.qname,server=N[src].dnsIP||'',cached=cfg.mode==='dnsPing'?dnsState[src]?.[q]:null;
+  const fail=(code,msg)=>{log(src,code,msg,null,'error');return {events,outcome:{ok:false,summary:msg,responder:null,dnsStatus:dnsFailure||code,qname:q},cache,macTable,dnsCache:dnsState}};
+  if(!origin||!isHost(origin.ip,origin.prefix))return fail('INVALID_SOURCE','送信元IPを設定してください');
+  if(cached&&cached.expires>now){dnsAnswer={ip:cached.ip,dnsTTL:Math.ceil((cached.expires-now)/1000)};log(src,'DNS_CACHE_HIT','DNSキャッシュを使用：'+q+' → '+cached.ip)}
+  else{
+   if(dnsState[src])delete dnsState[src][q];
+   if(ipnum(server)===null)return fail('DNS_NO_SERVER','DNSサーバのIPが未設定です');
+   const query={type:'DNS Query',protocol:17,srcIP:origin.ip,dstIP:server,ttl:64,srcPort:53000,dstPort:53,dnsType:'Query',dnsID:cfg.dnsID,qname:q,qtype:'A'};
+   log(src,'DNS_QUERY','DNS問い合わせ：'+q+'（UDP 53）',query);transmit(src,query);
+   if(!dnsAnswer)return fail(dnsFailure?'DNS_LOOKUP_FAILED':'DNS_TIMEOUT',dnsFailure?'NXDOMAIN：'+q+' は存在しません':'DNSサーバの応答がありません。設定・配線・サービスを確認');
+  }
+  if(cfg.mode==='dns')return {events,outcome:{ok:true,summary:q+' → '+dnsAnswer.ip,responder:null,dnsStatus:'NOERROR',answerIP:dnsAnswer.ip,dnsTTL:dnsAnswer.dnsTTL,qname:q},cache,macTable,dnsCache:dnsState};
+  target=dnsAnswer.ip;dst=Object.keys(N).find(k=>N[k].ip===target)||'';log(src,'DNS_PING_START','解決したIP '+target+' へICMP Echo Requestを送信');
+ }
+ const packet={type:'ICMP Echo Request',icmpType:8,code:0,srcIP:origin?.ip||'',dstIP:target,ttl,identifier:1,sequence:1};
  if(!origin||!isHost(origin.ip,origin.prefix)){log(src,'INVALID_SOURCE','送信元IPが未設定、または有効なホストアドレスではありません',packet,'error');outcome.summary='失敗：送信元IP設定を確認'}
  else if(ipnum(target)===null||ipnum(target)===0||(ipnum(target)>>>24)>=224||ipnum(target)===0xffffffff){log(src,'INVALID_DEST','有効なユニキャストIPv4宛先を指定してください',packet,'error');outcome.summary='失敗：宛先IPが不正'}
  else if(target===origin.ip){
@@ -1079,7 +1139,7 @@ function simulateNetwork(cfg){
   transmit(src,packet);
   if(!replySeen&&!errorSeen){let err=[...events].reverse().find(e=>e.level==='error');if(err)outcome.summary='失敗：応答なし / '+err.message;log(src,'TIMEOUT','Echo Replyを受信できずタイムアウト',null,'error')}
  }
- return {events,outcome,cache,macTable};
+ if(dnsMode){outcome.dnsStatus='NOERROR';outcome.answerIP=dnsAnswer?.ip;outcome.qname=cfg.qname}return {events,outcome,cache,macTable,dnsCache:dnsState};
 }
 
 let destination='',result=false;
@@ -1095,15 +1155,16 @@ function clearFanoutMarkers(){
  $('fanoutMarkers').innerHTML='';fanoutMarkers=[];
 }
 function configureMarker(marker,e){
- marker.dataset.level=e.level;marker.dataset.kind=e.kind==='fanout'?'wire':e.kind;marker.dataset.protocol=e.frame?.etherType==='0x0806'?'ARP':e.frame?.dhcpType?'DHCP':'IP';marker.title=e.message;
+ marker.dataset.level=e.level;marker.dataset.kind=e.kind==='fanout'?'wire':e.kind;marker.dataset.protocol=e.frame?.etherType==='0x0806'?'ARP':e.frame?.dhcpType?'DHCP':e.frame?.dnsType?'DNS':'IP';marker.title=e.message;
 }
 function applyEvent(e){
- netCache=cloneNet(e.state.arp);nodes.sw.table=cloneNet(e.state.macTable);
+ netCache=cloneNet(e.state.arp);nodes.sw.table=cloneNet(e.state.macTable);if(e.state.dnsCache)dnsCache=cloneNet(e.state.dnsCache);
  if(e.state.dhcp){let d=e.state.dhcp;dhcpLeases=cloneNet(d.leases);Object.assign(nodes[d.id],cloneNet(d.client));if(!nodes[d.id].lease)delete nodes[d.id].lease;
   if(selected===d.id&&!$('inspector').hidden){for(const [k,v] of [['ip',nodes[d.id].ip],['prefix',nodes[d.id].prefix],['gw',nodes[d.id].gw]]){const el=$(k);if(el&&document.activeElement!==el)el.value=v}}
   const row=$('leaseRows');if(selected&&row&&nodes[selected]?.dhcp&&!$('inspector').hidden)row.textContent=Object.entries(dhcpLeases[selected]||{}).filter(([m,v])=>v.expires>Date.now()).map(([m,v])=>v.ip+' → '+m).join(' / ')||'未割当て';
  }
  refreshCache();
+ const dnsRows=$('dnsCacheRows');if(selected&&dnsRows&&!$('inspector').hidden)dnsRows.innerHTML=Object.entries(dnsCache[selected]||{}).filter(([q,e])=>e.expires>Date.now()).map(([q,e])=>'<div>'+esc(q)+' → '+esc(e.ip)+'（残り '+Math.ceil((e.expires-Date.now())/1000)+'秒）</div>').join('')||'未学習';
  const marker=$('packet');marker.hidden=false;configureMarker(marker,e);clearFanoutMarkers();
  if(e.kind==='fanout'){
   marker.title=e.message;
@@ -1118,7 +1179,7 @@ function applyEvent(e){
 function startPing(a,b,target,ttl){
  if(running||!canTerminal(a)||!Number.isInteger(ttl)||ttl<1||ttl>255)return false;
  // New tests use only the cache state actually reached during the previous playback.
- traceKind='ping';singleStep=false;tracePassedBefore=new Set(passed);const sim=simulateNetwork({nodes,edges,down:[...downLinks],ports:routerPorts,arp:netCache,macTable:nodes.sw.table,source:a,destination:b,target,ttl});
+ traceKind='ping';singleStep=false;tracePassedBefore=new Set(passed);const sim=simulateNetwork({nodes,edges,down:[...downLinks],ports:routerPorts,arp:netCache,macTable:nodes.sw.table,dnsCache,source:a,destination:b,target,ttl});
  events=sim.events;traceResult=sim.outcome;idx=0;progress=0;source=a;destination=b;result=!!b&&sim.outcome.ok&&sim.outcome.responder===b&&(target===nodes[b].ip||b==='router'&&target===nodes[b].wan);
  tracePlayable=events.length>0;running=tracePlayable;last=performance.now();$('packet').hidden=!events.length;
  if(running){applyEvent(events[0]);renderPacketPosition()}else status(sim.outcome.summary);return true;
@@ -1126,13 +1187,19 @@ function startPing(a,b,target,ttl){
 function startDHCP(a){
  if(running||day<3||!canTerminal(a))return false;
  for(const key of [...passed])if(key.startsWith(a+'>')||key.endsWith('>'+a))passed.delete(key);
- traceKind='dhcp';singleStep=false;tracePassedBefore=new Set(passed);const sim=simulateNetwork({mode:'dhcp',nodes,edges,down:[...downLinks],ports:routerPorts,arp:netCache,macTable:nodes.sw.table,source:a,leases:dhcpLeases,xid:Math.floor(Math.random()*0x100000000)});
+ traceKind='dhcp';singleStep=false;tracePassedBefore=new Set(passed);const sim=simulateNetwork({mode:'dhcp',nodes,edges,down:[...downLinks],ports:routerPorts,arp:netCache,macTable:nodes.sw.table,dnsCache,source:a,leases:dhcpLeases,xid:Math.floor(Math.random()*0x100000000)});
  events=sim.events;traceResult=sim.outcome;idx=0;progress=0;source=a;destination='';result=false;tracePlayable=events.length>0;running=tracePlayable;last=performance.now();if(running){applyEvent(events[0]);renderPacketPosition()}return true;
 }
-function stageWin(){return day===0?passed.has('pc>printer'):day===1?passed.has('pc>printer')&&passed.has('pc2>printer'):day===2?passed.has('pc>server'):nodes.pc3.lease&&nodes.pc4.lease&&passed.has('pc3>printer')&&passed.has('pc4>server')}
+function startDNS(a,q,ping=false,ttl=64){
+ if(running||day<4||!canTerminal(a))return false;
+ traceKind=ping?'dnsPing':'dns';singleStep=false;tracePassedBefore=new Set(passed);
+ const sim=simulateNetwork({mode:traceKind,nodes,edges,down:[...downLinks],ports:routerPorts,arp:netCache,macTable:nodes.sw.table,dnsCache,source:a,qname:q,dnsID:Math.floor(Math.random()*65536),ttl});
+ events=sim.events;traceResult=sim.outcome;idx=0;progress=0;source=a;destination=ping&&sim.outcome.responder||'';result=false;tracePlayable=events.length>0;running=tracePlayable;last=performance.now();if(running){applyEvent(events[0]);renderPacketPosition()}return true;
+}
+function stageWin(){return day===0?passed.has('pc>printer'):day===1?passed.has('pc>printer')&&passed.has('pc2>printer'):day===2?passed.has('pc>server'):day===3?nodes.pc3.lease&&nodes.pc4.lease&&passed.has('pc3>printer')&&passed.has('pc4>server'):['pc3>dns','dns>pc3','dns>pc4','pc4>dns'].every(k=>passed.has(k))&&nodes.pc4.lease?.dns===nodes.dns.ip&&nodes.dns.dnsService.enabled}
 function finish(){
  running=false;singleStep=false;progress=1;completeShellPing();status(traceResult?.summary||'通信終了');
- if(result)passed.add(source+'>'+destination);if(stageWin()){$('advance').hidden=day===3;status(day===3?'全ステージクリア！':'目標達成！ 次の日へ進めます。')}
+ if(result)passed.add(source+'>'+destination);if(traceKind==='dns'&&source==='pc3'&&traceResult?.ok&&traceResult.qname==='branch.example.com'&&traceResult.answerIP===nodes.server.ip)passed.add('pc3>dns');if(traceKind==='dnsPing'&&traceResult?.ok&&traceResult.qname==='branch.example.com'&&traceResult.responder==='server')passed.add('dns>'+source);if(traceKind==='dns'&&source==='pc4'&&traceResult?.dnsStatus==='NXDOMAIN'&&traceResult.qname==='missing.example.com')passed.add('pc4>dns');if(stageWin()){$('advance').hidden=day===4;status(day===4?'全ステージクリア！':'目標達成！ 次の日へ進めます。')}
  if(!$('inspector').hidden)panel();updateGuide();queueSave()
 }
 function nextEvent(){
@@ -1141,7 +1208,7 @@ function nextEvent(){
 }
 function restoreUnfinishedTrace(){
  if(shellPing&&shellPing.entry.result){shellPing.entry.result='';renderShell()}
- passed=new Set(tracePassedBefore);$('advance').hidden=day===3||!stageWin();
+ passed=new Set(tracePassedBefore);$('advance').hidden=day===4||!stageWin();
 }
 function pausePlayback(){running=false;singleStep=false;updateGuide()}
 function stepForward(){
@@ -1235,8 +1302,13 @@ function pingArgs(args){
 }
 function completeShellPing(){
  if(!shellPing||shellPing.entry.result||!traceResult)return;
+ if(traceKind==='dns'){
+  const d=traceResult;shellPing.entry.result=d.ok?'Name: '+d.qname+'\nAddress: '+d.answerIP+'\nTTL: '+d.dnsTTL:'DNS lookup failed: '+d.summary;renderShell();return;
+ }
+ if(traceKind==='dnsPing'&&!traceResult.answerIP){shellPing.entry.result='ping: '+traceResult.summary;renderShell();return}
+ if(traceKind==='dnsPing')shellPing.target=traceResult.answerIP;
  if(traceKind==='dhcp'){
-  const d=traceResult;shellPing.entry.result=d.ok?'DHCPACK from '+nodes[d.responder].ip+'\nbound to '+d.ip+'/'+d.prefix+' -- lease '+d.seconds+' seconds\ndefault gateway: '+(d.gw||'なし'):'dhclient: '+d.summary;renderShell();return;
+  const d=traceResult;shellPing.entry.result=d.ok?'DHCPACK from '+nodes[d.responder].ip+'\nbound to '+d.ip+'/'+d.prefix+' -- lease '+d.seconds+' seconds\ndefault gateway: '+(d.gw||'なし')+(d.dnsIP?'\nDNS server: '+d.dnsIP:''):'dhclient: '+d.summary;renderShell();return;
  }
  const target=shellPing.target;
  const reply=[...events].reverse().find(e=>e.code==='ECHO_REPLY');
@@ -1255,19 +1327,28 @@ function executeShell(id,raw){
  const entry={text:nodes[id].name+' $ '+command,result:''};sh.entries.push(entry);
  const args=command.split(/\s+/),verb=args.shift().toLowerCase(),n=nodes[id];
  if(verb==='clear'&&!args.length){sh.entries=[]}
- else if(verb==='help'&&!args.length){entry.result='ping <名前|IPv4> [-t TTL]   Echoを1回送信\nping -c 1 <宛先>         同上\nip addr                  IP/MACとリンク状態\nip route                 経路表\nip neigh / arp -a         ARPキャッシュ\nhosts                     ローカルの名前対応表\ndhclient -v eth0          DHCPでIP取得（DAY 4）\nclear                     画面消去'}
+ else if(verb==='help'&&!args.length){entry.result='ping <名前|IPv4> [-t TTL]   Echoを1回送信\nping -c 1 <宛先>         同上\nip addr                  IP/MACとリンク状態\nip route                 経路表\nip neigh / arp -a         ARPキャッシュ\nhosts                     ローカルの名前対応表\ndhclient -v eth0          DHCPでIP取得（DAY 4）\nnslookup / dig <FQDN>     DNS問い合わせ（DAY 5）\nresolv.conf               DNSサーバ設定\nclear                     画面消去'}
  else if(verb==='dhclient'){
   if(day<3)entry.result='dhclient: DAY 4で利用可能';
   else if(!['','eth0','-v','-v eth0','eth0 -v'].includes(args.join(' ')))entry.result='Usage: dhclient -v eth0';
   else if(running)entry.result='dhclient: 別の通信が実行中です。停止または完了後に再実行してください。';
   else{if(shellPing&&!shellPing.entry.result)shellPing.entry.result='通信中断';shellPing={id,entry,target:''};entry.text+='\nDHCPDISCOVER on eth0 to 255.255.255.255 port 67';startDHCP(id)}
  }
+ else if(verb==='nslookup'||verb==='dig'){
+  const q=args.length===1?normalizeDNS(args[0]):'';
+  if(day<4)entry.result='DNSはDAY 5で利用可能';
+  else if(!q)entry.result='Usage: '+verb+' <FQDN>';
+  else if(running)entry.result='別の通信が実行中です';
+  else{if(shellPing&&!shellPing.entry.result)shellPing.entry.result='通信中断';shellPing={id,entry,target:q};startDNS(id,q)}
+ }
+ else if(verb==='resolv.conf'&&!args.length){entry.result='nameserver '+(n.dnsIP||'未設定')}
  else if(verb==='ping'){
   const parsed=pingArgs(args);
   if(!parsed)entry.result='Usage: ping [-c 1] [-t TTL] <宛先名|IPv4アドレス>';
   else{
    const target=resolveHost(parsed.host);
-   if(!target)entry.result='ping: '+parsed.host+': 名前を解決できません（hosts で登録名を確認）';
+   if(!target&&day>=4&&normalizeDNS(parsed.host)){if(running)entry.result='別の通信が実行中です';else{if(shellPing&&!shellPing.entry.result)shellPing.entry.result='通信中断';shellPing={id,entry,target:parsed.host};startDNS(id,normalizeDNS(parsed.host),true,parsed.ttl)}}
+   else if(!target)entry.result='ping: '+parsed.host+': 名前を解決できません（hosts で登録名を確認）';
    else if(!target.ip)entry.result='ping: '+parsed.host+': 宛先IPが未設定です';
    else if(running)entry.result='ping: 別の通信が実行中です。停止または完了後に再実行してください。';
    else{
@@ -1308,8 +1389,9 @@ function describeEvent(e){
  section('ARP',[['operation','Operation'],['senderIP','送信元IP'],['targetIP','対象IP'],['targetMAC','対象MAC']]);
  section('IPv4',[['srcIP','送信元IP'],['dstIP','宛先IP'],['ttl','TTL'],['protocol','Protocol']]);
  section('UDP',[['srcPort','送信元ポート'],['dstPort','宛先ポート']]);
- section('DHCP',[['dhcpType','メッセージ'],['xid','Transaction ID'],['clientMAC','Client MAC'],['broadcast','Broadcast flag'],['ciaddr','ciaddr'],['yiaddr','yiaddr'],['giaddr','giaddr'],['serverId','Server Identifier'],['requestedIP','Requested IP'],['subnetPrefix','配布プレフィックス'],['router','Router option'],['leaseTime','Lease time (秒)']]);
- section('ICMP',[['type','種類'],['icmpType','Type'],['code','Code'],['identifier','Identifier'],['sequence','Sequence'],['reason','理由'],['original','元のIPヘッダ（抜粋）']]);
+ section('DHCP',[['dhcpType','メッセージ'],['xid','Transaction ID'],['clientMAC','Client MAC'],['broadcast','Broadcast flag'],['ciaddr','ciaddr'],['yiaddr','yiaddr'],['giaddr','giaddr'],['serverId','Server Identifier'],['requestedIP','Requested IP'],['subnetPrefix','配布プレフィックス'],['router','Router option'],['dnsServer','DNS Server option (6)'],['leaseTime','Lease time (秒)']]);
+ section('DNS',[['dnsType','種類'],['dnsID','Transaction ID'],['qname','問い合わせ名'],['qtype','レコード種別'],['rcode','応答コード'],['answerIP','応答IP'],['dnsTTL','TTL (秒)']]);
+ if(f.icmpType!==undefined)section('ICMP',[['type','種類'],['icmpType','Type'],['code','Code'],['identifier','Identifier'],['sequence','Sequence'],['reason','理由'],['original','元のIPヘッダ（抜粋）']]);
  return text;
 }
 // Versioned browser-local progress. Never store real credentials or use a backend.
@@ -1317,14 +1399,14 @@ function gameSnapshot(){
  const config={};
  for(const id of Object.keys(nodes)){
   if(id==='sw')continue;const n=nodes[id],v={};
-  for(const k of ['ip','prefix','gw','wan','wanPrefix','defaultGw','echoOff','dhcp','lease'])if(n[k]!==undefined)v[k]=cloneNet(n[k]);
+  for(const k of ['ip','prefix','gw','wan','wanPrefix','defaultGw','echoOff','dhcp','lease','dnsIP','dnsService'])if(n[k]!==undefined)v[k]=cloneNet(n[k]);
   config[id]=v;
  }
  const history={};
  for(const [id,sh] of Object.entries(shells)){
   history[id]={entries:sh.entries.slice(-80).map(e=>({text:String(e.text||'').slice(0,4000),result:String(e.result||((shellPing?.entry===e)?'通信中断：再読み込み後にコマンドを再実行してください。':'')).slice(0,4000)})),history:sh.history.slice(-80).map(x=>String(x).slice(0,1000))};
  }
- return {version:SAVE_VERSION,savedAt:Date.now(),day,edges:cloneNet(edges),down:[...downLinks],routerPorts:cloneNet(routerPorts),switchPorts:cloneNet(switchPorts),passed:[...passed],wireTutorialSeen,config,arp:cloneNet(netCache),macTable:cloneNet(nodes.sw.table),leases:cloneNet(dhcpLeases),history,panX,panY};
+ return {version:SAVE_VERSION,savedAt:Date.now(),day,edges:cloneNet(edges),down:[...downLinks],routerPorts:cloneNet(routerPorts),switchPorts:cloneNet(switchPorts),passed:[...passed],wireTutorialSeen,config,arp:cloneNet(netCache),dnsCache:cloneNet(dnsCache),macTable:cloneNet(nodes.sw.table),leases:cloneNet(dhcpLeases),history,panX,panY};
 }
 function saveIndicator(text,error=false,detail='このブラウザに進捗を自動保存'){
  const el=$('saveIndicator');el.textContent=text;el.dataset.error=String(error);el.title=detail;
@@ -1363,14 +1445,15 @@ function restoreGame(){
   for(const id of Object.keys(nodes)){
    const v=x.config[id];if(id==='sw'||!record(v))continue;
    const n={};
-   for(const k of ['ip','gw','wan','defaultGw'])if(typeof v[k]==='string'&&(v[k]===''||ipnum(v[k])!==null))n[k]=v[k];
+   for(const k of ['ip','gw','wan','defaultGw','dnsIP'])if(typeof v[k]==='string'&&(v[k]===''||ipnum(v[k])!==null))n[k]=v[k];
    for(const k of ['prefix','wanPrefix'])if(Number.isInteger(v[k])&&v[k]>=0&&v[k]<=32)n[k]=v[k];
    if(typeof v.echoOff==='boolean')n.echoOff=v.echoOff;
    if(nodes[id].dhcp&&record(v.dhcp)){
     const d=v.dhcp,a=ipnum(d.start),b=ipnum(d.end);
-    if(a!==null&&b!==null&&a<=b&&b-a<=255&&Number.isInteger(d.prefix)&&d.prefix>=1&&d.prefix<=30&&(d.gw===''||ipnum(d.gw)!==null)&&Number.isInteger(d.seconds)&&d.seconds>=60&&d.seconds<=86400)n.dhcp={enabled:!!d.enabled,start:d.start,end:d.end,prefix:d.prefix,gw:d.gw,seconds:d.seconds,nak:!!d.nak};
+    if(a!==null&&b!==null&&a<=b&&b-a<=255&&Number.isInteger(d.prefix)&&d.prefix>=1&&d.prefix<=30&&(d.gw===''||ipnum(d.gw)!==null)&&Number.isInteger(d.seconds)&&d.seconds>=60&&d.seconds<=86400)n.dhcp={enabled:!!d.enabled,start:d.start,end:d.end,prefix:d.prefix,gw:d.gw,seconds:d.seconds,nak:!!d.nak,dns:typeof d.dns==='string'&&(d.dns===''||ipnum(d.dns)!==null)?d.dns:''};
    }
-   if(record(v.lease)&&ipnum(v.lease.ip)!==null&&has(v.lease.server)&&nodes[v.lease.server].dhcp&&Number.isFinite(v.lease.expires))n.lease={ip:v.lease.ip,server:v.lease.server,expires:v.lease.expires};
+   if(record(v.lease)&&ipnum(v.lease.ip)!==null&&has(v.lease.server)&&nodes[v.lease.server].dhcp&&Number.isFinite(v.lease.expires))n.lease={ip:v.lease.ip,server:v.lease.server,expires:v.lease.expires,dns:typeof v.lease.dns==='string'&&(v.lease.dns===''||ipnum(v.lease.dns)!==null)?v.lease.dns:''};
+   if(nodes[id].dnsService&&record(v.dnsService)){const d=v.dnsService;if(normalizeDNS(d.name)&&(d.ip===''||ipnum(d.ip)!==null)&&Number.isInteger(d.ttl)&&d.ttl>=0&&d.ttl<=86400)n.dnsService={enabled:!!d.enabled,name:normalizeDNS(d.name),ip:d.ip,ttl:d.ttl}}
    config[id]=n;
   }
   const arp={},table={},leases={},history={};
@@ -1395,7 +1478,7 @@ function restoreGame(){
   passed=new Set(x.passed.filter(k=>typeof k==='string'&&k.split('>').length===2&&k.split('>').every(has)));
   wireTutorialSeen=!!x.wireTutorialSeen;
   for(const [id,v] of Object.entries(config))Object.assign(nodes[id],v);
-  netCache=arp;nodes.sw.table=table;dhcpLeases=leases;Object.assign(shells,history);
+  netCache=arp;dnsCache={};for(const [id,t] of Object.entries(record(x.dnsCache)?x.dnsCache:{})){if(!has(id)||!record(t))continue;dnsCache[id]={};for(const [q,e] of Object.entries(t))if(normalizeDNS(q)===q&&record(e)&&ipnum(e.ip)!==null&&Number.isFinite(e.expires))dnsCache[id][q]={ip:e.ip,expires:e.expires}}nodes.sw.table=table;dhcpLeases=leases;Object.assign(shells,history);
   panX=Number.isFinite(x.panX)?x.panX:0;panY=Number.isFinite(x.panY)?x.panY:0;
   saveIndicator('保存済み');return true;
  }catch(e){saveBlocked=true;saveIndicator('読込不可',true,'保存データが読み込めません。既存データは上書きしていません');return false}
@@ -1412,7 +1495,7 @@ function showTrace(){pausePlayback();$('traceSummary').textContent=events.length
 $('stepPrev').onclick=previousEvent;
 $('stepNext').onclick=stepForward;
 $('logBtn').onclick=showTrace;
-$('packet').onclick=$('detail').onclick=inspectPacket;$('pause').onclick=togglePlayback;$('help').onclick=()=>{pausePlayback();storyShow()};$('readBook').onclick=()=>{pausePlayback();$('scene').textContent='ネットワーク用語集';$('book').showModal()};$('advance').onclick=()=>{if(day>=3)return;day++;invalidate(true);closeTerminal();connecting=false;wireRouterPort='';selected=null;$('inspector').hidden=true;draw();status('新しい機器が追加されました');storyShow()};const restored=restoreGame();fitWorld();window.addEventListener('resize',fitWorld);new ResizeObserver(()=>{document.documentElement.style.setProperty('--dock-height',$('dock').offsetHeight+'px');positionInspector()}).observe($('dock'));$('advance').hidden=day===3||!stageWin();
+$('packet').onclick=$('detail').onclick=inspectPacket;$('pause').onclick=togglePlayback;$('help').onclick=()=>{pausePlayback();storyShow()};$('readBook').onclick=()=>{pausePlayback();$('scene').textContent='ネットワーク用語集';$('book').showModal()};$('advance').onclick=()=>{if(day>=4)return;day++;invalidate(true);closeTerminal();connecting=false;wireRouterPort='';selected=null;$('inspector').hidden=true;draw();status('新しい機器が追加されました');storyShow()};const restored=restoreGame();fitWorld();window.addEventListener('resize',fitWorld);new ResizeObserver(()=>{document.documentElement.style.setProperty('--dock-height',$('dock').offsetHeight+'px');positionInspector()}).observe($('dock'));$('advance').hidden=day===4||!stageWin();
 status(restored?'保存した進捗を復元しました（通信は再実行してください）':saveBlocked?'保存データを読み込めません。保存状態を確認してください':'LANポートからケーブルを引っ張って接続しよう');
 if(!restored)storyShow();saveReady=true;requestAnimationFrame(tick);
 </script></html>
