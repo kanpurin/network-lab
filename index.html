@@ -1,7 +1,7 @@
 <!doctype html><html lang=ja><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>回線係の日誌｜Network Lab</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#211d35;color:#fff1cc;font:bold clamp(13px,2vw,19px)/1.5 monospace;display:grid;min-height:100dvh;place-items:center}main{width:min(100%,1100px)}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:9px}button,select{font:inherit;color:#30243e;background:#ffe6aa;border:2px solid #342440;box-shadow:0 3px #936052;padding:5px 10px;cursor:pointer;border-radius:0}button:hover,button:focus-visible{background:#ffaf65}button:active{transform:translateY(2px)}canvas{width:100%;image-rendering:pixelated;display:block}#room{position:relative}#room button{position:absolute;transform:translate(-50%,-50%);padding:1px 4px;font-size:clamp(10px,1.6vw,17px);white-space:nowrap}#room button:before{content:'▸ ';color:#bb442f}#room button:hover{background:#9df1d1}#speech{padding:12px 16px;border:4px double #ffdf99;background:#382c50;min-height:4.7em;margin:5px}b,#score{color:#ffce73}#old{color:#f9ab95;font-size:.85em}input{min-width:60px;flex:1;accent-color:#ffae62}dialog{background:#fff0c4;color:#312644;border:5px solid #312644;box-shadow:0 0 0 4px #e6aa68;width:min(90%,460px)}dialog::backdrop{background:#18172c99}select{display:block;margin:6px 0 15px}summary{cursor:pointer}#win{background:#98edc4;color:#222039;padding:12px}header strong{letter-spacing:.12em}footer{font-size:.85em}details{margin:12px} @media(max-width:540px){#room button{padding:0 2px}button{padding:5px}header{font-size:12px}}
-</style><main><header><strong>回線係の日誌　<span style="color:#ffad74">DAY 01</span></strong><span id=score>確認 0 / 2</span><button onclick="location.reload()">やり直す</button></header>
+#book{padding:0;width:min(92vw,540px);max-height:82dvh}#book header{position:sticky;top:0;background:#342947;color:#ffe6aa}#book details{border-bottom:1px solid #bf9966;padding-bottom:8px}#book summary{padding:6px;color:#823a28}#book p{font-weight:normal;margin:6px;line-height:1.7}#book aside{background:#d5ebcf;padding:9px;font-size:.92em}#scene{padding:10px 15px;background:#f4d599}</style><main><header><strong>回線係の日誌　<span style="color:#ffad74">DAY 01</span></strong><span id=score>確認 0 / 2</span><button id="readBook">用語集</button><button onclick="location.reload()">やり直す</button></header>
 <div id=room><canvas width=384 height=218 id=map></canvas>
 <button style="left:18%;top:42%" onclick="config.showModal()">PC設定</button>
 <button style="left:47%;top:17%" onclick="test(1)">プリンタ</button>
@@ -13,7 +13,18 @@
 <nav><button id=back aria-label=前のコマ>◀</button><button id=play>再生</button><button id=next aria-label=次のコマ>▶</button><input id=bar type=range min=0 max=0 value=0 aria-label=通信の時間><span id=time></span></nav>
 <div id=win hidden>★ 出荷再開！　両方の通信が復旧しました。<br>/16 では支社も同じリンク上と判断して、サーバ自身をARPで探していました。/24 なら支社宛てのフレームはルータに渡ります。</div>
 <footer>本社で印刷し、支社から在庫表を取得しよう。<button onclick="plan.showModal()">設計図</button></footer>
-<dialog id=config><b style="color:#a14138">本社のPC　10.4.1.10</b><p>サブネットマスク<select id=mask><option value=16>255.255.0.0 /16</option><option value=24>255.255.255.0 /24</option></select>デフォルトゲートウェイ<select id=gw><option>10.4.1.1</option><option>10.4.1.99</option><option>未設定</option></select></p>変更は即時反映されます。<button onclick="config.close()">戻る</button></dialog>
+<dialog id="book" aria-label="用語集"><header>回線係の用語集<button autofocus onclick="document.getElementById('book').close()">戻る</button></header><div id="scene"></div><details><summary>サブネットマスク</summary><p>IPv4アドレスのどこまでがネットワーク部かを示す値。/16 は先頭16ビット、/24 は先頭24ビットを使う。</p><aside>▶ PCと通信先の先頭2組、次に先頭3組を比べよう。PCの判定はどう変わる？</aside></details>
+<details><summary>IPアドレス</summary><p>ネットワークを越えてパケットを届けるための論理的な住所。</p><aside>▶ 支社サーバは 10.4.2.8。途中のルータを通るときも、この通信の宛先IPは同じ。</aside></details>
+<details><summary>ARP</summary><p>同じリンク上で、次に渡す相手のIPv4アドレスからMACアドレスを調べる仕組み。</p><aside>▶ 要求は同じLAN内に一斉送信される。プリンタ宛てと支社宛てで、誰のアドレスを尋ねているか見よう。</aside></details>
+<details><summary>MACアドレス</summary><p>イーサネットでフレームの送信元と宛先を示す識別子。</p><aside>▶ ARP応答で得たMACアドレスが、PCから送り出すフレームの宛先になる。</aside></details>
+<details><summary>デフォルトゲートウェイ</summary><p>宛先に合うより具体的な経路がないときに、パケットを渡すルータ。</p><aside>▶ 別ネットワークと判定されたとき、PC設定のゲートウェイとARP要求のIPを比べよう。</aside></details>
+<details><summary>ルータ</summary><p>宛先IPと経路表を使って、ネットワーク間でパケットを転送する機器。</p><aside>▶ 本社側と支社側にそれぞれ接続口がある。通常、ARP要求はルータを越えない。</aside></details>
+<details><summary>L2スイッチ</summary><p>同じLAN内で宛先MACアドレスを基にフレームを転送する機器。</p><aside>▶ 本社のPCから出たARP要求はスイッチを通って同じLANの他の機器に届く。</aside></details>
+<details><summary>フレーム</summary><p>イーサネットでデータを運ぶ単位。IPパケットを中に入れて送れる。</p><aside>▶ ルータは受信したフレームからIPパケットを取り出し、次のリンク用のフレームに入れ直す。</aside></details>
+<details><summary>ping・ICMP</summary><p>pingは応答を確かめるコマンド。ICMPのEcho Request（要求）を送り、Echo Reply（応答）を待つ。</p><aside>▶ この実験ではARPに失敗すると要求を送れない。pingの成功だけでは在庫アプリの動作までは分からない。</aside></details>
+<details><summary>リンクダウン</summary><p>機器どうしの物理的な接続などが使えない状態。</p><aside>▶ 「配線」でケーブルを抜いて通信を試そう。もう一度押すと接続が戻る。</aside></details>
+<details><summary>ARPキャッシュ</summary><p>ARPで得たIPアドレスとMACアドレスの対応を一時的に保存する表。</p><aside>▶ この実験では毎回空にしているので、同じ相手にもARP要求を送る。</aside></details>
+<details><summary>代理ARP</summary><p>別の機器に代わって、ルータなどが自分のMACアドレスでARPに応答する仕組み。</p><aside>▶ この実験では無効。支社サーバの代わりに本社のルータが答えることはない。</aside></details></dialog><dialog id=config><b style="color:#a14138">本社のPC　10.4.1.10</b><p>サブネットマスク<select id=mask><option value=16>255.255.0.0 /16</option><option value=24>255.255.255.0 /24</option></select>デフォルトゲートウェイ<select id=gw><option>10.4.1.1</option><option>10.4.1.99</option><option>未設定</option></select></p>変更は即時反映されます。<button onclick="config.close()">戻る</button></dialog>
 <dialog id=plan>青葉物流　配線図<br>本社 10.4.1.0/24<br>PC .10 ／ プリンタ .20<br>ルータ 10.4.1.1 ⇄ 10.4.2.1<br>支社 10.4.2.0/24<br>在庫サーバ 10.4.2.8<p>どちらもルータに直結。代理ARPは無効。毎回ARPキャッシュを空にし、支社側ARPと再試行は省略します。</p><details><summary>ヒントを見る</summary>PCは支社宛ての通信で、誰のMACアドレスを探している？</details><button onclick="plan.close()">閉じる</button></dialog>
 <div hidden><select id=dst><option>支社</option><option>本社</option></select><button id=send></button><i id=ghost></i><i id=dot></i></div></main>
 <script>
@@ -79,4 +90,16 @@ for(let [a,col,size] of [[prev,'#ff754e',7],[cur,teal,4]])if(a){let [x,y]=P[a.a[
 if(done)for(let i=0;i<45;i++)r(i*97%384,(ms/22+i*41)%218,3,4,[cream,teal,'#ff684d'][i%3]);
 requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
+
+$('readBook').onclick=()=>{
+ const resume=!!timer, b=$('book'), msg=cur?cur.a[Math.min(k,cur.a.length-1)][1]:'';
+ stop();
+ const i=[/と判定/,/^IPアドレス/,/ARP/,/MAC/,/経路/,/ルータが/,/スイッチ/,/フレーム/,/Echo/,/リンク|配線|ケーブル/].findIndex(re=>re.test(msg));
+ $('scene').textContent=msg?'通信メモ　'+msg:'用語を選んで開こう。通信中はその場面の用語が開きます。';
+ const rows=[...b.querySelectorAll('details')];
+ rows.forEach((row,j)=>row.open=j===i);
+ if(i>=0)$('scene').after(rows[i]);
+ b.onclose=()=>{if(resume)play()};
+ b.showModal();b.scrollTop=0;
+};
 </script></html>
