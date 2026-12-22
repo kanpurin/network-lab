@@ -206,7 +206,7 @@ main{width:100%;height:100dvh;max-width:none;margin:0;padding:0;position:relativ
 <details><summary>フレーム</summary><p>イーサネットでデータを運ぶ単位。IPパケットを中に入れて送れる。</p><aside>▶ ルータは受信したフレームからIPパケットを取り出し、次のリンク用のフレームに入れ直す。</aside></details>
 <details><summary>ping・ICMP</summary><p>pingは応答を確かめるコマンド。ICMPのEcho Request（要求）を送り、Echo Reply（応答）を待つ。</p><aside>▶ この実験ではARPに失敗すると要求を送れない。pingの成功だけでは在庫アプリの動作までは分からない。</aside></details>
 <details><summary>リンクダウン</summary><p>機器どうしの物理的な接続などが使えない状態。</p><aside>▶ 「配線」でケーブルを抜いて通信を試そう。もう一度押すと接続が戻る。</aside></details>
-<details><summary>ARPキャッシュ</summary><p>ARPで得たIPアドレスとMACアドレスの対応を一時的に保存する表。</p><aside>▶ この実験ではARPキャッシュが残るため、再送時はARP要求を省略することがある。機器情報からキャッシュを消去できる。</aside></details>
+<details><summary>ARPキャッシュ</summary><p>ARPで得たIPアドレスとMACアドレスの対応を一時的に保存する表。</p><aside>▶ この実験では有効期限による自動消去を行わず、同じ次ホップへの再送時はARP要求を省略する。機器情報からキャッシュを消去できる。実際のネットワークには有効期限がある。</aside></details>
 <details><summary>TTLとICMPエラー</summary><p>ルータを経由するたびにTTLが減る。転送時に0になると破棄され、通常は送信元へICMP Time Exceededを返す。経路なしや次ホップに届かない場合はDestination Unreachableを返すことがある。</p><aside>▶ 支社サーバへのpingのTTLを1にして、ルータがどう動くか観察しよう。</aside></details><details><summary>DHCP・DORA</summary><p>IP未設定の端末はDiscoverでサーバを探し、Offerの提案を受け、Requestで選んだサーバと希望IPを通知し、ACKでリースを確定する。UDPはクライアント68、サーバ67。</p><aside>▶ DAY 4でDHCPサーバの配布範囲やゲートウェイを変更して、パケットを観察しよう。ブロードキャストをルータは転送しない。</aside></details><details><summary>代理ARP</summary><p>別の機器に代わって、ルータなどが自分のMACアドレスでARPに応答する仕組み。</p><aside>▶ この実験では無効。支社サーバの代わりに本社のルータが答えることはない。</aside></details></dialog><script>
 const $=id=>document.getElementById(id);
 const mac=i=>'02:00:00:00:00:'+String(i).padStart(2,'0');
@@ -819,7 +819,7 @@ function cacheHTML(id){
   const rows=Object.entries(nodes.sw.table).filter(([m,e])=>Date.now()-e.at<MAC_AGE).map(([m,e])=>'<div>'+esc(m)+' → '+esc(nodes[e.peer]?.name||e.peer)+'</div>').join('');
   return '<details class="net-table" open><summary>MACアドレステーブル</summary>'+(rows||'未学習')+'<div><button onclick="clearCache()">MAC表を消去</button></div></details>';
  }
- const entries=Object.entries(netCache).filter(([k])=>k.startsWith(id+':')).flatMap(([k,t])=>Object.entries(t).filter(([ip,e])=>Date.now()-e.at<ARP_AGE).map(([ip,e])=>'<div>'+esc(k.split(':')[1].toUpperCase())+'　'+esc(ip)+' → '+esc(e.mac)+'</div>')).join('');
+ const entries=Object.entries(netCache).filter(([k])=>k.startsWith(id+':')).flatMap(([k,t])=>Object.entries(t).map(([ip,e])=>'<div>'+esc(k.split(':')[1].toUpperCase())+'　'+esc(ip)+' → '+esc(e.mac)+'</div>')).join('');
  return '<details class="net-table"><summary>ARPキャッシュ</summary>'+(entries||'未学習')+'<div><button onclick="clearCache()">ARPキャッシュを消去</button></div></details>';
 }
 function dhcpHTML(id){
@@ -870,7 +870,7 @@ function save(){
 }
 // IPv4/Ethernet educational simulator. No real network communications.
 // Every generated event is an actual frame hop or a device-local decision.
-const BROADCAST='ff:ff:ff:ff:ff:ff',ARP_AGE=120000,MAC_AGE=300000;
+const BROADCAST='ff:ff:ff:ff:ff:ff',MAC_AGE=300000;
 const cloneNet=o=>JSON.parse(JSON.stringify(o));
 const linkKey=(a,b)=>[a,b].sort().join('|');
 function simulateNetwork(cfg){
@@ -898,8 +898,8 @@ function simulateNetwork(cfg){
  }
  const akey=i=>i.id+':'+i.p;
  function learnARP(i,ip,mac){if(!ip||!mac)return;let t=cache[akey(i)]??={};t[ip]={mac,at:now};}
- function arpEntry(i,ip){let t=cache[akey(i)]||{},e=t[ip];if(e&&now-e.at<ARP_AGE)return e;delete t[ip];return null}
- for(const [k,t] of Object.entries(cache))for(const [ip,e] of Object.entries(t))if(now-e.at>=ARP_AGE)delete t[ip];
+ // Educational mode: learned ARP entries remain until explicitly cleared or reconfigured.
+ function arpEntry(i,ip){return cache[akey(i)]?.[ip]||null}
  for(const [m,e] of Object.entries(macTable))if(now-e.at>=MAC_AGE||!up('sw',e.peer))delete macTable[m];
  function deliver(a,b,frame,skipHop=false){
   if(!up(a,b)){log(a,'LINK_DOWN','リンクダウン：'+name(b)+' に送信できません',frame,'error');return []}
@@ -1283,7 +1283,7 @@ function executeShell(id,raw){
  }else if(verb==='ip'&&args.join(' ')==='route'){
   entry.result=(n.ip?networkCIDR(n.ip,n.prefix)+' dev eth0 scope link src '+n.ip:'経路なし')+(n.gw?'\ndefault via '+n.gw+' dev eth0':'');
  }else if((verb==='ip'&&args.join(' ')==='neigh')||(verb==='arp'&&args.join(' ')==='-a')){
-  const cache=netCache[id+':eth0']||{};entry.result=Object.entries(cache).filter(([ip,e])=>Date.now()-e.at<ARP_AGE).map(([ip,e])=>ip+' dev eth0 lladdr '+e.mac).join('\n')||'ARPキャッシュなし';
+  const cache=netCache[id+':eth0']||{};entry.result=Object.entries(cache).map(([ip,e])=>ip+' dev eth0 lladdr '+e.mac).join('\n')||'ARPキャッシュなし';
  }else if(verb==='hosts'&&!args.length){
   entry.result='ローカルの名前対応表（DNS通信は行いません）\n'+active().filter(k=>k!=='sw').map(k=>(nodes[k].ip||'未設定')+'    '+nodes[k].name+' ('+k+')').join('\n');
  }else entry.result=verb+': command not found (help)';
