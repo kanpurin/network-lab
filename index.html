@@ -1,8 +1,8 @@
 <!doctype html><html lang=ja><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>回線係の日誌｜Network Lab</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#211d35;color:#fff1cc;font:bold clamp(13px,2vw,19px)/1.5 monospace;display:grid;min-height:100dvh;place-items:center}main{width:min(100%,1100px)}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:9px}button,select{font:inherit;color:#30243e;background:#ffe6aa;border:2px solid #342440;box-shadow:0 3px #936052;padding:5px 10px;cursor:pointer;border-radius:0}button:hover,button:focus-visible{background:#ffaf65}button:active{transform:translateY(2px)}canvas{width:100%;image-rendering:pixelated;display:block}#room{position:relative}#room button{position:absolute;transform:translate(-50%,-50%);padding:1px 4px;font-size:clamp(10px,1.6vw,17px);white-space:nowrap}#room button:before{content:'▸ ';color:#bb442f}#room button:hover{background:#9df1d1}#speech{padding:12px 16px;border:4px double #ffdf99;background:#382c50;min-height:4.7em;margin:5px}b,#score{color:#ffce73}#old{color:#f9ab95;font-size:.85em}input{min-width:60px;flex:1;accent-color:#ffae62}dialog{background:#fff0c4;color:#312644;border:5px solid #312644;box-shadow:0 0 0 4px #e6aa68;width:min(90%,460px)}dialog::backdrop{background:#18172c99}select{display:block;margin:6px 0 15px}summary{cursor:pointer}#win{background:#98edc4;color:#222039;padding:12px}header strong{letter-spacing:.12em}footer{font-size:.85em}details{margin:12px} @media(max-width:540px){#room button{padding:0 2px}button{padding:5px}header{font-size:12px}}
-#book{padding:0;width:min(92vw,540px);max-height:82dvh}#book header{position:sticky;top:0;background:#342947;color:#ffe6aa}#book details{border-bottom:1px solid #bf9966;padding-bottom:8px}#book summary{padding:6px;color:#823a28}#book p{font-weight:normal;margin:6px;line-height:1.7}#book aside{background:#d5ebcf;padding:9px;font-size:.92em}#scene{padding:10px 15px;background:#f4d599}</style><main><header><strong>回線係の日誌　<span style="color:#ffad74">DAY 01</span></strong><span id=score>確認 0 / 2</span><button id="readBook">用語集</button><button onclick="location.reload()">やり直す</button></header>
-<div id=room><canvas width=384 height=218 id=map></canvas>
+#book{padding:0;width:min(92vw,540px);max-height:82dvh}#book header{position:sticky;top:0;background:#342947;color:#ffe6aa}#book details{border-bottom:1px solid #bf9966;padding-bottom:8px}#book summary{padding:6px;color:#823a28}#book p{font-weight:normal;margin:6px;line-height:1.7}#book aside{background:#d5ebcf;padding:9px;font-size:.92em}#scene{padding:10px 15px;background:#f4d599}#guide{background:#332846;border-left:5px solid #83efd0;padding:8px 12px;font-size:.94em;line-height:1.55}#guide b{color:#83efd0}#guide button{float:right;font-size:.82em;padding:3px 6px;margin-left:6px}#guide:after{display:block;content:"";clear:both}main button.cue{outline:3px solid #8affdc;outline-offset:2px;background:#ffbf62!important;color:#251736;z-index:2}#room button.cue:after{content:'▼';position:absolute;bottom:110%;left:40%;color:#aaffdd;text-shadow:2px 2px #211d35}#guideText{display:block}#tutorial{font-size:.9em}</style><main><header><strong>回線係の日誌　<span style="color:#ffad74">DAY 01</span></strong><span id=score>確認 0 / 2</span><button id="readBook">用語集</button><button onclick="location.reload()">やり直す</button></header>
+<section id="guide"><button id="skipGuide">案内を閉じる</button><b id="guideTitle">ミナの操作ガイド</b><span id="guideText" aria-live="polite"></span></section><div id=room><canvas width=384 height=218 id=map></canvas>
 <button style="left:18%;top:42%" onclick="config.showModal()">PC設定</button>
 <button style="left:47%;top:17%" onclick="test(1)">プリンタ</button>
 <button style="left:85%;top:29%" onclick="test(0)">支社サーバ</button>
@@ -12,7 +12,7 @@
 <div id=speech><b id=who>ミナ　／　出荷担当</b><div id=log aria-live=polite></div><div id=old></div></div>
 <nav><button id=back aria-label=前のコマ>◀</button><button id=play>再生</button><button id=next aria-label=次のコマ>▶</button><input id=bar type=range min=0 max=0 value=0 aria-label=通信の時間><span id=time></span></nav>
 <div id=win hidden>★ 出荷再開！　両方の通信が復旧しました。<br>/16 では支社も同じリンク上と判断して、サーバ自身をARPで探していました。/24 なら支社宛てのフレームはルータに渡ります。</div>
-<footer>本社で印刷し、支社から在庫表を取得しよう。<button onclick="plan.showModal()">設計図</button></footer>
+<footer><button id="tutorial" hidden>操作ガイド</button>本社で印刷し、支社から在庫表を取得しよう。<button id="diagramGuide" onclick="plan.showModal()">設計図</button></footer>
 <dialog id="book" aria-label="用語集"><header>回線係の用語集<button autofocus onclick="document.getElementById('book').close()">戻る</button></header><div id="scene"></div><details><summary>サブネットマスク</summary><p>IPv4アドレスのどこまでがネットワーク部かを示す値。/16 は先頭16ビット、/24 は先頭24ビットを使う。</p><aside>▶ PCと通信先の先頭2組、次に先頭3組を比べよう。PCの判定はどう変わる？</aside></details>
 <details><summary>IPアドレス</summary><p>ネットワークを越えてパケットを届けるための論理的な住所。</p><aside>▶ 支社サーバは 10.4.2.8。途中のルータを通るときも、この通信の宛先IPは同じ。</aside></details>
 <details><summary>ARP</summary><p>同じリンク上で、次に渡す相手のIPv4アドレスからMACアドレスを調べる仕組み。</p><aside>▶ 要求は同じLAN内に一斉送信される。プリンタ宛てと支社宛てで、誰のアドレスを尋ねているか見よう。</aside></details>
@@ -53,12 +53,13 @@ function plot(r,id){let [n,msg]=r.a[Math.min(k,r.a.length-1)],e=$(id);e.setAttri
 $('log').textContent='今回　'+plot(cur,'dot');$('ghost').setAttribute('visibility',prev?'visible':'hidden');$('old').textContent=prev?'前回　'+plot(prev,'ghost'):'同じ宛先に再送すると前回と比較できます';
 if(k>=cur.a.length-1&&cur.pass){ok.add(cur.d);$('score').textContent='確認 '+ok.size+' / 2';$('win').hidden=ok.size!==2}
 if(k===max)stop()
+guideFrame(max)
 }
 function move(v){stop();if(cur){k=Math.max(0,Math.min(v,+$('bar').max));render()}}
 function play(){if(!cur)return run();if(timer)return stop();if(k===+$('bar').max)k=0;render();$('play').textContent='停止';timer=setInterval(()=>{k++;render()},750)}
 function run(){$('who').textContent='PING ▶ '+$('dst').value;stop();let d=$('dst').selectedIndex;prev=hist[d];cur=simulate(d);cur.d=d;if(!cur.pass)cur.a.push([0,!plugged?'ケーブル未接続':cur.a.length===1?'失敗　宛先への経路がありません':'失敗　ARP 応答なし。ICMP は未送信']);hist[d]=cur;k=0;$('bar').max=Math.max(cur.a.length,prev?.a.length||0)-1;play()}
 function clearTrace(){stop();cur=prev=null;$('bar').max=0;$('time').textContent='';$('ghost').setAttribute('visibility','hidden');$('dot').setAttribute('cx',68);$('dot').setAttribute('cy',137);$('log').textContent='「PCを替えたら支社の在庫表が開かないの。プリンタと支社サーバを押して、通信を試してくれる？」';$('old').textContent=''}
-function reset(){clearTrace();$('who').textContent='再点検';$('log').textContent='プリンタと支社サーバを押して通信を再確認しよう。';ok.clear();$('score').textContent='確認 0 / 2';$('win').hidden=true};
+function reset(){clearTrace();checked.clear();looked=false;changed=true;$('who').textContent='再点検';$('log').textContent='プリンタと支社サーバを押して通信を再確認しよう。';ok.clear();$('score').textContent='確認 0 / 2';guideStep();$('win').hidden=true};
 $('mask').onchange=$('gw').onchange=reset;$('dst').onchange=clearTrace;$('send').onclick=run;$('play').onclick=play;$('back').onclick=()=>move(k-1);$('next').onclick=()=>move(k+1);$('bar').oninput=e=>move(+e.target.value);clearTrace()
 
 const c=$('map').getContext('2d'),ink='#32283e',cream='#ffe6aa',teal='#63f4c1';
@@ -102,4 +103,30 @@ $('readBook').onclick=()=>{
  b.onclose=()=>{if(resume)play()};
  b.showModal();b.scrollTop=0;
 };
+
+const checked=new Set(), devices=document.querySelectorAll('#room button');
+let looked=false,changed=false;
+function hint(target,title,msg){
+ document.querySelectorAll('.cue').forEach(el=>el.classList.remove('cue'));
+ if($('guide').hidden)return;
+ if(target)target.classList.add('cue');
+ $('guideTitle').textContent='ミナの操作ガイド　'+title;
+ $('guideText').textContent=msg;
+}
+function guideStep(){
+ if(!plugged)return hint(devices[3],'配線チェック','ケーブルが抜けてるよ。「配線」をもう一度押してつなごう。');
+ if(ok.size===2)return hint(null,'★ 完了','両方から返事が来たよ！ 下の復旧メモで原因を振り返ろう。');
+ if(!checked.has(1))return hint(devices[1],'① 本社を確認',checked.has(0)?'次は「プリンタ」を押して、本社内の通信も試そう。':changed?'設定を変えたら両方に再テスト。まず「プリンタ」を押そう。':'まずは矢印のついた「プリンタ」を押してね。PCから確認の通信を送って、返事が来るか試すよ。');
+ if(!checked.has(0))return hint(devices[2],'② 支社と比較','プリンタから返事が来たね。次は「支社サーバ」を押して、通信がどこまで進むか見てみよう。');
+ if(!looked)return hint($('diagramGuide'),'③ 原因を探す','支社から返事がないね。下の「設計図」を開いて、本社と支社のネットワークを比べよう。');
+ hint(devices[0],'④ 設定を試す','「PC設定」を開き、設計図と見比べて設定を一つ変えてみよう。変更はすぐに反映されるよ。');
+}
+function guideFrame(max){
+ if(k===max){checked.add(cur.d);guideStep();return}
+ hint(null,'通信を観察','水色の点が今回の通信だよ。「停止」で止めて ◀ ▶ で一コマずつ見られるよ。知らない言葉は「用語集」で調べよう。');
+}
+$('plan').addEventListener('close',()=>{looked=checked.has(0)&&checked.has(1);if(!cur||k===+$('bar').max)guideStep()});
+$('skipGuide').onclick=()=>{$('guide').hidden=true;$('tutorial').hidden=false;guideStep()};
+$('tutorial').onclick=()=>{$('tutorial').hidden=true;$('guide').hidden=false;if(cur)guideFrame(+$('bar').max);else guideStep();$('guide').scrollIntoView({block:'nearest'})};
+guideStep();
 </script></html>
