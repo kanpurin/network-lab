@@ -155,6 +155,11 @@ main{width:100%;height:100dvh;max-width:none;margin:0;padding:0;position:relativ
 #packet[data-level="error"]{background:#ff766f;box-shadow:0 0 9px #ff766f,0 0 14px #ff766f}
 #packet[data-level="warn"],#packet[data-protocol="ARP"]{background:#ffd36d;box-shadow:0 0 9px #ffd36d}
 #packet[data-protocol="DHCP"]:not([data-level="error"]){background:#a3b2ff;box-shadow:0 0 10px #a3b2ff,0 0 18px #a3b2ff}
+#fanoutMarkers{position:absolute;inset:0;pointer-events:none;z-index:8}
+#fanoutMarkers button{position:absolute;transform:translate(-50%,-50%);width:clamp(10px,1.25vw,17px);height:clamp(10px,1.25vw,17px);border:1px solid white;border-radius:50%;padding:0;background:#63f4c1;box-shadow:0 0 7px #63f4c1,0 0 11px #63f4c1;pointer-events:auto}
+#fanoutMarkers button[data-protocol="ARP"]{background:#ffd36d;box-shadow:0 0 9px #ffd36d,0 0 14px #ffd36d}
+#fanoutMarkers button[data-protocol="DHCP"]{background:#a3b2ff;box-shadow:0 0 10px #a3b2ff,0 0 18px #a3b2ff}
+#fanoutMarkers button:active{transform:translate(-50%,-50%)}
 #packet[data-kind="decision"]{border-radius:3px;width:clamp(13px,1.5vw,20px);height:clamp(13px,1.5vw,20px)}
 #terminal{position:absolute;z-index:13;top:76px;right:20px;width:min(460px,calc(100% - 24px));height:min(330px,45dvh);min-height:160px;display:flex;flex-direction:column;background:#172525f7;color:#d9f5d9;border:3px solid #ffdf99;box-shadow:4px 5px #32283e99;font:normal 13px/1.5 monospace}
 #terminal[hidden]{display:none}
@@ -169,7 +174,7 @@ main{width:100%;height:100dvh;max-width:none;margin:0;padding:0;position:relativ
 #terminal .termHint{padding:4px 10px;color:#91bca9;font-size:11px;background:#172525;flex:none}
 @media(max-width:700px),(max-aspect-ratio:5/4){#terminal{right:8px;top:90px;width:min(420px,calc(100% - 16px));height:min(290px,42dvh);font-size:12px}}
 </style><main>
-<div id="board"><canvas id="map" width="384" height="260" aria-hidden="true"></canvas><div id="devices"></div><button id="packet" hidden aria-label="通信の詳細"></button>
+<div id="board"><canvas id="map" width="384" height="260" aria-hidden="true"></canvas><div id="devices"></div><button id="packet" hidden aria-label="通信の詳細"></button><div id="fanoutMarkers"></div>
 <header id="hud"><strong>回線係の日誌 <span id="day"></span><span id="saveIndicator" title="このブラウザに進捗を自動保存">自動保存</span></strong><div class="tools"><button id="resetView" disabled>視点を戻す</button><button id="help">操作ガイド</button><button id="readBook">用語集</button><button id="resetGame">最初から</button></div></header>
 <div id="dock"><section id="mission" aria-live="polite"><div class="mission-head"><strong id="missionTitle"></strong><span id="missionCount"></span></div><div id="missionText"></div><button id="missionFocus" hidden></button></section><div id="status" aria-live="polite"><span id="statusText"></span><button id="cancelWire" hidden>配線を中止</button></div><nav><div class="playback" role="group" aria-label="通信の再生操作"><button id="stepPrev" title="前のコマ" aria-label="前のコマ" disabled>│◀</button><button id="pause" title="再生" aria-label="再生" disabled>▶</button><button id="stepNext" title="次のコマ" aria-label="次のコマ" disabled>▶│</button><span id="playbackCount" aria-label="通信イベントの位置">—</span></div><button id="detail">通信詳細</button><button id="logBtn">通信ログ</button><button id="advance" hidden>次の日へ ▶</button></nav></div>
 <section id="terminal" aria-label="仮想ターミナル" hidden><header id="terminalHead"><strong id="terminalTitle">ターミナル</strong><button id="terminalClose" aria-label="ターミナルを閉じる">×</button></header><pre id="terminalOutput" role="log" aria-live="polite"></pre><form id="terminalForm"><span id="terminalPrompt"></span><input id="terminalInput" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="シェルコマンド" placeholder="help"><button type="submit">実行 ↵</button></form><div class="termHint">help：コマンド一覧　↑/↓：履歴</div></section>
@@ -188,7 +193,7 @@ main{width:100%;height:100dvh;max-width:none;margin:0;padding:0;position:relativ
 <details><summary>TTLとICMPエラー</summary><p>ルータを経由するたびにTTLが減る。転送時に0になると破棄され、通常は送信元へICMP Time Exceededを返す。経路なしや次ホップに届かない場合はDestination Unreachableを返すことがある。</p><aside>▶ 支社サーバへのpingのTTLを1にして、ルータがどう動くか観察しよう。</aside></details><details><summary>DHCP・DORA</summary><p>IP未設定の端末はDiscoverでサーバを探し、Offerの提案を受け、Requestで選んだサーバと希望IPを通知し、ACKでリースを確定する。UDPはクライアント68、サーバ67。</p><aside>▶ DAY 4でDHCPサーバの配布範囲やゲートウェイを変更して、パケットを観察しよう。ブロードキャストをルータは転送しない。</aside></details><details><summary>代理ARP</summary><p>別の機器に代わって、ルータなどが自分のMACアドレスでARPに応答する仕組み。</p><aside>▶ この実験では無効。支社サーバの代わりに本社のルータが答えることはない。</aside></details></dialog><script>
 const $=id=>document.getElementById(id);
 const mac=i=>'02:00:00:00:00:'+String(i).padStart(2,'0');
-const nodes={pc:{name:'PC-01',kind:'pc',x:17.708333333333336,y:50.917431192660544,ip:'',prefix:24,gw:'',mac:mac(1)},printer:{name:'プリンタ',kind:'printer',x:46.875,y:29.81651376146789,ip:'10.4.1.20',prefix:24,gw:'',mac:mac(2)},pc2:{name:'PC-02',kind:'pc',x:17.708333333333336,y:81.19266055045871,ip:'10.4.1.11',prefix:24,gw:'',mac:mac(3)},sw:{name:'L2スイッチ',kind:'sw',x:43.75,y:64.22018348623854,table:{}},router:{name:'ルータ',kind:'router',x:61.979166666666664,y:64.22018348623854,ip:'10.4.1.1',prefix:24,mac:mac(4),wan:'10.4.2.1',wanPrefix:24,defaultGw:'',wanMac:mac(5)},server:{name:'支社サーバ',kind:'server',x:84.89583333333334,y:50.45871559633027,ip:'10.4.2.8',prefix:24,gw:'10.4.2.1',mac:mac(6),dhcp:{enabled:false,start:'10.4.2.100',end:'10.4.2.110',prefix:24,gw:'10.4.2.1',seconds:3600}},pc3:{name:'PC-03',kind:'pc',x:116/384*100,y:75/218*100,ip:'',prefix:24,gw:'',mac:mac(7)},pc4:{name:'PC-04',kind:'pc',x:220/384*100,y:185/218*100,ip:'',prefix:24,gw:'',mac:mac(8)},dhcp:{name:'DHCPサーバ',kind:'server',x:238/384*100,y:80/218*100,ip:'10.4.1.2',prefix:24,gw:'10.4.1.1',mac:mac(9),dhcp:{enabled:false,start:'10.4.1.100',end:'10.4.1.110',prefix:24,gw:'10.4.1.1',seconds:3600}}};
+const nodes={pc:{name:'PC-01',kind:'pc',x:17.708333333333336,y:50.917431192660544,ip:'',prefix:24,gw:'',mac:mac(1)},printer:{name:'プリンタ',kind:'printer',x:46.875,y:29.81651376146789,ip:'10.4.1.20',prefix:24,gw:'',mac:mac(2)},pc2:{name:'PC-02',kind:'pc',x:17.708333333333336,y:81.19266055045871,ip:'10.4.1.11',prefix:24,gw:'',mac:mac(3)},sw:{name:'L2スイッチ',kind:'sw',x:43.75,y:64.22018348623854,table:{}},router:{name:'ルータ',kind:'router',x:61.979166666666664,y:64.22018348623854,ip:'10.4.1.1',prefix:24,mac:mac(4),wan:'10.4.2.1',wanPrefix:24,defaultGw:'',wanMac:mac(5)},server:{name:'支社サーバ',kind:'server',x:84.89583333333334,y:50.45871559633027,ip:'10.4.2.8',prefix:24,gw:'10.4.2.1',mac:mac(6),dhcp:{enabled:false,start:'10.4.2.100',end:'10.4.2.110',prefix:24,gw:'10.4.2.1',seconds:3600}},pc3:{name:'PC-03',kind:'pc',x:104/384*100,y:65/218*100,ip:'',prefix:24,gw:'',mac:mac(7)},pc4:{name:'PC-04',kind:'pc',x:220/384*100,y:185/218*100,ip:'',prefix:24,gw:'',mac:mac(8)},dhcp:{name:'DHCPサーバ',kind:'server',x:238/384*100,y:80/218*100,ip:'10.4.1.2',prefix:24,gw:'10.4.1.1',mac:mac(9),dhcp:{enabled:false,start:'10.4.1.100',end:'10.4.1.110',prefix:24,gw:'10.4.1.1',seconds:3600}}};
 const stories=['ミナ：新しいPCが届いたよ。まずはプリンタと直接ケーブルでつなごう。PCにIPアドレスを設定し、PCのターミナルで ping プリンタ を実行してね。','ミナ：社員が増えたよ。プリンタのLANポートは一つしかない。直接接続を外し、スイッチにPC二台とプリンタをつなげば共有できるね。両方のPCからpingを試そう。','ミナ：支社ができたよ。別のIPネットワークにあるサーバへ通信したい。ルータを本社スイッチと支社サーバにつなぎ、PCのゲートウェイを設定してみよう。','ミナ：新入社員が続々と入ってきたよ。全員のIPを手動で設定するのは大変だし、重複も心配。まずは新しいPC二台で、DHCPサーバからアドレスを自動取得できるようにしよう。'];
 let wireTutorialSeen=false;
 let terminalHost=null,shellPing=null,terminalDrag=null;const shells={};
@@ -236,18 +241,7 @@ function fitWorld(){
  draw();positionInspector();$('resetView').disabled=Math.abs(panX)<.1&&Math.abs(panY)<.1;
 }
 function xy(id){return [nodes[id].x*384/100,nodes[id].y*218/100]}
-// Real connector coordinates and cable routes in office-world units.
-const knownRoutes={
- 'pc|printer':[[96,112],[108,112],[108,100],[145,100],[145,66],[164,66]],
- 'pc|sw':[[96,112],[112,112],[112,136],[150,136]],
- 'pc2|sw':[[96,178],[112,178],[112,145],[150,145]],
- 'printer|sw':[[164,66],[145,66],[145,118],[168,118],[168,128]],
- 'router|sw':[[220,140],[186,140]],
- 'router|server':[[256,140],[295,140],[295,110],[310,110]],
- 'pc3|sw':[[144,76],[151,76],[151,115],[159,115],[159,128]],
- 'pc4|sw':[[248,186],[254,186],[254,160],[196,160],[196,148],[186,148]],
- 'dhcp|sw':[[222,80],[208,80],[208,115],[177,115],[177,128]]
-};
+// Physical sockets and obstacle-aware orthogonal cable routes.
 const switchPreference={pc:'p1',pc2:'p2',printer:'p3',router:'p4',server:'p5',pc3:'p7',pc4:'p6',dhcp:'p8'};
 function sockets(id){
  const [x,y]=xy(id),make=(key,dx,dy,label)=>({id,key,x:x+dx,y:y+dy,label});
@@ -264,19 +258,140 @@ function defaultSocket(id,peer){
  const free=sockets(id).filter(p=>!socketPeer(id,p.key));
  return free.find(p=>p.key===preferred)||free[0];
 }
-function port(id,other){
+function connectedSocket(id,other){
  const key=id==='router'?(routerPorts[other]||(other==='server'?'wan':'lan')):id==='sw'?(switchPorts[other]||switchPreference[other]||'p4'):'eth0';
- const p=socket(id,key);return [p.x,p.y];
+ return socket(id,key);
+}
+function port(id,other){const p=connectedSocket(id,other);return [p.x,p.y]}
+const CABLE_CLEARANCE=2.8;
+const ROUTE_EPS=1e-6;
+let routeSignature='',routeCache=new Map(),previewSignature='',previewRoute=null;
+function obstacleRects(){
+ const rects=[],pad=CABLE_CLEARANCE;
+ function rect(x1,y1,x2,y2,id=''){rects.push({x1:x1-pad,y1:y1-pad,x2:x2+pad,y2:y2+pad,id})}
+ for(const id of active()){
+  const [x,y]=xy(id),kind=nodes[id].kind;
+  if(kind==='pc'){
+   rect(x-16,y-11,x+28,y+11,id);rect(x-29,y+5,x+29,y+31,id);
+  }else if(kind==='printer'){
+   rect(x-16,y-18,x+16,y+13,id);rect(x-29,y+5,x+29,y+31,id);
+  }else if(kind==='server'){
+   rect(x-16,y-30,x+16,y+35,id);
+  }else rect(x-18,y-12,x+18,y+17,id);
+ }
+ // Fixed desks, cabinets and plants are also obstacles, with clear floor corridors between them.
+ for(const x of (day===3?[6,351]:[6,115,351]))rect(x,53,x+26,86);
+ for(const x of (day===3?[310,346]:[105,310,346])){const y=x<200?181:170;rect(x,y,x+29,y+26)}
+ if(day===0)rect(63,181,92,207);
+ // Plants near equipment are soft scenery; avoid drawing through the large furniture above.
+ return rects;
+}
+function socketExit(p,rects){
+ const [x,y]=xy(p.id);let dx=0,dy=0;
+ if(p.id==='sw'&&['p3','p7','p8'].includes(p.key))dy=-1;
+ else dx=p.x<x?-1:1;
+ let lead=[p.x,p.y];
+ const own=rects.filter(r=>r.id===p.id);
+ if(dx<0)lead[0]=Math.min(...own.map(r=>r.x1))-0.2;
+ if(dx>0)lead[0]=Math.max(...own.map(r=>r.x2))+0.2;
+ if(dy<0)lead[1]=Math.min(...own.map(r=>r.y1))-0.2;
+ return {port:[p.x,p.y],lead,dx,dy};
+}
+function inside(p,r){return p[0]>r.x1+ROUTE_EPS&&p[0]<r.x2-ROUTE_EPS&&p[1]>r.y1+ROUTE_EPS&&p[1]<r.y2-ROUTE_EPS}
+function segmentBlocked(a,b,rects){
+ const h=Math.abs(a[1]-b[1])<ROUTE_EPS;
+ return rects.some(r=>h?a[1]>r.y1+ROUTE_EPS&&a[1]<r.y2-ROUTE_EPS&&Math.max(Math.min(a[0],b[0]),r.x1)<Math.min(Math.max(a[0],b[0]),r.x2)-ROUTE_EPS:a[0]>r.x1+ROUTE_EPS&&a[0]<r.x2-ROUTE_EPS&&Math.max(Math.min(a[1],b[1]),r.y1)<Math.min(Math.max(a[1],b[1]),r.y2)-ROUTE_EPS);
+}
+function simplifyPath(points){
+ const out=[];
+ for(const p of points){
+  const prev=out.at(-1);if(prev&&Math.hypot(p[0]-prev[0],p[1]-prev[1])<ROUTE_EPS)continue;
+  const q=out.at(-2);
+  if(q&&prev&&((Math.abs(q[0]-prev[0])<ROUTE_EPS&&Math.abs(prev[0]-p[0])<ROUTE_EPS&&(prev[1]-q[1])*(p[1]-prev[1])>0)||(Math.abs(q[1]-prev[1])<ROUTE_EPS&&Math.abs(prev[1]-p[1])<ROUTE_EPS&&(prev[0]-q[0])*(p[0]-prev[0])>0)))out[out.length-1]=p;else out.push(p);
+ }
+ return out;
+}
+function pathSegments(paths){return paths.flatMap(p=>p.slice(1).map((q,i)=>[p[i],q]))}
+function cablePenalty(a,b,occupied){
+ let total=0,h=Math.abs(a[1]-b[1])<ROUTE_EPS;
+ const lo=Math.min(h?a[0]:a[1],h?b[0]:b[1]),hi=Math.max(h?a[0]:a[1],h?b[0]:b[1]),fixed=h?a[1]:a[0];
+ for(const [p,q] of occupied){
+  const oh=Math.abs(p[1]-q[1])<ROUTE_EPS;
+  if(oh===h){
+   const dist=Math.abs(fixed-(h?p[1]:p[0])),ol=Math.min(h?p[0]:p[1],h?q[0]:q[1]),ohigh=Math.max(h?p[0]:p[1],h?q[0]:q[1]),overlap=Math.min(hi,ohigh)-Math.max(lo,ol);
+   if(overlap>ROUTE_EPS&&dist<4.1)total+=overlap*(dist<.8?30:dist<2.7?9:2);
+  }else{
+   const cross=h?p[0]:p[1],v1=h?p[1]:p[0],v2=h?q[1]:q[0];
+   if(cross>=lo-ROUTE_EPS&&cross<=hi+ROUTE_EPS&&fixed>=Math.min(v1,v2)-ROUTE_EPS&&fixed<=Math.max(v1,v2)+ROUTE_EPS)total+=12;
+  }
+ }
+ return total;
+}
+function routeBetweenSockets(from,to,rects,occupied=[]){
+ const a=socketExit(from,rects),b=socketExit(to,rects);
+ const start=a.lead,end=b.lead;
+ // Orthogonal visibility grid: include every obstacle edge and spare lanes.
+ const xs=new Set([start[0],end[0],-8,390]),ys=new Set([start[1],end[1],42,236]);
+ for(let x=0;x<=384;x+=8)xs.add(x);for(let y=44;y<=236;y+=8)ys.add(y);
+ for(const r of rects){xs.add(r.x1);xs.add(r.x2);ys.add(r.y1);ys.add(r.y2)}
+ for(const [p,q] of occupied){if(p[0]===q[0]){xs.add(p[0]-4);xs.add(p[0]+4)}else{ys.add(p[1]-4);ys.add(p[1]+4)}}
+ const X=[...xs].sort((a,b)=>a-b),Y=[...ys].sort((a,b)=>a-b),w=X.length,h=Y.length,n=w*h;
+ const i0=X.indexOf(start[0])+w*Y.indexOf(start[1]),i1=X.indexOf(end[0])+w*Y.indexOf(end[1]);
+ const point=i=>[X[i%w],Y[Math.floor(i/w)]];
+ const costs=new Float64Array(n*3);costs.fill(Infinity);
+ const prev=new Int32Array(n*3);prev.fill(-1);
+ const blocked=new Uint8Array(n);for(let i=0;i<n;i++)blocked[i]=rects.some(r=>inside(point(i),r))?1:0;
+ // A* with orientation states; prefer fewer turns and avoid existing runs and crossings.
+ let heap=[];
+ function push(v){heap.push(v);let i=heap.length-1;while(i>0){let p=(i-1)>>1;if(heap[p][0]<=v[0])break;heap[i]=heap[p];i=p}heap[i]=v}
+ function pop(){let top=heap[0],v=heap.pop();if(heap.length){let i=0;while(i*2+1<heap.length){let j=i*2+1;if(j+1<heap.length&&heap[j+1][0]<heap[j][0])j++;if(heap[j][0]>=v[0])break;heap[i]=heap[j];i=j}heap[i]=v}return top}
+ const initial=i0*3+(a.dx?1:2);costs[initial]=0;
+ const heuristic=i=>{let p=point(i);return Math.abs(p[0]-end[0])+Math.abs(p[1]-end[1])};
+ push([heuristic(i0),0,initial]);let goal=-1,best=Infinity;
+ while(heap.length){
+  const [f,g,state]=pop();if(g!==costs[state])continue;if(f>best)break;
+  const i=Math.floor(state/3),dir=state%3,x=i%w,y=Math.floor(i/w),p=point(i);
+  if(i===i1){const v=g+(dir===(b.dx?1:2)?0:20);if(v<best){best=v;goal=state}continue}
+  for(const [j,d] of [[x>0?i-1:-1,1],[x<w-1?i+1:-1,1],[y>0?i-w:-1,2],[y<h-1?i+w:-1,2]]){
+   if(j<0||blocked[j]||segmentBlocked(p,point(j),rects))continue;
+   // Do not double back into an endpoint's device; leave and approach from its correct side.
+   if(i===i0&&((a.dx&&(point(j)[0]-p[0])*a.dx<0)||(a.dy&&(point(j)[1]-p[1])*a.dy<0)))continue;
+   if(j===i1&&((b.dx&&(p[0]-end[0])*b.dx<0)||(b.dy&&(p[1]-end[1])*b.dy<0)))continue;
+   const q=point(j),g2=g+Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1])+(dir===d?0:20)+cablePenalty(p,q,occupied),st=j*3+d;
+   if(g2<costs[st]){costs[st]=g2;prev[st]=state;push([g2+heuristic(j),g2,st])}
+  }
+ }
+ if(goal<0)return null;
+ let path=[];for(let st=goal;st>=0;st=prev[st])path.push(point(Math.floor(st/3)));path.reverse();
+ return simplifyPath([a.port,...path,b.port]);
+}
+function ensureRoutes(){
+ const key=day+';'+edges.map(([a,b])=>{const x=connectedSocket(a,b),y=connectedSocket(b,a);return a+':'+x.key+'-'+b+':'+y.key}).join(';');
+ if(key===routeSignature)return;
+ routeSignature=key;routeCache.clear();previewSignature='';const rects=obstacleRects(),routes=[];
+ // Calculate once per topology change, not on every animation frame.
+ const ordered=edges.map(([a,b])=>({a,b,p:connectedSocket(a,b),q:connectedSocket(b,a)})).sort((a,b)=>Math.hypot(a.p.x-a.q.x,a.p.y-a.q.y)-Math.hypot(b.p.x-b.q.x,b.p.y-b.q.y));
+ for(const {a,b,p,q} of ordered){
+  let path=routeBetweenSockets(p,q,rects,pathSegments(routes));
+  // No hard-coded fallback through equipment: retry with hardware only if furniture closes a lane.
+  if(!path)path=routeBetweenSockets(p,q,rects.filter(r=>r.id),pathSegments(routes));
+  if(!path)continue;
+  routeCache.set(a+'|'+b,path);routeCache.set(b+'|'+a,[...path].reverse());routes.push(path);
+ }
 }
 function cableRoute(a,b){
- let key=a+'|'+b,rev=b+'|'+a;
- const matches=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])<.1;
- if(knownRoutes[key]&&matches(knownRoutes[key][0],port(a,b))&&matches(knownRoutes[key].at(-1),port(b,a)))return knownRoutes[key];
- if(knownRoutes[rev]&&matches(knownRoutes[rev][0],port(b,a))&&matches(knownRoutes[rev].at(-1),port(a,b)))return [...knownRoutes[rev]].reverse();
- // Non-standard wiring still uses right-angle corridors, not diagonal lines.
- let p=port(a,b),q=port(b,a),u=p[0],v=q[0];
- let corridor=Math.max(u,v)+10;if(corridor>360)corridor=Math.min(u,v)-10;
- return [p,[corridor,p[1]],[corridor,q[1]],q];
+ ensureRoutes();
+ return routeCache.get(a+'|'+b)||[port(a,b),port(a,b)];
+}
+function cablePreview(a,b){
+ ensureRoutes();
+ const key=routeSignature+';'+a.id+':'+a.key+'>'+b.id+':'+b.key;
+ if(key!==previewSignature){
+  previewSignature=key;
+  const rects=obstacleRects();
+  previewRoute=routeBetweenSockets(a,b,rects,pathSegments(edges.map(([x,y])=>cableRoute(x,y))))||routeBetweenSockets(a,b,rects.filter(r=>r.id));
+ }
+ return previewRoute;
 }
 function traceRoute(points){
  c.beginPath();c.moveTo(...points[0]);for(let i=1;i<points.length;i++)c.lineTo(...points[i]);
@@ -318,7 +433,7 @@ function office(ms){
  const windows=[12,90,210,286];for(let x=-66;x>left-51;x-=78)windows.push(x);for(let x=364;x<right;x+=78)windows.push(x);
  for(let x of windows){box(x,6,51,31,'#84cbe0');for(let j=0;j<7;j++)r(x+3+j*6,31-j%4*4,5,4+j%4*4,'#5686ae');r(x+24,8,3,27,ink);r(x+2,19,47,2,ink);r(x,35,53,3,cream)}
  for(let x of (day===3?[6,351]:[6,115,351])){box(x,53,26,33,'#795166');for(let j=0;j<3;j++){r(x+3,56+j*9,20,7,'#bb8290');r(x+10,58+j*9,6,2,ink)}}
- plant(44,61);plant(252,65);plant(295,179);plant(15,190);
+ plant(44,61);if(day<3)plant(252,65);plant(295,179);plant(15,190);
  // Continue the floor and furnishings into the added horizontal room, without scaling sprites.
  for(let x=-42;x>left+12;x-=80){plant(x,64);box(x-12,180,29,26,'#b77958');r(x,182,5,22,cream)}
  for(let x=412;x<right-12;x+=80){plant(x,179);box(x-13,53,26,33,'#795166');for(let j=0;j<3;j++){r(x-10,56+j*9,20,7,'#bb8290');r(x-3,58+j*9,6,2,ink)}}
@@ -338,16 +453,17 @@ function office(ms){
  if(floorH>290){for(let yy=250;yy<Math.min(floorH-20,560);yy+=100){plant(18,yy);box(114,yy-6,29,26,'#b77958');r(126,yy-4,5,22,cream)}}
  person(27,136+t,'#fc7853',t);if(day<3)person(200,191+t,'#5085b0',t);
  // Cables are visible from the socket to the socket, above the floor/furniture.
+ for(let [a,b] of edges){const pts=cableRoute(a,b);for(let i=1;i<pts.length;i++){const p=pts[i-1],q=pts[i];if(Math.abs(p[1]-q[1])<ROUTE_EPS&&Math.min(p[0],q[0])<270&&Math.max(p[0],q[0])>270)box(266,p[1]-3,8,6,'#6b7078')}}
  for(let [a,b] of edges)cable(a,b);
  for(let id of active())drawPorts(id);
  if(wireDrag?.started){
   const a=wireDrag.from,p=wireDrag.target||wireDrag.point,valid=wireDrag.target&&canWire(a,wireDrag.target);
-  const q=[p.x,p.y],start=[a.x,a.y],mid=(start[0]+q[0])/2,path=[start,[mid,start[1]],[mid,q[1]],q];
+  const q=[p.x,p.y],{port:start,lead}=socketExit(a,obstacleRects()),mid=(lead[0]+q[0])/2;
+  const path=(valid?cablePreview(a,p):null)||simplifyPath([start,lead,[mid,lead[1]],[mid,q[1]],q]);
   traceRoute(path);c.strokeStyle='#32283eaa';c.lineWidth=3.4;c.stroke();
   traceRoute(path);c.strokeStyle=valid?'#aaffdd':wireDrag.target?'#ff8e72':'#ffe6aa';c.lineWidth=1.8;c.stroke();
   if(!wireDrag.target)jack(q[0],q[1],'#ffe6aa');
  }
- if(edges.some(([a,b])=>(a==='router'&&b==='server')||(a==='server'&&b==='router'))){box(266,137,8,6,'#6b7078');r(267,139.2,6,1.6,'#83c9c8')}
 
  if(day<2){r(274,41,Math.max(0,right-274),floorH-41,'#29263e75');c.font='bold 9px monospace';c.fillStyle=cream;c.textAlign='center';c.fillText('BRANCH OFFICE',329,153);c.fillText('COMING SOON',329,165);c.textAlign='start'}
  requestAnimationFrame(office)
@@ -457,7 +573,7 @@ function invalidate(reset=false){
  if(!reset&&events.length&&!(idx===events.length-1&&progress===1)){
   events=events.slice(0,idx+1);events.push({kind:'decision',node:selected||source,code:'CONFIG_CHANGED',message:'通信中に構成が変更されたため、通信を中止しました。新しい構成で再送してください。',level:'error',frame:null,state:{arp:cloneNet(netCache),macTable:cloneNet(nodes.sw.table)}});idx=events.length-1;progress=1;traceResult={ok:false,summary:'通信中止：構成変更',responder:null};
  }else if(reset){events=[];idx=0;progress=0;traceResult=null}
- running=false;tracePlayable=false;result=false;$('packet').hidden=true;passed.clear();$('advance').hidden=true;
+ running=false;tracePlayable=false;result=false;$('packet').hidden=true;clearFanoutMarkers();passed.clear();$('advance').hidden=true;
 }
 function flushPort(a,b){if(a==='sw'||b==='sw'){let peer=a==='sw'?b:a;for(let [m,e] of Object.entries(nodes.sw.table))if(e.peer===peer)delete nodes.sw.table[m]}}
 function toggleLink(other){if(!selected)return;let k=linkKey(selected,other);if(downLinks.has(k)){downLinks.delete(k);invalidate();status('リンクを復旧しました')}else{downLinks.add(k);flushPort(selected,other);invalidate();status('リンクダウン：ケーブルは接続したまま通信を停止しました')}panel()}
@@ -763,9 +879,9 @@ function simulateNetwork(cfg){
  function arpEntry(i,ip){let t=cache[akey(i)]||{},e=t[ip];if(e&&now-e.at<ARP_AGE)return e;delete t[ip];return null}
  for(const [k,t] of Object.entries(cache))for(const [ip,e] of Object.entries(t))if(now-e.at>=ARP_AGE)delete t[ip];
  for(const [m,e] of Object.entries(macTable))if(now-e.at>=MAC_AGE||!up('sw',e.peer))delete macTable[m];
- function deliver(a,b,frame){
+ function deliver(a,b,frame,skipHop=false){
   if(!up(a,b)){log(a,'LINK_DOWN','リンクダウン：'+name(b)+' に送信できません',frame,'error');return []}
-  hop(a,b,frame);
+  if(!skipHop)hop(a,b,frame);
   if(b==='sw'){
    macTable[frame.srcMAC]={peer:a,at:now};
    log('sw','MAC_LEARN','送信元MAC '+frame.srcMAC+' を '+name(a)+' 側のポートに学習',frame);
@@ -773,6 +889,10 @@ function simulateNetwork(cfg){
    if(frame.dstMAC===BROADCAST||!entry){outs=peers('sw').filter(p=>p!==a&&up('sw',p));log('sw','FLOOD',frame.dstMAC===BROADCAST?'ブロードキャスト：受信ポート以外の稼働ポートへ転送':'宛先MAC未学習：未知ユニキャストをフラッディング',frame)}
    else if(entry.peer===a){log('sw','FILTER','宛先と送信元が同じポート：転送しない',frame,'warn');outs=[]}
    else {outs=[entry.peer];log('sw','UNICAST','MAC表に従い '+name(entry.peer)+' 側だけへ転送',frame)}
+   if(outs.length>1){
+    events.push({kind:'fanout',node:'sw',branches:outs.map(p=>({a:'sw',b:p})),code:frame.type,message:'L2スイッチ → '+outs.map(name).join('・')+'：'+frame.type+' を同時転送',frame:cloneNet(frame),level:'info',state:snapshot()});
+    return outs.flatMap(p=>deliver('sw',p,frame,true));
+   }
    return outs.flatMap(p=>deliver('sw',p,frame));
   }
   let i=incoming(b,a);if(!i)return [];
@@ -948,6 +1068,13 @@ function refreshCache(){
  const open=table.open;table.outerHTML=cacheHTML(selected);
  const updated=$('panel').querySelector('.net-table:last-child');if(updated)updated.open=open;
 }
+let fanoutMarkers=[];
+function clearFanoutMarkers(){
+ $('fanoutMarkers').innerHTML='';fanoutMarkers=[];
+}
+function configureMarker(marker,e){
+ marker.dataset.level=e.level;marker.dataset.kind=e.kind==='fanout'?'wire':e.kind;marker.dataset.protocol=e.frame?.etherType==='0x0806'?'ARP':e.frame?.dhcpType?'DHCP':'IP';marker.title=e.message;
+}
 function applyEvent(e){
  netCache=cloneNet(e.state.arp);nodes.sw.table=cloneNet(e.state.macTable);
  if(e.state.dhcp){let d=e.state.dhcp;dhcpLeases=cloneNet(d.leases);Object.assign(nodes[d.id],cloneNet(d.client));if(!nodes[d.id].lease)delete nodes[d.id].lease;
@@ -955,7 +1082,15 @@ function applyEvent(e){
   const row=$('leaseRows');if(selected&&row&&nodes[selected]?.dhcp&&!$('inspector').hidden)row.textContent=Object.entries(dhcpLeases[selected]||{}).filter(([m,v])=>v.expires>Date.now()).map(([m,v])=>v.ip+' → '+m).join(' / ')||'未割当て';
  }
  refreshCache();
- const marker=$('packet');marker.hidden=false;marker.dataset.level=e.level;marker.dataset.kind=e.kind;marker.dataset.protocol=e.frame?.etherType==='0x0806'?'ARP':e.frame?.dhcpType?'DHCP':'IP';marker.title=e.message;
+ const marker=$('packet');marker.hidden=false;configureMarker(marker,e);clearFanoutMarkers();
+ if(e.kind==='fanout'){
+  marker.title=e.message;
+  for(let i=1;i<e.branches.length;i++){
+   const m=document.createElement('button');configureMarker(m,e);
+   m.setAttribute('aria-label',nodes[e.branches[i].b].name+' への転送パケット');m.onclick=inspectPacket;
+   $('fanoutMarkers').append(m);fanoutMarkers.push(m);
+  }
+ }
  status(e.message);
 }
 function startPing(a,b,target,ttl){
@@ -992,9 +1127,16 @@ function previousEvent(){
  if(shellPing&&shellPing.entry.result){shellPing.entry.result='';renderShell()}
  applyEvent(events[idx]);updateGuide();
 }
+function cableLength(a,b){const p=cableRoute(a,b);return p.slice(1).reduce((sum,q,i)=>sum+Math.hypot(q[0]-p[i][0],q[1]-p[i][1]),0)}
+function placeMarker(m,p){m.style.left=screenX(p[0])+'px';m.style.top=screenY(p[1]/218*100)+'px'}
 function tick(t){
- if(running&&events[idx]){let e=events[idx],duration=e.kind==='wire'?1100:e.level==='error'?950:550;progress+=Math.min(80,t-last)/duration;if(progress>=1)nextEvent()}last=t;
- let e=events[idx];if(e){let [x,y]=e.kind==='wire'?pointOnCable(e.a,e.b,Math.min(1,progress)):xy(e.node);$('packet').style.left=screenX(x)+'px';$('packet').style.top=screenY(y/218*100)+'px'}
+ if(running&&events[idx]){let e=events[idx],duration=['wire','fanout'].includes(e.kind)?1100:e.level==='error'?950:550;progress+=Math.min(80,t-last)/duration;if(progress>=1)nextEvent()}last=t;
+ let e=events[idx];if(e&&!$('packet').hidden){
+  if(e.kind==='fanout'){
+   const branches=e.branches,lengths=branches.map(b=>cableLength(b.a,b.b)),max=Math.max(1,...lengths);
+   branches.forEach((b,i)=>{const m=i===0?$('packet'):fanoutMarkers[i-1];if(m)placeMarker(m,pointOnCable(b.a,b.b,Math.min(1,progress*max/Math.max(1,lengths[i]))))});
+  }else placeMarker($('packet'),e.kind==='wire'?pointOnCable(e.a,e.b,Math.min(1,progress)):xy(e.node));
+ }
  requestAnimationFrame(tick)
 }
 // Local, educational terminal; commands never reach a real OS or network.
@@ -1100,7 +1242,7 @@ for(let type of ['pointerup','pointercancel','lostpointercapture'])$('terminalHe
 window.addEventListener('resize',()=>{const t=$('terminal');t.style.left='';t.style.top='';t.style.right=''});
 $('devices').addEventListener('dblclick',e=>{const el=e.target.closest('[data-node]');if(el&&canTerminal(el.dataset.node)&&!connecting)openTerminal(el.dataset.node)});
 function describeEvent(e){
- let text=(e.kind==='wire'?'区間：'+nodes[e.a].name+' → '+nodes[e.b].name:'機器：'+nodes[e.node]?.name)+'\n判定：'+e.code+'\n'+e.message;
+ let text=(e.kind==='fanout'?'同時転送：'+e.branches.map(b=>nodes[b.a].name+' → '+nodes[b.b].name).join(' / '):e.kind==='wire'?'区間：'+nodes[e.a].name+' → '+nodes[e.b].name:'機器：'+nodes[e.node]?.name)+'\n判定：'+e.code+'\n'+e.message;
  if(!e.frame)return text;
  const f=e.frame;const section=(title,fields)=>{const lines=fields.filter(([k])=>f[k]!==undefined).map(([k,label])=>label+'：'+(typeof f[k]==='object'?JSON.stringify(f[k]):f[k]));if(lines.length)text+='\n\n【'+title+'】\n'+lines.join('\n')};
  section('Ethernet',[['srcMAC','送信元MAC'],['dstMAC','宛先MAC'],['etherType','EtherType']]);
