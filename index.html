@@ -26,6 +26,7 @@ main{width:100%;height:100dvh;max-width:none;margin:0;padding:0;position:relativ
 #map{width:100%;height:100%;display:block}
 #hud{position:absolute;z-index:10;top:clamp(8px,1.4vw,20px);left:clamp(8px,1.4vw,20px);right:clamp(8px,1.4vw,20px);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;padding:0}
 #hud strong,#hud .tools{pointer-events:auto}
+#saveIndicator{color:#83efd0;font-size:10px;letter-spacing:0;white-space:nowrap}#saveIndicator[data-error="true"]{color:#ff9d90}
 #hud strong{display:flex;gap:10px;align-items:center;background:#32283ef2;border:3px solid #ffe6aa;box-shadow:3px 4px #32283e80;padding:8px 13px;line-height:1.35;letter-spacing:.06em;font-size:clamp(14px,1.6vw,21px)}
 #hud .tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 #hud button,#dock button,#inspector button{font-size:inherit;line-height:1.35;padding:6px 9px}
@@ -169,7 +170,7 @@ main{width:100%;height:100dvh;max-width:none;margin:0;padding:0;position:relativ
 @media(max-width:700px),(max-aspect-ratio:5/4){#terminal{right:8px;top:90px;width:min(420px,calc(100% - 16px));height:min(290px,42dvh);font-size:12px}}
 </style><main>
 <div id="board"><canvas id="map" width="384" height="260" aria-hidden="true"></canvas><div id="devices"></div><button id="packet" hidden aria-label="通信の詳細"></button>
-<header id="hud"><strong>回線係の日誌 <span id="day"></span></strong><div class="tools"><button id="resetView" disabled>視点を戻す</button><button id="help">操作ガイド</button><button id="readBook">用語集</button><button onclick="location.reload()">最初から</button></div></header>
+<header id="hud"><strong>回線係の日誌 <span id="day"></span><span id="saveIndicator" title="このブラウザに進捗を自動保存">自動保存</span></strong><div class="tools"><button id="resetView" disabled>視点を戻す</button><button id="help">操作ガイド</button><button id="readBook">用語集</button><button id="resetGame">最初から</button></div></header>
 <div id="dock"><section id="mission" aria-live="polite"><div class="mission-head"><strong id="missionTitle"></strong><span id="missionCount"></span></div><div id="missionText"></div><button id="missionFocus" hidden></button></section><div id="status" aria-live="polite"><span id="statusText"></span><button id="cancelWire" hidden>配線を中止</button></div><nav><div class="playback" role="group" aria-label="通信の再生操作"><button id="stepPrev" title="前のコマ" aria-label="前のコマ" disabled>│◀</button><button id="pause" title="再生" aria-label="再生" disabled>▶</button><button id="stepNext" title="次のコマ" aria-label="次のコマ" disabled>▶│</button><span id="playbackCount" aria-label="通信イベントの位置">—</span></div><button id="detail">通信詳細</button><button id="logBtn">通信ログ</button><button id="advance" hidden>次の日へ ▶</button></nav></div>
 <section id="terminal" aria-label="仮想ターミナル" hidden><header id="terminalHead"><strong id="terminalTitle">ターミナル</strong><button id="terminalClose" aria-label="ターミナルを閉じる">×</button></header><pre id="terminalOutput" role="log" aria-live="polite"></pre><form id="terminalForm"><span id="terminalPrompt"></span><input id="terminalInput" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="シェルコマンド" placeholder="help"><button type="submit">実行 ↵</button></form><div class="termHint">help：コマンド一覧　↑/↓：履歴</div></section>
 <section id="inspector" aria-label="機器情報" hidden><header><strong>機器情報</strong><button id="closePanel" aria-label="機器情報を閉じる">×</button></header><div id="panel"></div></section>
@@ -194,7 +195,10 @@ let terminalHost=null,shellPing=null,terminalDrag=null;const shells={};
 let switchPorts={},wireDrag=null,clickWirePort=null,suppressWireClick=false;
 let dhcpLeases={},traceKind='ping',netCache={},downLinks=new Set(),routerPorts={},wireRouterPort='',traceResult=null,tracePlayable=false;
 let day=0,edges=[],selected=null,source='pc',passed=new Set(),events=[],idx=0,progress=0,running=false,last=0,connecting=false;
-const active=()=>[['pc','printer'],['pc','printer','pc2','sw'],['pc','printer','pc2','sw','router','server'],['pc','printer','pc2','sw','router','server','pc3','pc4','dhcp']][day];
+const STAGE_NODES=[['pc','printer'],['pc','printer','pc2','sw'],['pc','printer','pc2','sw','router','server'],['pc','printer','pc2','sw','router','server','pc3','pc4','dhcp']];
+const active=()=>STAGE_NODES[day];
+const SAVE_KEY='network-lab:progress:v1',SAVE_VERSION=1;
+let saveReady=false,saveDirty=false,saveTimer=null,saveBlocked=false,resettingGame=false;
 const c=$('map').getContext('2d'),ink='#32283e',cream='#ffe6aa',teal='#63f4c1';
 const DENSITY=3;
 function r(x,y,w,h,f){c.fillStyle=f;c.fillRect(Math.round(x*DENSITY)/DENSITY,Math.round(y*DENSITY)/DENSITY,w,h)}
@@ -359,7 +363,7 @@ function draw(){
  updateGuide();
 }
 requestAnimationFrame(office);
-function status(t){$('statusText').textContent=t;$('cancelWire').hidden=!connecting;updateGuide()}
+function status(t){$('statusText').textContent=t;$('cancelWire').hidden=!connecting;updateGuide();queueSave()}
 function storyShow(){ $('storyTitle').textContent=['初めてのネットワーク','社員が増えた！','支社ができた！','IPアドレスを自動設定しよう'][day];$('storyText').textContent=stories[day];$('story').showModal()}
 function neighbors(id){return edges.filter(e=>e.includes(id)).map(e=>e[0]===id?e[1]:e[0])}
 function hasLink(a,b){return neighbors(a).includes(b)}
@@ -426,7 +430,7 @@ function updateGuide(){
 }
 function celebrateWire(){
  if(day!==0||wireTutorialSeen||!hasLink('pc','printer'))return;
- wireTutorialSeen=true;
+ wireTutorialSeen=true;queueSave();
  let g=getGuide();$('stepTitle').textContent='配線できた！ 次は'+(g.key==='ip'?'IPアドレス設定':'通信の確認');
  $('stepText').textContent='ケーブルで接続しただけでは、相手のIPアドレスに通信できるとは限りません。\n\n'+(g.key==='ip'?'PC-01とプリンタを同じネットワークに設定しましょう。プリンタのIPは '+nodes.printer.ip+'/'+nodes.printer.prefix+' です。PC-01には 10.4.1.10/24 を設定してみましょう。':'同じネットワークに設定できています。プリンタにpingを送って、応答を確かめましょう。');
  $('stepHelp').showModal();
@@ -565,12 +569,12 @@ $('map').addEventListener('pointermove',e=>{
 });
 function endCameraDrag(e){
  if(!cameraDrag||e.pointerId!==cameraDrag.id)return;
- cameraDrag=null;$('map').classList.remove('dragging');updateCamera();
+ cameraDrag=null;$('map').classList.remove('dragging');updateCamera();queueSave();
 }
 $('map').addEventListener('pointerup',endCameraDrag);
 $('map').addEventListener('pointercancel',endCameraDrag);
 $('map').addEventListener('lostpointercapture',endCameraDrag);
-$('resetView').onclick=()=>{panX=panY=0;updateCamera()};
+$('resetView').onclick=()=>{panX=panY=0;updateCamera();queueSave()};
 // Drag from a physical RJ45 socket, or from an equipment body with a free socket.
 function canWire(a,b){return !!b&&a.id!==b.id&&!hasLink(a.id,b.id)&&!socketPeer(a.id,a.key)&&!socketPeer(b.id,b.key)}
 function pointerWorld(e){
@@ -972,7 +976,7 @@ function stageWin(){return day===0?passed.has('pc>printer'):day===1?passed.has('
 function finish(){
  running=false;progress=1;completeShellPing();status(traceResult?.summary||'通信終了');
  if(result)passed.add(source+'>'+destination);if(stageWin()){$('advance').hidden=day===3;status(day===3?'全ステージクリア！':'目標達成！ 次の日へ進めます。')}
- if(!$('inspector').hidden)panel();updateGuide()
+ if(!$('inspector').hidden)panel();updateGuide();queueSave()
 }
 function nextEvent(){
  if(!tracePlayable||!events.length||idx===events.length-1&&progress===1)return;
@@ -1082,7 +1086,7 @@ function executeShell(id,raw){
  }else if(verb==='hosts'&&!args.length){
   entry.result='ローカルの名前対応表（DNS通信は行いません）\n'+active().filter(k=>k!=='sw').map(k=>(nodes[k].ip||'未設定')+'    '+nodes[k].name+' ('+k+')').join('\n');
  }else entry.result=verb+': command not found (help)';
- renderShell();
+ renderShell();queueSave();
 }
 $('terminalForm').onsubmit=e=>{e.preventDefault();if(!terminalHost)return;const input=$('terminalInput'),raw=input.value;input.value='';executeShell(terminalHost,raw);input.focus()};
 $('terminalInput').addEventListener('keydown',e=>{
@@ -1107,10 +1111,107 @@ function describeEvent(e){
  section('ICMP',[['type','種類'],['icmpType','Type'],['code','Code'],['identifier','Identifier'],['sequence','Sequence'],['reason','理由'],['original','元のIPヘッダ（抜粋）']]);
  return text;
 }
+// Versioned browser-local progress. Never store real credentials or use a backend.
+function gameSnapshot(){
+ const config={};
+ for(const id of Object.keys(nodes)){
+  if(id==='sw')continue;const n=nodes[id],v={};
+  for(const k of ['ip','prefix','gw','wan','wanPrefix','defaultGw','echoOff','dhcp','lease'])if(n[k]!==undefined)v[k]=cloneNet(n[k]);
+  config[id]=v;
+ }
+ const history={};
+ for(const [id,sh] of Object.entries(shells)){
+  history[id]={entries:sh.entries.slice(-80).map(e=>({text:String(e.text||'').slice(0,4000),result:String(e.result||((shellPing?.entry===e)?'通信中断：再読み込み後にコマンドを再実行してください。':'')).slice(0,4000)})),history:sh.history.slice(-80).map(x=>String(x).slice(0,1000))};
+ }
+ return {version:SAVE_VERSION,savedAt:Date.now(),day,edges:cloneNet(edges),down:[...downLinks],routerPorts:cloneNet(routerPorts),switchPorts:cloneNet(switchPorts),passed:[...passed],wireTutorialSeen,config,arp:cloneNet(netCache),macTable:cloneNet(nodes.sw.table),leases:cloneNet(dhcpLeases),history,panX,panY};
+}
+function saveIndicator(text,error=false,detail='このブラウザに進捗を自動保存'){
+ const el=$('saveIndicator');el.textContent=text;el.dataset.error=String(error);el.title=detail;
+}
+function persistGame(){
+ if(!saveReady||saveBlocked||resettingGame||!saveDirty)return false;
+ try{localStorage.setItem(SAVE_KEY,JSON.stringify(gameSnapshot()));saveDirty=false;saveIndicator('保存済み');return true}
+ catch(e){saveIndicator('保存不可',true,'ブラウザのストレージ容量・設定を確認してください');return false}
+}
+function queueSave(){
+ if(!saveReady||saveBlocked||resettingGame)return;
+ saveDirty=true;
+ if(saveTimer!==null)return;
+ saveTimer=setTimeout(()=>{saveTimer=null;persistGame()},180);
+}
+const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+const validMac=m=>typeof m==='string'&&/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(m);
+function restoreGame(){
+ let raw;
+ try{raw=localStorage.getItem(SAVE_KEY)}catch(e){saveBlocked=true;saveIndicator('保存不可',true,'ローカルストレージを使用できません');return false}
+ if(!raw)return false;
+ try{
+  const x=JSON.parse(raw);
+  if(!record(x)||x.version!==SAVE_VERSION||!Number.isInteger(x.day)||!STAGE_NODES[x.day]||!Array.isArray(x.edges)||!record(x.config)||!Array.isArray(x.passed))throw Error('unsupported save');
+  const ids=STAGE_NODES[x.day],has=id=>ids.includes(id),newEdges=[],rp={},sp={},degree={};
+  for(const pair of x.edges){
+   if(!Array.isArray(pair)||pair.length!==2||!pair.every(has)||pair[0]===pair[1]||newEdges.some(e=>e.includes(pair[0])&&e.includes(pair[1])))throw Error('invalid edge');
+   for(const id of pair){degree[id]=(degree[id]||0)+1;if(degree[id]>cap(id))throw Error('port capacity')}
+   for(const [id,peer] of [[pair[0],pair[1]],[pair[1],pair[0]]]){
+    if(id==='router'){const p=x.routerPorts?.[peer];if(!['lan','wan'].includes(p)||Object.values(rp).includes(p))throw Error('router port');rp[peer]=p}
+    if(id==='sw'){const p=x.switchPorts?.[peer];if(!/^p[1-8]$/.test(p)||Object.values(sp).includes(p))throw Error('switch port');sp[peer]=p}
+   }
+   newEdges.push([...pair]);
+  }
+  const config={};
+  for(const id of Object.keys(nodes)){
+   const v=x.config[id];if(id==='sw'||!record(v))continue;
+   const n={};
+   for(const k of ['ip','gw','wan','defaultGw'])if(typeof v[k]==='string'&&(v[k]===''||ipnum(v[k])!==null))n[k]=v[k];
+   for(const k of ['prefix','wanPrefix'])if(Number.isInteger(v[k])&&v[k]>=0&&v[k]<=32)n[k]=v[k];
+   if(typeof v.echoOff==='boolean')n.echoOff=v.echoOff;
+   if(nodes[id].dhcp&&record(v.dhcp)){
+    const d=v.dhcp,a=ipnum(d.start),b=ipnum(d.end);
+    if(a!==null&&b!==null&&a<=b&&b-a<=255&&Number.isInteger(d.prefix)&&d.prefix>=1&&d.prefix<=30&&(d.gw===''||ipnum(d.gw)!==null)&&Number.isInteger(d.seconds)&&d.seconds>=60&&d.seconds<=86400)n.dhcp={enabled:!!d.enabled,start:d.start,end:d.end,prefix:d.prefix,gw:d.gw,seconds:d.seconds,nak:!!d.nak};
+   }
+   if(record(v.lease)&&ipnum(v.lease.ip)!==null&&has(v.lease.server)&&nodes[v.lease.server].dhcp&&Number.isFinite(v.lease.expires))n.lease={ip:v.lease.ip,server:v.lease.server,expires:v.lease.expires};
+   config[id]=n;
+  }
+  const arp={},table={},leases={},history={};
+  for(const [k,t] of Object.entries(record(x.arp)?x.arp:{})){
+   const [id,port]=k.split(':');if(!has(id)||!['eth0','lan','wan'].includes(port)||!record(t))continue;
+   arp[k]={};for(const [ip,e] of Object.entries(t))if(ipnum(ip)!==null&&record(e)&&validMac(e.mac)&&Number.isFinite(e.at))arp[k][ip]={mac:e.mac,at:e.at};
+  }
+  for(const [m,e] of Object.entries(record(x.macTable)?x.macTable:{}))if(validMac(m)&&record(e)&&has(e.peer)&&Number.isFinite(e.at)&&newEdges.some(a=>a.includes('sw')&&a.includes(e.peer)))table[m]={peer:e.peer,at:e.at};
+  for(const [id,t] of Object.entries(record(x.leases)?x.leases:{})){
+   if(!has(id)||!nodes[id].dhcp||!record(t))continue;
+   leases[id]={};for(const [m,e] of Object.entries(t))if((validMac(m)||(m.startsWith('DECLINED:')&&ipnum(m.slice(9))!==null))&&record(e)&&ipnum(e.ip)!==null&&Number.isFinite(e.expires))leases[id][m]={ip:e.ip,expires:e.expires};
+  }
+  for(const [id,sh] of Object.entries(record(x.history)?x.history:{})){
+   if(!has(id)||!['pc','server'].includes(nodes[id].kind)||!record(sh))continue;
+   const entries=Array.isArray(sh.entries)?sh.entries.slice(-80).filter(e=>record(e)&&typeof e.text==='string').map(e=>({text:e.text.slice(0,4000),result:typeof e.result==='string'?e.result.slice(0,4000):''})):[];
+   const h=Array.isArray(sh.history)?sh.history.slice(-80).filter(v=>typeof v==='string').map(v=>v.slice(0,1000)):[];
+   history[id]={entries,history:h,cursor:h.length};
+  }
+  // Commit only after parsing/validating the entire topology.
+  day=x.day;edges=newEdges;routerPorts=rp;switchPorts=sp;
+  downLinks=new Set((Array.isArray(x.down)?x.down:[]).filter(k=>newEdges.some(e=>linkKey(...e)===k)));
+  passed=new Set(x.passed.filter(k=>typeof k==='string'&&k.split('>').length===2&&k.split('>').every(has)));
+  wireTutorialSeen=!!x.wireTutorialSeen;
+  for(const [id,v] of Object.entries(config))Object.assign(nodes[id],v);
+  netCache=arp;nodes.sw.table=table;dhcpLeases=leases;Object.assign(shells,history);
+  panX=Number.isFinite(x.panX)?x.panX:0;panY=Number.isFinite(x.panY)?x.panY:0;
+  saveIndicator('保存済み');return true;
+ }catch(e){saveBlocked=true;saveIndicator('読込不可',true,'保存データが読み込めません。既存データは上書きしていません');return false}
+}
+$('resetGame').onclick=()=>{
+ if(!confirm('保存されている進捗・配線・設定を削除して、DAY 1からやり直しますか？'))return;
+ try{localStorage.removeItem(SAVE_KEY)}catch(e){saveIndicator('削除不可',true,'保存データを削除できませんでした');return}
+ resettingGame=true;saveDirty=false;location.reload();
+};
+window.addEventListener('pagehide',persistGame);
+document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='hidden')persistGame()});
 function inspectPacket(){if(!events[idx])return status('まだ通信がありません');running=false;updateGuide();$('fields').textContent=describeEvent(events[idx]);$('inspect').showModal()}
 function showTrace(){running=false;updateGuide();$('traceSummary').textContent=events.length?(idx===events.length-1&&progress===1?traceResult.summary:'観察中：'+(idx+1)+' / '+events.length):'まだ通信がありません';let list=$('traceList');list.innerHTML='';for(let i=0;i<=idx&&i<events.length;i++){let e=events[i],b=document.createElement('button');b.textContent=(i+1)+'　'+e.message;b.dataset.level=e.level;b.onclick=()=>{for(let x of list.children)x.classList.remove('active');b.classList.add('active');$('traceFields').textContent=describeEvent(e)};list.append(b)}$('traceFields').textContent=events[idx]?describeEvent(events[idx]):'';$('trace').showModal()}
 $('stepPrev').onclick=previousEvent;
 $('stepNext').onclick=()=>{running=false;nextEvent();updateGuide()};
 $('logBtn').onclick=showTrace;
-$('packet').onclick=$('detail').onclick=inspectPacket;$('pause').onclick=()=>{if(tracePlayable&&events.length&&!(idx===events.length-1&&progress===1)){running=!running;last=performance.now();updateGuide()}};$('help').onclick=()=>{running=false;updateGuide();storyShow()};$('readBook').onclick=()=>{running=false;updateGuide();$('scene').textContent='ネットワーク用語集';$('book').showModal()};$('advance').onclick=()=>{if(day>=3)return;day++;invalidate(true);closeTerminal();connecting=false;wireRouterPort='';selected=null;$('inspector').hidden=true;draw();status('新しい機器が追加されました');storyShow()};fitWorld();window.addEventListener('resize',fitWorld);new ResizeObserver(()=>{document.documentElement.style.setProperty('--dock-height',$('dock').offsetHeight+'px');positionInspector()}).observe($('dock'));status('LANポートからケーブルを引っ張って接続しよう');storyShow();requestAnimationFrame(tick);
+$('packet').onclick=$('detail').onclick=inspectPacket;$('pause').onclick=()=>{if(tracePlayable&&events.length&&!(idx===events.length-1&&progress===1)){running=!running;last=performance.now();updateGuide()}};$('help').onclick=()=>{running=false;updateGuide();storyShow()};$('readBook').onclick=()=>{running=false;updateGuide();$('scene').textContent='ネットワーク用語集';$('book').showModal()};$('advance').onclick=()=>{if(day>=3)return;day++;invalidate(true);closeTerminal();connecting=false;wireRouterPort='';selected=null;$('inspector').hidden=true;draw();status('新しい機器が追加されました');storyShow()};const restored=restoreGame();fitWorld();window.addEventListener('resize',fitWorld);new ResizeObserver(()=>{document.documentElement.style.setProperty('--dock-height',$('dock').offsetHeight+'px');positionInspector()}).observe($('dock'));$('advance').hidden=day===3||!stageWin();
+status(restored?'保存した進捗を復元しました（通信は再実行してください）':saveBlocked?'保存データを読み込めません。保存状態を確認してください':'LANポートからケーブルを引っ張って接続しよう');
+if(!restored)storyShow();saveReady=true;requestAnimationFrame(tick);
 </script></html>
