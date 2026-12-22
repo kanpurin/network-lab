@@ -114,9 +114,13 @@ main{width:100%;height:100dvh;max-width:none;margin:0;padding:0;position:relativ
 #panel{scrollbar-width:thin;scrollbar-color:#b5a09b #30243e}
 @media (max-width:700px),(max-aspect-ratio:5/4){#inspector{width:min(325px,calc(100% - 20px));max-width:calc(100% - 20px)}}
 @media(max-height:460px) and (min-aspect-ratio:5/4){#inspector{width:clamp(235px,30vw,325px)}}
+
+#map{cursor:grab;touch-action:none;user-select:none}
+#map.dragging{cursor:grabbing}
+#resetView:disabled{opacity:.65;cursor:default;transform:none}
 </style><main>
 <div id="board"><canvas id="map" width="384" height="260" aria-hidden="true"></canvas><div id="devices"></div><button id="packet" hidden aria-label="通信の詳細"></button>
-<header id="hud"><strong>回線係の日誌 <span id="day"></span></strong><div class="tools"><button id="help">操作ガイド</button><button id="readBook">用語集</button><button onclick="location.reload()">最初から</button></div></header>
+<header id="hud"><strong>回線係の日誌 <span id="day"></span></strong><div class="tools"><button id="resetView" disabled>視点を戻す</button><button id="help">操作ガイド</button><button id="readBook">用語集</button><button onclick="location.reload()">最初から</button></div></header>
 <div id="dock"><section id="mission" aria-live="polite"><div class="mission-head"><strong id="missionTitle"></strong><span id="missionCount"></span></div><div id="missionText"></div><button id="missionFocus" hidden></button></section><div id="status" aria-live="polite"><span id="statusText"></span><button id="cancelWire" hidden>配線を中止</button></div><nav><button id="pause">再生 / 停止</button><button id="detail">通信詳細</button><button id="advance" hidden>次の日へ ▶</button></nav></div>
 <section id="inspector" aria-label="機器情報" hidden><header><strong>機器情報</strong><button id="closePanel" aria-label="機器情報を閉じる">×</button></header><div id="panel"></div></section>
 </div></main><dialog id="story"><h2 id="storyTitle"></h2><p id="storyText"></p><button onclick="story.close()">わかった ▶</button></dialog><dialog id="stepHelp"><h2 id="stepTitle"></h2><p id="stepText"></p><button id="stepOK">わかった ▶</button></dialog><dialog id="inspect"><h2>通信詳細</h2><pre id="fields"></pre><button onclick="inspect.close()">閉じる</button></dialog><dialog id="book" aria-label="用語集"><header>回線係の用語集<button autofocus onclick="document.getElementById('book').close()">戻る</button></header><div id="scene"></div><details><summary>サブネットマスク</summary><p>IPv4アドレスのどこまでがネットワーク部かを示す値。/16 は先頭16ビット、/24 は先頭24ビットを使う。</p><aside>▶ PCと通信先の先頭2組、次に先頭3組を比べよう。PCの判定はどう変わる？</aside></details>
@@ -152,27 +156,27 @@ function desk(x,y){
 function person(x,y,f,t){box(x-8,y,17,15,f);box(x-9,y-16,19,19,'#ffc18e');r(x-10,y-17,21,8,ink);r(x-6,y-19,13,3,ink);r(x-10,y-11,5,9,ink);r(x-5,y-15,10,2,'#744054');r(x-2,y-7,2,3,ink);r(x+6,y-7,2,3,ink);r(x-4,y-3,3,2,'#ee775f');r(x+5,y+6+t,8,4,cream);r(x-6,y+15,5,3,ink);r(x+3,y+15,5,3,ink)}
 
 // One uniform world-to-screen scale. Extra viewport space extends the office.
-let worldW=384,worldH=260,worldOffset=0,worldX=0,worldScale=1;
+let worldW=384,worldH=260,worldOffset=0,worldX=0,worldScale=1,panX=0,panY=0;
 function viewportGeometry(w,h,hudPx){
  const scale=Math.max(.01,Math.min(w/384,Math.max(1,h-hudPx)/260));
  const width=Math.ceil(w/scale*DENSITY)/DENSITY;
  const height=Math.ceil(h/scale*DENSITY)/DENSITY;
  return {scale,width,height,x:(width-384)/2,y:hudPx/scale};
 }
-function screenX(x){return (x+worldX)*worldScale}
-function screenY(y){return (y*218/100+worldOffset)*worldScale}
+function screenX(x){return (x+worldX+panX)*worldScale}
+function screenY(y){return (y*218/100+worldOffset+panY)*worldScale}
 function fitWorld(){
  const board=$('board'),w=board.clientWidth,h=board.clientHeight;
  if(!w||!h)return;
  const portrait=matchMedia('(max-aspect-ratio:5/4), (max-width:700px)').matches;
  const hudPx=portrait?$('hud').getBoundingClientRect().bottom+4:0;
  const g=viewportGeometry(w,h,hudPx);
- worldScale=g.scale;worldW=g.width;worldH=g.height;worldX=g.x;worldOffset=g.y;
+ worldScale=g.scale;worldW=g.width;worldH=g.height;worldX=g.x;worldOffset=g.y;clampCamera();
  const map=$('map');
  map.width=Math.round(worldW*DENSITY);map.height=Math.round(worldH*DENSITY);
  // Explicit CSS dimensions preserve the exact aspect ratio (at most one pixel of overscan).
  map.style.width=worldW*worldScale+'px';map.style.height=worldH*worldScale+'px';
- draw();positionInspector();
+ draw();positionInspector();$('resetView').disabled=Math.abs(panX)<.1&&Math.abs(panY)<.1;
 }
 function xy(id){return [nodes[id].x*384/100,nodes[id].y*218/100]}
 // Real connector coordinates and cable routes in office-world units.
@@ -236,9 +240,9 @@ function computer(x,y,t){
 }
 function office(ms){
  let t=Math.floor(ms/360)%2;
- c.setTransform(DENSITY,0,0,DENSITY,0,0);r(0,0,worldW,worldH,ink);c.setTransform(DENSITY,0,0,DENSITY,worldX*DENSITY,worldOffset*DENSITY);let floorH=worldH-worldOffset,left=-worldX,right=worldW-worldX;
+ c.setTransform(DENSITY,0,0,DENSITY,0,0);r(0,0,worldW,worldH,ink);c.setTransform(DENSITY,0,0,DENSITY,(worldX+panX)*DENSITY,(worldOffset+panY)*DENSITY);let floorH=worldH-worldOffset-panY,left=-worldX-panX,right=worldW-worldX-panX,ceilingTop=Math.min(0,-panY);
  for(let x=4+Math.floor((left-4)/16)*16;x<right;x+=16)for(let y=42;y<floorH-6;y+=17){r(x,y,15.7,16.7,x<270?'#cf946b':'#798099');r(x,y,15.7,.6,x<270?'#efb47e':'#a1abc0');r(x+3,y+6,6,.45,'#392c4817');r(x+8,y+12,4,.33,'#f9d5a32b')}
- r(left,0,worldW,46,'#9a5762');r(left,3,worldW,35,'#ffd08c');r(270,0,right-270,40,'#717594');r(266,0,8,floorH,'#574353');r(266,0,1,floorH,'#32283e');r(273,0,1,floorH,'#32283e');
+ r(left,ceilingTop,worldW,46-ceilingTop,'#9a5762');r(left,ceilingTop<0?ceilingTop:3,worldW,38-(ceilingTop<0?ceilingTop:3),'#ffd08c');r(270,ceilingTop,Math.max(0,right-270),40-ceilingTop,'#717594');r(266,ceilingTop,8,floorH-ceilingTop,'#574353');r(266,ceilingTop,1,floorH-ceilingTop,'#32283e');r(273,ceilingTop,1,floorH-ceilingTop,'#32283e');
  const windows=[12,90,210,286];for(let x=-66;x>left-51;x-=78)windows.push(x);for(let x=364;x<right;x+=78)windows.push(x);
  for(let x of windows){box(x,6,51,31,'#84cbe0');for(let j=0;j<7;j++)r(x+3+j*6,31-j%4*4,5,4+j%4*4,'#5686ae');r(x+24,8,3,27,ink);r(x+2,19,47,2,ink);r(x,35,53,3,cream)}
  for(let x of [6,115,351]){box(x,53,26,33,'#795166');for(let j=0;j<3;j++){r(x+3,56+j*9,20,7,'#bb8290');r(x+10,58+j*9,6,2,ink)}}
@@ -266,7 +270,7 @@ function office(ms){
  for(let id of active())drawPorts(id);
  if(edges.some(([a,b])=>(a==='router'&&b==='server')||(a==='server'&&b==='router'))){box(266,137,8,6,'#6b7078');r(267,139.2,6,1.6,'#83c9c8')}
 
- if(day<2){r(274,41,right-274,floorH-41,'#29263e75');c.font='bold 9px monospace';c.fillStyle=cream;c.textAlign='center';c.fillText('BRANCH OFFICE',329,153);c.fillText('COMING SOON',329,165);c.textAlign='start'}
+ if(day<2){r(274,41,Math.max(0,right-274),floorH-41,'#29263e75');c.font='bold 9px monospace';c.fillStyle=cream;c.textAlign='center';c.fillText('BRANCH OFFICE',329,153);c.fillText('COMING SOON',329,165);c.textAlign='start'}
  requestAnimationFrame(office)
 }
 function draw(){
@@ -407,6 +411,43 @@ function positionInspector(){
  const arrow=(r.side==='left'||r.side==='right')?Math.max(14,Math.min(h-14,a.y+a.h/2-r.y)):Math.max(14,Math.min(w-14,a.x+a.w/2-r.x));
  pop.style.setProperty('--arrow-offset',arrow+'px');
 }
+function clampCamera(){
+ const mx=Math.min(worldW*.38,140),my=Math.min(worldH*.34,100);
+ panX=Math.max(-mx,Math.min(mx,panX));panY=Math.max(-my,Math.min(my,panY));
+}
+function updateCamera(){
+ clampCamera();
+ $('resetView').disabled=Math.abs(panX)<.1&&Math.abs(panY)<.1;
+ for(let d of $('devices').querySelectorAll('[data-node]')){
+  const n=nodes[d.dataset.node];d.style.left=screenX(n.x*384/100)+'px';d.style.top=screenY(n.y)+'px';
+ }
+ if(!connecting&&selected&&!$('inspector').hidden){
+  const n=nodes[selected],x=screenX(n.x*384/100),y=screenY(n.y),board=$('board');
+  if(x<0||x>board.clientWidth||y<0||y>board.clientHeight){$('inspector').hidden=true;selected=null;draw()}
+  else positionInspector();
+ }
+}
+let cameraDrag=null,dragFrame=0;
+$('map').addEventListener('pointerdown',e=>{
+ if(!e.isPrimary||e.button!==0)return;
+ e.preventDefault();cameraDrag={id:e.pointerId,x:e.clientX,y:e.clientY,px:panX,py:panY};
+ $('map').setPointerCapture(e.pointerId);$('map').classList.add('dragging');
+});
+$('map').addEventListener('pointermove',e=>{
+ if(!cameraDrag||e.pointerId!==cameraDrag.id)return;
+ panX=cameraDrag.px+(e.clientX-cameraDrag.x)/worldScale;
+ panY=cameraDrag.py+(e.clientY-cameraDrag.y)/worldScale;
+ clampCamera();
+ if(!dragFrame)dragFrame=requestAnimationFrame(()=>{dragFrame=0;updateCamera()});
+});
+function endCameraDrag(e){
+ if(!cameraDrag||e.pointerId!==cameraDrag.id)return;
+ cameraDrag=null;$('map').classList.remove('dragging');updateCamera();
+}
+$('map').addEventListener('pointerup',endCameraDrag);
+$('map').addEventListener('pointercancel',endCameraDrag);
+$('map').addEventListener('lostpointercapture',endCameraDrag);
+$('resetView').onclick=()=>{panX=panY=0;updateCamera()};
 function panel(){if(!selected)return;$('inspector').hidden=false;let n=nodes[selected],g=getGuide();const pingSources=active().filter(x=>['pc','pc2'].includes(x)&&x!==selected);const pingUI=['printer','server','pc','pc2'].includes(selected)&&pingSources.length?'<div class="ping-controls"><label>ping送信元 <select id="src">'+pingSources.map(x=>'<option value="'+x+'"'+(g.action==='ping'&&g.target===selected&&g.source===x?' selected':'')+'>'+nodes[x].name+'</option>').join('')+'</select></label><button data-action="ping" onclick="ping()">この機器にpingを送信</button></div><hr>':'';$('panel').innerHTML='<b>'+n.name+'</b>　'+(neighbors(selected).length?'● 接続中':'○ 未接続')+'<div>接続先：'+(neighbors(selected).map(x=>nodes[x].name).join('、')||'なし')+'</div>'+((g.action==='ping'&&g.target===selected)?pingUI:'')+ (n.kind==='sw'?'<div>MACアドレステーブル：'+(Object.entries(n.table).map(([m,p])=>m+' → '+nodes[p].name).join(' / ')||'空')+'</div>':'<label>IP <input id="ip" value="'+n.ip+'"></label><label>プレフィックス長 <input id="prefix" type="number" min="0" max="32" value="'+n.prefix+'"></label><div>MAC：'+n.mac+'</div>'+(n.kind==='router'?'<div>支社側：'+n.wan+' /24　MAC：'+n.wanMac+'</div>':'<label>ゲートウェイ <input id="gw" value="'+n.gw+'"></label>')+'<button data-action="save" onclick="save()">設定を保存</button>')+' <button data-action="wire" onclick="beginWire()">ケーブル接続</button> '+neighbors(selected).map(x=>'<button data-action="disconnect" data-peer="'+x+'" onclick="disconnect(\''+x+'\')">'+nodes[x].name+'との接続を外す</button>').join(' ')+((g.action==='ping'&&g.target===selected)?'':pingUI);$('panel').scrollTop=0;updateGuide();positionInspector()}
 function beginWire(){connecting=true;$('inspector').hidden=true;status('接続先の機器を選んでください')}
 function closePanel(){connecting=false;selected=null;$('inspector').hidden=true;draw();$('cancelWire').hidden=true}
