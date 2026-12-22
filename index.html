@@ -153,10 +153,23 @@ main{width:100%;height:100dvh;max-width:none;margin:0;padding:0;position:relativ
 #packet[data-level="error"]{background:#ff766f;box-shadow:0 0 9px #ff766f,0 0 14px #ff766f}
 #packet[data-level="warn"],#packet[data-protocol="ARP"]{background:#ffd36d;box-shadow:0 0 9px #ffd36d}
 #packet[data-kind="decision"]{border-radius:3px;width:clamp(13px,1.5vw,20px);height:clamp(13px,1.5vw,20px)}
+#terminal{position:absolute;z-index:13;top:76px;right:20px;width:min(460px,calc(100% - 24px));height:min(330px,45dvh);min-height:160px;display:flex;flex-direction:column;background:#172525f7;color:#d9f5d9;border:3px solid #ffdf99;box-shadow:4px 5px #32283e99;font:normal 13px/1.5 monospace}
+#terminal[hidden]{display:none}
+#terminal header{padding:5px 8px;background:#30243e;color:#ffe6aa;flex:none;flex-wrap:nowrap;cursor:grab;touch-action:none;user-select:none;border-bottom:1px solid #a78979}
+#terminal header button{padding:0 8px;box-shadow:none;cursor:pointer}
+#terminal pre{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+#terminal form{display:flex;align-items:center;gap:6px;flex:none;padding:6px 10px;background:#162020;border-top:1px solid #46605a}
+#terminalPrompt{color:#8affcc;white-space:nowrap;font-weight:bold}
+#terminal input{background:transparent;color:#e6ffdf;border:0;font:inherit;flex:1;min-width:0;outline:0;padding:5px 0}
+#terminal input:focus{box-shadow:0 1px #8affcc}
+#terminal form button{font-size:12px;padding:4px 7px;box-shadow:none}
+#terminal .termHint{padding:4px 10px;color:#91bca9;font-size:11px;background:#172525;flex:none}
+@media(max-width:700px),(max-aspect-ratio:5/4){#terminal{right:8px;top:90px;width:min(420px,calc(100% - 16px));height:min(290px,42dvh);font-size:12px}}
 </style><main>
 <div id="board"><canvas id="map" width="384" height="260" aria-hidden="true"></canvas><div id="devices"></div><button id="packet" hidden aria-label="通信の詳細"></button>
 <header id="hud"><strong>回線係の日誌 <span id="day"></span></strong><div class="tools"><button id="resetView" disabled>視点を戻す</button><button id="help">操作ガイド</button><button id="readBook">用語集</button><button onclick="location.reload()">最初から</button></div></header>
 <div id="dock"><section id="mission" aria-live="polite"><div class="mission-head"><strong id="missionTitle"></strong><span id="missionCount"></span></div><div id="missionText"></div><button id="missionFocus" hidden></button></section><div id="status" aria-live="polite"><span id="statusText"></span><button id="cancelWire" hidden>配線を中止</button></div><nav><div class="playback" role="group" aria-label="通信の再生操作"><button id="stepPrev" title="前のコマ" aria-label="前のコマ" disabled>│◀</button><button id="pause" title="再生" aria-label="再生" disabled>▶</button><button id="stepNext" title="次のコマ" aria-label="次のコマ" disabled>▶│</button><span id="playbackCount" aria-label="通信イベントの位置">—</span></div><button id="detail">通信詳細</button><button id="logBtn">通信ログ</button><button id="advance" hidden>次の日へ ▶</button></nav></div>
+<section id="terminal" aria-label="仮想ターミナル" hidden><header id="terminalHead"><strong id="terminalTitle">ターミナル</strong><button id="terminalClose" aria-label="ターミナルを閉じる">×</button></header><pre id="terminalOutput" role="log" aria-live="polite"></pre><form id="terminalForm"><span id="terminalPrompt"></span><input id="terminalInput" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="シェルコマンド" placeholder="help"><button type="submit">実行 ↵</button></form><div class="termHint">help：コマンド一覧　↑/↓：履歴</div></section>
 <section id="inspector" aria-label="機器情報" hidden><header><strong>機器情報</strong><button id="closePanel" aria-label="機器情報を閉じる">×</button></header><div id="panel"></div></section>
 </div></main><dialog id="story"><h2 id="storyTitle"></h2><p id="storyText"></p><button onclick="story.close()">わかった ▶</button></dialog><dialog id="stepHelp"><h2 id="stepTitle"></h2><p id="stepText"></p><button id="stepOK">わかった ▶</button></dialog><dialog id="inspect"><h2>通信詳細</h2><pre id="fields"></pre><button onclick="inspect.close()">閉じる</button></dialog><dialog id="trace"><header><strong>通信ログ</strong><button onclick="document.getElementById('trace').close()">閉じる</button></header><div id="traceSummary"></div><div id="traceList"></div><pre id="traceFields"></pre></dialog><dialog id="book" aria-label="用語集"><header>回線係の用語集<button autofocus onclick="document.getElementById('book').close()">戻る</button></header><div id="scene"></div><details><summary>サブネットマスク</summary><p>IPv4アドレスのどこまでがネットワーク部かを示す値。/16 は先頭16ビット、/24 は先頭24ビットを使う。</p><aside>▶ PCと通信先の先頭2組、次に先頭3組を比べよう。PCの判定はどう変わる？</aside></details>
 <details><summary>IPアドレス</summary><p>ネットワークを越えてパケットを届けるための論理的な住所。</p><aside>▶ 支社サーバは 10.4.2.8。途中のルータを通るときも、この通信の宛先IPは同じ。</aside></details>
@@ -173,8 +186,9 @@ main{width:100%;height:100dvh;max-width:none;margin:0;padding:0;position:relativ
 const $=id=>document.getElementById(id);
 const mac=i=>'02:00:00:00:00:'+String(i).padStart(2,'0');
 const nodes={pc:{name:'PC-01',kind:'pc',x:17.708333333333336,y:50.917431192660544,ip:'',prefix:24,gw:'',mac:mac(1)},printer:{name:'プリンタ',kind:'printer',x:46.875,y:29.81651376146789,ip:'10.4.1.20',prefix:24,gw:'',mac:mac(2)},pc2:{name:'PC-02',kind:'pc',x:17.708333333333336,y:81.19266055045871,ip:'10.4.1.11',prefix:24,gw:'',mac:mac(3)},sw:{name:'L2スイッチ',kind:'sw',x:43.75,y:64.22018348623854,table:{}},router:{name:'ルータ',kind:'router',x:61.979166666666664,y:64.22018348623854,ip:'10.4.1.1',prefix:24,mac:mac(4),wan:'10.4.2.1',wanPrefix:24,defaultGw:'',wanMac:mac(5)},server:{name:'支社サーバ',kind:'server',x:84.89583333333334,y:50.45871559633027,ip:'10.4.2.8',prefix:24,gw:'10.4.2.1',mac:mac(6)}};
-const stories=['ミナ：新しいPCが届いたよ。まずはプリンタと直接ケーブルでつなごう。PCにIPアドレスを設定し、プリンタを選択してpingを送ってね。','ミナ：社員が増えたよ。プリンタのLANポートは一つしかない。直接接続を外し、スイッチにPC二台とプリンタをつなげば共有できるね。両方のPCからpingを試そう。','ミナ：支社ができたよ。別のIPネットワークにあるサーバへ通信したい。ルータを本社スイッチと支社サーバにつなぎ、PCのゲートウェイを設定してみよう。'];
+const stories=['ミナ：新しいPCが届いたよ。まずはプリンタと直接ケーブルでつなごう。PCにIPアドレスを設定し、PCのターミナルで ping プリンタ を実行してね。','ミナ：社員が増えたよ。プリンタのLANポートは一つしかない。直接接続を外し、スイッチにPC二台とプリンタをつなげば共有できるね。両方のPCからpingを試そう。','ミナ：支社ができたよ。別のIPネットワークにあるサーバへ通信したい。ルータを本社スイッチと支社サーバにつなぎ、PCのゲートウェイを設定してみよう。'];
 let wireTutorialSeen=false;
+let terminalHost=null,shellPing=null,terminalDrag=null;const shells={};
 let switchPorts={},wireDrag=null,clickWirePort=null,suppressWireClick=false;
 let netCache={},downLinks=new Set(),routerPorts={},wireRouterPort='',traceResult=null,tracePlayable=false;
 let day=0,edges=[],selected=null,source='pc',passed=new Set(),events=[],idx=0,progress=0,running=false,last=0,connecting=false;
@@ -365,7 +379,7 @@ function configStep(id,gw=false){
 }
 function pingStep(a,b){
  if(passed.has(a+'>'+b))return {done:true};
- return {key:'ping',target:b,action:'ping',source:a,title:nodes[a].name+'から'+nodes[b].name+'へping',text:nodes[b].name+'を開き、ping送信元を '+nodes[a].name+' にして「この機器にpingを送信」を押してください。応答が返れば通信成功です。'};
+ return {key:'ping',target:a,action:'terminal',source:a,dest:b,title:nodes[a].name+'から'+nodes[b].name+'へping',text:nodes[a].name+'のターミナルで「ping '+nodes[b].name+'」を実行してください。応答が返れば通信成功です。'};
 }
 function getGuide(){
  let steps=day===0?[wireStep('pc','printer'),configStep('pc'),pingStep('pc','printer')]:day===1?[
@@ -375,7 +389,7 @@ function getGuide(){
  let index=steps.findIndex(s=>!s.done);
  if(index===-1)return {key:'complete',title:day===2?'すべての目標を達成！':'目標達成！',text:day===2?'ネットワークを構築できました。':'「次の日へ」を押すと、新しい機器が追加されます。',count:steps.length+'/'+steps.length};
  let step=steps[index];step.count=(index+1)+'/'+steps.length;
- if(tracePlayable&&events.length&&progress<1&&step.key==='ping'&&source===step.source&&destination===step.target){
+ if(tracePlayable&&events.length&&progress<1&&step.key==='ping'&&source===step.source&&destination===step.dest){
   return {...step,key:'observe',target:null,action:null,title:running?'通信を観察しよう':'通信を再開しよう',text:running?'光がケーブルの上を進みます。パケットを押すと内容を確認できます。':'「▶」で再生、左右のボタンで1コマずつ確認できます。'};
  }
  return step;
@@ -392,8 +406,8 @@ function updateGuide(){
  updatePlayback();
  let g=getGuide();
  $('missionTitle').textContent=g.title;$('missionCount').textContent=g.count;$('missionText').textContent=g.text;
- const focus=$('missionFocus');focus.hidden=!g.target||selected===g.target;
- if(g.target){focus.textContent=nodes[g.target].name+(connecting?'に接続':'を開く');focus.onclick=()=>choose(g.target)}
+ const focus=$('missionFocus');focus.hidden=!g.target||(g.action==='terminal'?terminalHost===g.target&&!$('terminal').hidden:selected===g.target);
+ if(g.target){focus.textContent=nodes[g.target].name+(g.action==='terminal'?'のターミナルを開く':connecting?'に接続':'を開く');focus.onclick=()=>g.action==='terminal'?openTerminal(g.target):choose(g.target)}
  for(let el of $('devices').querySelectorAll('[data-node]'))el.classList.toggle('guided',el.dataset.node===g.target);
  for(let el of $('panel').querySelectorAll('[data-action]'))el.classList.toggle('hint-action',g.target===selected&&el.dataset.action===g.action&&(!['disconnect','link'].includes(g.action)||el.dataset.peer===g.other));
  // Let the highlighted operation stay within the inspector's visible area, with explicit user control.
@@ -423,6 +437,7 @@ function connect(a,b,chosen={}){
  edges.push([a,b]);downLinks.delete(linkKey(a,b));invalidate();status('ケーブルを接続しました');return true
 }
 function invalidate(reset=false){
+ if(shellPing){if(!shellPing.entry.result)shellPing.entry.result='ping: 通信中止（構成変更）';shellPing=null;renderShell()}
  if(!reset&&events.length&&!(idx===events.length-1&&progress===1)){
   events=events.slice(0,idx+1);events.push({kind:'decision',node:selected||source,code:'CONFIG_CHANGED',message:'通信中に構成が変更されたため、通信を中止しました。新しい構成で再送してください。',level:'error',frame:null,state:{arp:cloneNet(netCache),macTable:cloneNet(nodes.sw.table)}});idx=events.length-1;progress=1;traceResult={ok:false,summary:'通信中止：構成変更',responder:null};
  }else if(reset){events=[];idx=0;progress=0;traceResult=null}
@@ -645,16 +660,14 @@ function cacheHTML(id){
 function panel(){
  if(!selected)return;$('inspector').hidden=false;
  let n=nodes[selected],g=getGuide(),peers=neighbors(selected),isRouter=selected==='router';
- const pingSources=active().filter(x=>['pc','pc2','printer','server'].includes(x)&&x!==selected);
- const pingUI=n.kind!=='sw'&&pingSources.length?
- '<div class="ping-controls"><label>ping送信元 <select id="src">'+pingSources.map(x=>'<option value="'+x+'"'+(g.action==='ping'&&g.target===selected&&g.source===x?' selected':(!g.source&&x==='pc'?' selected':''))+'>'+nodes[x].name+'</option>').join('')+'</select></label><label>宛先IP <input id="targetIP" value="'+esc(n.ip||'')+'" placeholder="IPv4アドレス"></label><label>TTL <input id="pingTTL" type="number" min="1" max="255" value="64"></label><button data-action="ping" onclick="ping()">この機器にpingを送信</button></div><hr>':'';
+ const terminalUI=canTerminal(selected)?'<button data-action="terminal" onclick="openTerminal(selected)">▸ ターミナルを開く</button><hr>':'';
  let configs=n.kind==='sw'?'':'<label>'+(isRouter?'LAN IP':'IP')+' <input id="ip" value="'+esc(n.ip||'')+'"></label><label>プレフィックス長 <input id="prefix" type="number" min="0" max="32" value="'+n.prefix+'"></label><div>MAC：'+esc(n.mac)+'</div>'+
  (isRouter?'<label>WAN IP <input id="wanIP" value="'+esc(n.wan||'')+'"></label><label>WAN プレフィックス <input id="wanPrefix" type="number" min="0" max="32" value="'+n.wanPrefix+'"></label><div>WAN MAC：'+esc(n.wanMac)+'</div><label>デフォルト経路 <input id="gw" value="'+esc(n.defaultGw||'')+'"></label><details class="net-table"><summary>ルーティングテーブル</summary><div>'+esc(networkCIDR(n.ip,n.prefix))+' → LAN（直結）</div><div>'+esc(networkCIDR(n.wan,n.wanPrefix))+' → WAN（直結）</div>'+(n.defaultGw?'<div>0.0.0.0/0 → '+esc(n.defaultGw)+'</div>':'')+'</details>':'<label>ゲートウェイ <input id="gw" value="'+esc(n.gw||'')+'"></label>')+
  '<label class="small-check"><input id="echoOff" type="checkbox" '+(n.echoOff?'checked':'')+'> ICMP Echo応答を無効にする</label><button data-action="save" onclick="save()">設定を保存</button>';
  let linkUI=peers.map(x=>{let off=downLinks.has(linkKey(selected,x)),portName=isRouter?' ['+(routerPorts[x]||'').toUpperCase()+']':'';return '<div class="link-row"><span class="'+(off?'link-down':'link-up')+'">'+esc(nodes[x].name+portName)+'：'+(off?'DOWN':'UP')+'</span><button data-action="link" data-peer="'+x+'" onclick="toggleLink(\''+x+'\')">'+esc(nodes[x].name)+'：'+(off?'復旧':'切断')+'</button><button data-action="disconnect" data-peer="'+x+'" onclick="disconnect(\''+x+'\')">'+esc(nodes[x].name)+'との接続を外す</button></div>'}).join('');
  let routerChoose=isRouter?'<label>接続ポート <select id="routerPort"><option value="">自動</option><option value="lan" '+(Object.values(routerPorts).includes('lan')?'disabled':'')+'>LAN</option><option value="wan" '+(Object.values(routerPorts).includes('wan')?'disabled':'')+'>WAN</option></select></label>':'';
  let cableUI=routerChoose+' <button data-action="wire" onclick="beginWire()">ケーブル接続</button>';
- $('panel').innerHTML='<b>'+n.name+'</b>　'+(peers.some(x=>!downLinks.has(linkKey(selected,x)))?'● 接続中':peers.length?'○ リンクダウン':'○ 未接続')+'<div>接続先：'+(peers.map(x=>nodes[x].name).join('、')||'なし')+'</div>'+((g.action==='ping'&&g.target===selected)?pingUI:'')+((g.action==='wire'&&g.target===selected)?cableUI:'')+configs+((g.action==='wire'&&g.target===selected)?'':cableUI)+linkUI+((g.action==='ping'&&g.target===selected)?'':pingUI)+cacheHTML(selected);
+ $('panel').innerHTML='<b>'+n.name+'</b>　'+(peers.some(x=>!downLinks.has(linkKey(selected,x)))?'● 接続中':peers.length?'○ リンクダウン':'○ 未接続')+'<div>接続先：'+(peers.map(x=>nodes[x].name).join('、')||'なし')+'</div>'+terminalUI+((g.action==='wire'&&g.target===selected)?cableUI:'')+configs+((g.action==='wire'&&g.target===selected)?'':cableUI)+linkUI+cacheHTML(selected);
  $('panel').scrollTop=0;updateGuide();positionInspector();
 }
 function beginWire(){clickWirePort=null;wireRouterPort=selected==='router'?$('routerPort')?.value||'':'';connecting=true;$('inspector').hidden=true;status('接続先の機器を選んでください')}
@@ -830,19 +843,16 @@ function applyEvent(e){
  const marker=$('packet');marker.hidden=false;marker.dataset.level=e.level;marker.dataset.kind=e.kind;marker.dataset.protocol=e.frame?.etherType==='0x0806'?'ARP':'IP';marker.title=e.message;
  status(e.message);
 }
-function ping(){
- if(running){status('通信中です。完了または停止してから再送してください');return}
- let a=$('src')?.value,b=selected;if(!a||a===b)return;
- let target=$('targetIP')?.value.trim()||'',ttl=Number($('pingTTL')?.value);
- if(!Number.isInteger(ttl)||ttl<1||ttl>255){status('TTLは1〜255の整数を指定してください');return}
+function startPing(a,b,target,ttl){
+ if(running||!canTerminal(a)||!Number.isInteger(ttl)||ttl<1||ttl>255)return false;
  // New tests use only the cache state actually reached during the previous playback.
  const sim=simulateNetwork({nodes,edges,down:[...downLinks],ports:routerPorts,arp:netCache,macTable:nodes.sw.table,source:a,destination:b,target,ttl});
- events=sim.events;traceResult=sim.outcome;idx=0;progress=0;source=a;destination=b;result=sim.outcome.ok&&sim.outcome.responder===b&&(target===nodes[b].ip||b==='router'&&target===nodes[b].wan);
+ events=sim.events;traceResult=sim.outcome;idx=0;progress=0;source=a;destination=b;result=!!b&&sim.outcome.ok&&sim.outcome.responder===b&&(target===nodes[b].ip||b==='router'&&target===nodes[b].wan);
  tracePlayable=events.length>0;running=tracePlayable;last=performance.now();$('packet').hidden=!events.length;
- if(running)applyEvent(events[0]);else status(sim.outcome.summary);
+ if(running)applyEvent(events[0]);else status(sim.outcome.summary);return true;
 }
 function finish(){
- running=false;progress=1;status(traceResult?.summary||'通信終了');
+ running=false;progress=1;completeShellPing();status(traceResult?.summary||'通信終了');
  if(result){passed.add(source+'>'+destination);let win=day===0?passed.has('pc>printer'):day===1?passed.has('pc>printer')&&passed.has('pc2>printer'):passed.has('pc>server');if(win){$('advance').hidden=day===2;status(day===2?'全ステージクリア！':'目標達成！ 次の日へ進めます。')}}
  if(!$('inspector').hidden)panel();updateGuide()
 }
@@ -857,6 +867,7 @@ function previousEvent(){
  if(idx===events.length-1&&progress===1){progress=0}
  else if(idx>0){idx--;progress=0}
  else {updateGuide();return}
+ if(shellPing&&shellPing.entry.result){shellPing.entry.result='';renderShell()}
  applyEvent(events[idx]);updateGuide();
 }
 function tick(t){
@@ -864,6 +875,99 @@ function tick(t){
  let e=events[idx];if(e){let [x,y]=e.kind==='wire'?pointOnCable(e.a,e.b,Math.min(1,progress)):xy(e.node);$('packet').style.left=screenX(x)+'px';$('packet').style.top=screenY(y/218*100)+'px'}
  requestAnimationFrame(tick)
 }
+// Local, educational terminal; commands never reach a real OS or network.
+function canTerminal(id){return active().includes(id)&&['pc','pc2','server'].includes(id)}
+function shellFor(id){return shells[id]??={entries:[{text:'Network Lab Shell — help でコマンド一覧'}],history:[],cursor:0}}
+function renderShell(){
+ if(!terminalHost)return;
+ const out=$('terminalOutput'),sh=shellFor(terminalHost);
+ out.textContent=sh.entries.map(e=>e.text+(e.result?'\n'+e.result:'')).join('\n');
+ out.scrollTop=out.scrollHeight;
+}
+function openTerminal(id){
+ if(!canTerminal(id))return;
+ terminalHost=id;selected=id;connecting=false;clickWirePort=null;wireRouterPort='';$('inspector').hidden=true;
+ $('terminal').hidden=false;$('terminalTitle').textContent=nodes[id].name+' — ターミナル';$('terminalPrompt').textContent=nodes[id].name+' $';
+ $('terminalInput').value='';shellFor(id).cursor=shellFor(id).history.length;
+ draw();renderShell();$('terminalInput').focus();
+}
+function closeTerminal(){$('terminal').hidden=true;terminalHost=null;updateGuide()}
+function resolveHost(value){
+ const normalized=value.toLowerCase();
+ const named=active().find(id=>id!=='sw'&&(id.toLowerCase()===normalized||nodes[id].name.toLowerCase()===normalized));
+ if(named)return {id:named,ip:nodes[named].ip||'',named:true};
+ if(ipnum(value)!==null){const canonical=value.split('.').map(Number).join('.');return {id:active().find(id=>id!=='sw'&&(nodes[id].ip===canonical||id==='router'&&nodes[id].wan===canonical))||'',ip:canonical,named:false}}
+ return null;
+}
+function pingArgs(args){
+ let ttl=64,host='';
+ for(let i=0;i<args.length;i++){
+  let token=args[i];
+  if(token==='-t'||token==='--ttl'){let v=args[++i];if(!v||!/^\d+$/.test(v)||+v<1||+v>255)return null;ttl=+v}
+  else if(token==='-c'){if(args[++i]!=='1')return null}
+  else if(token.startsWith('-')||host)return null;
+  else host=token;
+ }
+ return host?{host,ttl}:null;
+}
+function completeShellPing(){
+ if(!shellPing||shellPing.entry.result||!traceResult)return;
+ const target=shellPing.target;
+ const reply=[...events].reverse().find(e=>e.code==='ECHO_REPLY');
+ const error=[...events].reverse().find(e=>e.code==='ERROR_RECEIVED');
+ let line;
+ if(traceResult.ok)line=reply?'Reply from '+(reply.frame?.srcIP||target)+': icmp_seq=1 ttl='+(reply.frame?.ttl??64):'Reply from '+target+': local address';
+ else if(error)line='From '+(error.frame?.srcIP||'?')+' icmp_seq=1 '+(error.frame?.type||'ICMP error')+' (type '+error.frame?.icmpType+', code '+error.frame?.code+')';
+ else line=events.some(e=>e.code==='TIMEOUT')?'Request timed out.':'ping: '+traceResult.summary;
+ shellPing.entry.result=line+'\n--- '+target+' ping statistics ---\n1 probe, '+(traceResult.ok?'1 reply, 0% loss':'0 replies, 100% loss')+(traceResult.ok?'':'\n'+traceResult.summary);
+ renderShell();
+}
+function executeShell(id,raw){
+ if(!canTerminal(id))return;
+ const sh=shellFor(id),command=raw.trim();if(!command)return;
+ sh.history.push(command);sh.cursor=sh.history.length;
+ const entry={text:nodes[id].name+' $ '+command,result:''};sh.entries.push(entry);
+ const args=command.split(/\s+/),verb=args.shift().toLowerCase(),n=nodes[id];
+ if(verb==='clear'&&!args.length){sh.entries=[]}
+ else if(verb==='help'&&!args.length){entry.result='ping <名前|IPv4> [-t TTL]   Echoを1回送信\nping -c 1 <宛先>         同上\nip addr                  IP/MACとリンク状態\nip route                 経路表\nip neigh / arp -a         ARPキャッシュ\nhosts                     ローカルの名前対応表\nclear                     画面消去'}
+ else if(verb==='ping'){
+  const parsed=pingArgs(args);
+  if(!parsed)entry.result='Usage: ping [-c 1] [-t TTL] <宛先名|IPv4アドレス>';
+  else{
+   const target=resolveHost(parsed.host);
+   if(!target)entry.result='ping: '+parsed.host+': 名前を解決できません（hosts で登録名を確認）';
+   else if(!target.ip)entry.result='ping: '+parsed.host+': 宛先IPが未設定です';
+   else if(running)entry.result='ping: 別の通信が実行中です。停止または完了後に再実行してください。';
+   else{
+    if(shellPing&&!shellPing.entry.result){shellPing.entry.result='ping: 新しい通信により中断'}
+    shellPing={id,entry,target:target.ip};
+    entry.text+='\nPING '+parsed.host+(parsed.host===target.ip?'':' ('+target.ip+')')+' from '+(n.ip||'未設定')+' ttl='+parsed.ttl;
+    startPing(id,target.id,target.ip,parsed.ttl);
+   }
+  }
+ }else if(verb==='ip'&&args.join(' ')==='addr'){
+  const up=neighbors(id).some(peer=>!downLinks.has(linkKey(id,peer)));
+  entry.result='eth0: '+(up?'UP':'DOWN')+'\n    link/ether '+n.mac+'\n    inet '+(n.ip?n.ip+'/'+n.prefix:'未設定');
+ }else if(verb==='ip'&&args.join(' ')==='route'){
+  entry.result=(n.ip?networkCIDR(n.ip,n.prefix)+' dev eth0 scope link src '+n.ip:'経路なし')+(n.gw?'\ndefault via '+n.gw+' dev eth0':'');
+ }else if((verb==='ip'&&args.join(' ')==='neigh')||(verb==='arp'&&args.join(' ')==='-a')){
+  const cache=netCache[id+':eth0']||{};entry.result=Object.entries(cache).filter(([ip,e])=>Date.now()-e.at<ARP_AGE).map(([ip,e])=>ip+' dev eth0 lladdr '+e.mac).join('\n')||'ARPキャッシュなし';
+ }else if(verb==='hosts'&&!args.length){
+  entry.result='ローカルの名前対応表（DNS通信は行いません）\n'+active().filter(k=>k!=='sw').map(k=>(nodes[k].ip||'未設定')+'    '+nodes[k].name+' ('+k+')').join('\n');
+ }else entry.result=verb+': command not found (help)';
+ renderShell();
+}
+$('terminalForm').onsubmit=e=>{e.preventDefault();if(!terminalHost)return;const input=$('terminalInput'),raw=input.value;input.value='';executeShell(terminalHost,raw);input.focus()};
+$('terminalInput').addEventListener('keydown',e=>{
+ if(!terminalHost||!['ArrowUp','ArrowDown'].includes(e.key))return;
+ e.preventDefault();const sh=shellFor(terminalHost);sh.cursor=Math.max(0,Math.min(sh.history.length,sh.cursor+(e.key==='ArrowUp'?-1:1)));$('terminalInput').value=sh.history[sh.cursor]||'';
+});
+$('terminalClose').onclick=closeTerminal;
+$('terminalHead').addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button'))return;const p=$('terminal').getBoundingClientRect();terminalDrag={id:e.pointerId,x:e.clientX,y:e.clientY,left:p.left,top:p.top};$('terminalHead').setPointerCapture(e.pointerId);e.preventDefault()});
+$('terminalHead').addEventListener('pointermove',e=>{if(!terminalDrag||e.pointerId!==terminalDrag.id)return;const t=$('terminal'),b=$('board');t.style.right='auto';t.style.left=Math.max(0,Math.min(b.clientWidth-t.offsetWidth,terminalDrag.left+e.clientX-terminalDrag.x))+'px';t.style.top=Math.max(0,Math.min(b.clientHeight-t.offsetHeight,terminalDrag.top+e.clientY-terminalDrag.y))+'px'});
+for(let type of ['pointerup','pointercancel','lostpointercapture'])$('terminalHead').addEventListener(type,()=>terminalDrag=null);
+window.addEventListener('resize',()=>{const t=$('terminal');t.style.left='';t.style.top='';t.style.right=''});
+$('devices').addEventListener('dblclick',e=>{const el=e.target.closest('[data-node]');if(el&&canTerminal(el.dataset.node)&&!connecting)openTerminal(el.dataset.node)});
 function describeEvent(e){
  let text=(e.kind==='wire'?'区間：'+nodes[e.a].name+' → '+nodes[e.b].name:'機器：'+nodes[e.node]?.name)+'\n判定：'+e.code+'\n'+e.message;
  if(!e.frame)return text;
@@ -879,5 +983,5 @@ function showTrace(){running=false;updateGuide();$('traceSummary').textContent=e
 $('stepPrev').onclick=previousEvent;
 $('stepNext').onclick=()=>{running=false;nextEvent();updateGuide()};
 $('logBtn').onclick=showTrace;
-$('packet').onclick=$('detail').onclick=inspectPacket;$('pause').onclick=()=>{if(tracePlayable&&events.length&&!(idx===events.length-1&&progress===1)){running=!running;last=performance.now();updateGuide()}};$('help').onclick=()=>{running=false;updateGuide();storyShow()};$('readBook').onclick=()=>{running=false;updateGuide();$('scene').textContent='ネットワーク用語集';$('book').showModal()};$('advance').onclick=()=>{day++;invalidate(true);connecting=false;wireRouterPort='';selected=null;$('inspector').hidden=true;draw();status('新しい機器が追加されました');storyShow()};fitWorld();window.addEventListener('resize',fitWorld);new ResizeObserver(()=>{document.documentElement.style.setProperty('--dock-height',$('dock').offsetHeight+'px');positionInspector()}).observe($('dock'));status('LANポートからケーブルを引っ張って接続しよう');storyShow();requestAnimationFrame(tick);
+$('packet').onclick=$('detail').onclick=inspectPacket;$('pause').onclick=()=>{if(tracePlayable&&events.length&&!(idx===events.length-1&&progress===1)){running=!running;last=performance.now();updateGuide()}};$('help').onclick=()=>{running=false;updateGuide();storyShow()};$('readBook').onclick=()=>{running=false;updateGuide();$('scene').textContent='ネットワーク用語集';$('book').showModal()};$('advance').onclick=()=>{day++;invalidate(true);closeTerminal();connecting=false;wireRouterPort='';selected=null;$('inspector').hidden=true;draw();status('新しい機器が追加されました');storyShow()};fitWorld();window.addEventListener('resize',fitWorld);new ResizeObserver(()=>{document.documentElement.style.setProperty('--dock-height',$('dock').offsetHeight+'px');positionInspector()}).observe($('dock'));status('LANポートからケーブルを引っ張って接続しよう');storyShow();requestAnimationFrame(tick);
 </script></html>
