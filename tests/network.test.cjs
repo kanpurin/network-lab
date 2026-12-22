@@ -1,0 +1,32 @@
+const fs=require('fs'),assert=require('assert');
+const path=require('path');const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');const ip=html.slice(html.indexOf('function ipnum('),html.indexOf('function save(){'));const eng=html.slice(html.indexOf('// IPv4/Ethernet educational simulator'),html.indexOf("let destination='',result=false;"));const {sim,lk}=new Function(ip+'\n'+eng+';return {sim:simulateNetwork,lk:linkKey}')();
+const mac=n=>'02:00:00:00:00:'+('0'+n).slice(-2);
+const base={pc:{name:'PC-01',kind:'pc',ip:'10.4.1.10',prefix:24,gw:'10.4.1.1',mac:mac(1)},printer:{name:'プリンタ',kind:'printer',ip:'10.4.1.20',prefix:24,gw:'10.4.1.1',mac:mac(2)},pc2:{name:'PC-02',kind:'pc',ip:'10.4.1.11',prefix:24,gw:'10.4.1.1',mac:mac(3)},sw:{name:'L2スイッチ',kind:'sw'},router:{name:'ルータ',kind:'router',ip:'10.4.1.1',prefix:24,mac:mac(4),wan:'10.4.2.1',wanPrefix:24,wanMac:mac(5)},server:{name:'支社サーバ',kind:'server',ip:'10.4.2.8',prefix:24,gw:'10.4.2.1',mac:mac(6)}};
+const direct=[['pc','printer']],lan=[['pc','sw'],['pc2','sw'],['printer','sw']],full=[...lan,['sw','router'],['router','server']];
+const basic={edges:full,ports:{sw:'lan',server:'wan'},source:'pc',destination:'server',target:'10.4.2.8',ttl:64,now:1000};
+let n=0;
+function test(name,opts,mut,check){let nodes=JSON.parse(JSON.stringify(base));if(mut)mut(nodes);let r=sim({...basic,nodes,...opts});const codes=r.events.map(e=>e.code);try{check(r,codes);assert(r.events.length>0);console.log('PASS',name,r.outcome.summary,r.events.length);n++}catch(e){console.error('FAIL',name,r.outcome,codes);throw e}return r}
+const has=(c,x)=>assert(c.includes(x),x);
+test('direct successful',{edges:direct,destination:'printer',target:'10.4.1.20'},null,(r,c)=>{assert(r.outcome.ok);has(c,'ARP_LEARN');has(c,'ECHO_REPLY');assert(!c.includes('FORWARD'))});
+test('source no IP',{edges:direct,destination:'printer',target:'10.4.1.20'},n=>n.pc.ip='',(r,c)=>{assert(!r.outcome.ok);has(c,'INVALID_SOURCE');assert(!r.events.some(e=>e.kind==='wire'))});
+test('no cable',{edges:[],destination:'printer',target:'10.4.1.20'},null,(r,c)=>{assert(!r.outcome.ok);has(c,'LINK_DOWN')});
+test('link disabled',{edges:direct,down:[lk('pc','printer')],destination:'printer',target:'10.4.1.20'},null,(r,c)=>{assert(!r.outcome.ok);has(c,'LINK_DOWN');assert(!r.events.some(e=>e.kind==='wire'))});
+test('ARP non-existent IP',{edges:lan,destination:'printer',target:'10.4.1.99'},null,(r,c)=>{assert(!r.outcome.ok);has(c,'FLOOD');has(c,'ARP_TIMEOUT');assert(!r.events.some(e=>e.kind==='wire'&&e.frame.icmpType===8))});
+let first=test('LAN switch flooding / learning',{edges:lan,destination:'printer',target:'10.4.1.20'},null,(r,c)=>{assert(r.outcome.ok);has(c,'FLOOD');has(c,'MAC_LEARN');has(c,'UNICAST');assert(r.events.some(e=>e.a==='sw'&&e.b==='pc2'&&e.frame.type==='ARP Request'));assert(!r.events.some(e=>e.a==='sw'&&e.b==='pc2'&&e.frame.icmpType===8))});
+test('cache reuse',{edges:lan,destination:'printer',target:'10.4.1.20',arp:first.cache,macTable:first.macTable,now:2000},null,(r,c)=>{assert(r.outcome.ok);has(c,'ARP_HIT');assert(!c.includes('ARP_QUERY'))});
+test('remote routing TTL and MAC rewrite',{},null,(r,c)=>{assert(r.outcome.ok);has(c,'FORWARD');assert(r.events.some(e=>e.a==='router'&&e.b==='server'&&e.frame.ttl===63&&e.frame.srcMAC===base.router.wanMac&&e.frame.srcIP===base.pc.ip));assert(r.events.some(e=>e.a==='router'&&e.b==='sw'&&e.frame.icmpType===0&&e.frame.ttl===63))});
+test('source gateway missing',{},n=>n.pc.gw='',(r,c)=>{assert(!r.outcome.ok);has(c,'NO_ROUTE');assert(!r.events.some(e=>e.kind==='wire'))});
+test('source gateway outside subnet',{},n=>n.pc.gw='10.4.2.1',(r,c)=>{assert(!r.outcome.ok);has(c,'INVALID_GATEWAY')});
+test('wrong gateway unanswered',{},n=>n.pc.gw='10.4.1.99',(r,c)=>{assert(!r.outcome.ok);has(c,'ARP_TIMEOUT');assert(r.events.some(e=>e.kind==='wire'&&e.frame.targetIP==='10.4.1.99'))});
+test('wrong subnet /16 causes ARP for server',{},n=>n.pc.prefix=16,(r,c)=>{assert(!r.outcome.ok);has(c,'ARP_TIMEOUT');assert(r.events.some(e=>e.kind==='wire'&&e.frame.targetIP==='10.4.2.8'));assert(!r.events.some(e=>e.a==='router'&&e.b==='server'&&e.frame.type==='ARP Request'))});
+test('return gateway missing',{},n=>n.server.gw='',(r,c)=>{assert(!r.outcome.ok);has(c,'ECHO_REQUEST');has(c,'NO_ROUTE');has(c,'TIMEOUT')});
+test('router WAN wrong subnet',{},n=>n.router.wan='10.4.3.1',(r,c)=>{assert(!r.outcome.ok);has(c,'ICMP_ERROR');has(c,'ERROR_RECEIVED');assert(r.events.some(e=>e.kind==='wire'&&e.frame.icmpType===3&&e.frame.code===0))});
+test('router remote cable down',{down:[lk('router','server')]},null,(r,c)=>{assert(!r.outcome.ok);has(c,'LINK_DOWN');has(c,'ERROR_RECEIVED');assert(r.events.some(e=>e.frame?.icmpType===3&&e.frame.code===1))});
+test('TTL expiry',{ttl:1},null,(r,c)=>{assert(!r.outcome.ok);has(c,'TTL_EXPIRED');has(c,'ERROR_RECEIVED');assert(r.events.some(e=>e.kind==='wire'&&e.frame.icmpType===11&&e.frame.code===0))});
+test('TTL 1 within LAN',{edges:lan,destination:'printer',target:'10.4.1.20',ttl:1},null,(r,c)=>{assert(r.outcome.ok);assert(!c.includes('TTL_EXPIRED'))});
+test('ICMP disabled',{edges:lan,destination:'printer',target:'10.4.1.20'},n=>n.printer.echoOff=true,(r,c)=>{assert(!r.outcome.ok);has(c,'ICMP_BLOCK');has(c,'TIMEOUT')});
+test('duplicate IP multiple ARP replies',{edges:lan,destination:'printer',target:'10.4.1.20'},n=>n.pc2.ip=n.printer.ip,(r,c)=>{has(c,'DUPLICATE_IP');assert(r.outcome.ok);assert.equal(r.outcome.responder,'pc2')});
+test('wrong router port',{ports:{sw:'wan',server:'lan'}},null,(r,c)=>{assert(!r.outcome.ok);has(c,'ARP_TIMEOUT')});
+test('stale ARP entry',{edges:lan,destination:'printer',target:'10.4.1.20',arp:{'pc:eth0':{'10.4.1.20':{mac:base.pc2.mac,at:1000}}}},null,(r,c)=>{assert(!r.outcome.ok);has(c,'ARP_HIT');has(c,'IP_DROP')});
+test('cache expiry',{edges:lan,destination:'printer',target:'10.4.1.20',arp:first.cache,macTable:first.macTable,now:400000},null,(r,c)=>{assert(r.outcome.ok);has(c,'ARP_QUERY')});
+console.log('TOTAL',n)
