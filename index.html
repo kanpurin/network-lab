@@ -245,7 +245,7 @@ main{width:100%;height:100dvh;max-width:none;margin:0;padding:0;position:relativ
 <details><summary>MACアドレス</summary><p>イーサネットでフレームの送信元と宛先を示す識別子。</p><aside>▶ ARP応答で得たMACアドレスが、PCから送り出すフレームの宛先になる。</aside></details>
 <details><summary>デフォルトゲートウェイ</summary><p>宛先に合うより具体的な経路がないときに、パケットを渡すルータ。</p><aside>▶ 別ネットワークと判定されたとき、PC設定のゲートウェイとARP要求のIPを比べよう。</aside></details>
 <details><summary>ルータ</summary><p>宛先IPと経路表を使って、ネットワーク間でパケットを転送する機器。</p><aside>▶ 本社側と支社側にそれぞれ接続口がある。通常、ARP要求はルータを越えない。</aside></details>
-<details><summary>L2スイッチ</summary><p>同じLAN内で宛先MACアドレスを基にフレームを転送する機器。</p><aside>▶ 本社のPCから出たARP要求はスイッチを通って同じLANの他の機器に届く。</aside></details>
+<details><summary>L2スイッチ</summary><p>同じLAN内で宛先MACアドレスを基にフレームを転送する機器。このゲームではMACアドレステーブルを時間経過で消去しない。実機では通常エージングによって古い情報を消去する。</p><aside>▶ 本社のPCから出たARP要求はスイッチを通って同じLANの他の機器に届く。</aside></details>
 <details><summary>フレーム</summary><p>イーサネットでデータを運ぶ単位。IPパケットを中に入れて送れる。</p><aside>▶ ルータは受信したフレームからIPパケットを取り出し、次のリンク用のフレームに入れ直す。</aside></details>
 <details><summary>ping・ICMP</summary><p>pingは応答を確かめるコマンド。ICMPのEcho Request（要求）を送り、Echo Reply（応答）を待つ。</p><aside>▶ この実験ではARPに失敗すると要求を送れない。pingの成功だけでは在庫アプリの動作までは分からない。</aside></details>
 <details><summary>リンクダウン</summary><p>機器どうしの物理的な接続などが使えない状態。</p><aside>▶ 「配線」でケーブルを抜いて通信を試そう。もう一度押すと接続が戻る。</aside></details>
@@ -1052,7 +1052,7 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function networkCIDR(ip,p){let x=ipnum(ip);if(x===null||!Number.isInteger(p)||p<0||p>32)return '未設定';let n=(x&(p===0?0:(0xffffffff<<(32-p))))>>>0;return [n>>>24,(n>>>16)&255,(n>>>8)&255,n&255].join('.')+'/'+p}
 function cacheHTML(id){
  if(id==='sw'){
-  const rows=Object.entries(nodes.sw.table).filter(([m,e])=>Date.now()-e.at<MAC_AGE).map(([m,e])=>'<div>'+esc(m)+' → '+esc(nodes[e.peer]?.name||e.peer)+(day>=6?' / VLAN '+(nodes.sw.vlans[switchPorts[e.peer]]||1):'')+'</div>').join('');
+  const rows=Object.entries(nodes.sw.table).map(([m,e])=>'<div>'+esc(m)+' → '+esc(nodes[e.peer]?.name||e.peer)+(day>=6?' / VLAN '+(nodes.sw.vlans[switchPorts[e.peer]]||1):'')+'</div>').join('');
   return '<details class="net-table" open><summary>MACアドレステーブル</summary>'+(rows||'未学習')+'<div><button onclick="clearCache()">MAC表を消去</button></div></details>';
  }
  const entries=Object.entries(netCache).filter(([k])=>k.startsWith(id+':')).flatMap(([k,t])=>Object.entries(t).map(([ip,e])=>'<div>'+esc(k.split(':')[1].toUpperCase())+'　'+esc(ip)+' → '+esc(e.mac)+'</div>')).join('');
@@ -1150,7 +1150,7 @@ function save(){
 }
 // IPv4/Ethernet educational simulator. No real network communications.
 // Every generated event is an actual frame hop or a device-local decision.
-const BROADCAST='ff:ff:ff:ff:ff:ff',MAC_AGE=300000;
+const BROADCAST='ff:ff:ff:ff:ff:ff';
 const cloneNet=o=>JSON.parse(JSON.stringify(o));
 const linkKey=(a,b)=>[a,b].sort().join('|');
 function simulateNetwork(cfg){
@@ -1180,7 +1180,8 @@ function simulateNetwork(cfg){
  function learnARP(i,ip,mac){if(!ip||!mac)return;let t=cache[akey(i)]??={};t[ip]={mac,at:now};}
  // Educational mode: learned ARP entries remain until explicitly cleared or reconfigured.
  function arpEntry(i,ip){return cache[akey(i)]?.[ip]||null}
- for(const [m,e] of Object.entries(macTable))if(now-e.at>=MAC_AGE||!up('sw',e.peer))delete macTable[m];
+ // Educational mode: keep learned MAC entries until manual removal or topology changes.
+ for(const [m,e] of Object.entries(macTable))if(!up('sw',e.peer))delete macTable[m];
  function deliver(a,b,frame,skipHop=false){
   if(!up(a,b)){log(a,'LINK_DOWN','リンクダウン：'+name(b)+' に送信できません',frame,'error');return []}
   if(!skipHop)hop(a,b,frame);
