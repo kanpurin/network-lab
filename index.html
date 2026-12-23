@@ -253,7 +253,7 @@ main{width:100%;height:100dvh;max-width:none;margin:0;padding:0;position:relativ
 <details><summary>TTLとICMPエラー</summary><p>ルータを経由するたびにTTLが減る。転送時に0になると破棄され、通常は送信元へICMP Time Exceededを返す。経路なしや次ホップに届かない場合はDestination Unreachableを返すことがある。</p><aside>▶ 支社サーバへのpingのTTLを1にして、ルータがどう動くか観察しよう。</aside></details><details><summary>DHCP・DORA</summary><p>IP未設定の端末はDiscoverでサーバを探し、Offerの提案を受け、Requestで選んだサーバと希望IPを通知し、ACKでリースを確定する。UDPはクライアント68、サーバ67。</p><aside>▶ DAY 4でDHCPサーバの配布範囲やゲートウェイを変更して、パケットを観察しよう。ブロードキャストをルータは転送しない。</aside></details><details><summary>DNS・Aレコード</summary><p>DNSは名前をIPアドレスに解決する。AレコードはIPv4アドレス、通常の問い合わせはUDP 53番を使用。応答のTTLに従いキャッシュする。存在しない名前にはNXDOMAINを返す。</p><aside>DAY 5は単一の教育用DNSサーバでAレコードを扱う。サーバのターミナルから dnsctl でレコードを管理する（ゲーム独自のコマンド）。nslookup/digはDNSサーバへ直接問い合わせ、pingは端末のDNSキャッシュを使用する。再帰問い合わせ、委任、TCPには未対応。DHCP Option 6でDNSサーバを配布できる。</aside></details><details><summary>TCP・3ウェイハンドシェイク</summary><p>SYN、SYN/ACK、ACKで接続を確立する。閉じたポートはRSTで接続を拒否する。TCPはシーケンス番号と確認応答でデータを管理する。</p></details><details><summary>VLAN</summary><p>スイッチ内部でL2ブロードキャストドメインを論理分割する。同一VLANのポート間だけ転送する。実運用では通常VLANごとに異なるIPサブネットを割り当てる。</p></details><details><summary>静的ルーティング</summary><p>宛先ネットワークと次ホップを手動で定義する。最長プレフィックス一致を優先する。</p></details><details><summary>NAPT</summary><p>送信元IPに加えTCP/UDPポートやICMP識別子を変換し、複数端末がWAN側IPを共有する。戻りは変換表で逆変換する。</p></details><details><summary>ACL</summary><p>条件に一致した通信を許可・拒否する。ここではLAN→WANに上から順に適用し、不一致は拒否する。ステートフル検査とは異なる簡易パケットフィルタ。</p></details><details><summary>代理ARP</summary><p>別の機器に代わって、ルータなどが自分のMACアドレスでARPに応答する仕組み。</p><aside>▶ この実験では無効。支社サーバの代わりに本社のルータが答えることはない。</aside></details></dialog><script>
 const $=id=>document.getElementById(id);
 const mac=i=>'02:00:00:00:00:'+String(i).padStart(2,'0');
-const nodes={pc:{name:'PC-01',kind:'pc',x:17.708333333333336,y:50.917431192660544,ip:'',prefix:24,gw:'',mac:mac(1)},printer:{name:'プリンタ',kind:'printer',x:46.875,y:29.81651376146789,ip:'10.4.1.20',prefix:24,gw:'',mac:mac(2)},pc2:{name:'PC-02',kind:'pc',x:17.708333333333336,y:81.19266055045871,ip:'10.4.1.11',prefix:24,gw:'',mac:mac(3)},sw:{name:'L2スイッチ',kind:'sw',x:43.75,y:64.22018348623854,table:{}},router:{name:'ルータ',kind:'router',x:61.979166666666664,y:64.22018348623854,ip:'10.4.1.1',prefix:24,mac:mac(4),wan:'10.4.2.1',wanPrefix:24,defaultGw:'',wanMac:mac(5)},server:{name:'支社サーバ',kind:'server',x:84.89583333333334,y:50.45871559633027,ip:'10.4.2.8',prefix:24,gw:'10.4.2.1',mac:mac(6),dhcp:{enabled:false,start:'10.4.2.100',end:'10.4.2.110',prefix:24,gw:'10.4.2.1',seconds:3600}},pc3:{name:'PC-03',kind:'pc',x:104/384*100,y:65/218*100,ip:'',prefix:24,gw:'',mac:mac(7)},pc4:{name:'PC-04',kind:'pc',x:220/384*100,y:185/218*100,ip:'',prefix:24,gw:'',mac:mac(8)},dhcp:{name:'DHCPサーバ',kind:'server',x:238/384*100,y:80/218*100,ip:'10.4.1.2',prefix:24,gw:'10.4.1.1',mac:mac(9),dhcp:{enabled:false,start:'10.4.1.100',end:'10.4.1.110',prefix:24,gw:'10.4.1.1',seconds:3600}},dns:{name:'DNSサーバ',kind:'server',x:145/384*100,y:202/218*100,ip:'10.4.1.53',prefix:24,gw:'10.4.1.1',mac:mac(10),dnsService:{enabled:false,records:{}}},router2:{name:'支社ルータ',kind:'router',x:325/384*100,y:56/218*100,ip:'10.4.2.2',prefix:24,mac:mac(11),wan:'10.4.3.1',wanPrefix:24,wanMac:mac(12),defaultGw:'',staticRoutes:[]}};
+const nodes={pc:{name:'PC-01',kind:'pc',x:17.708333333333336,y:50.917431192660544,ip:'',prefix:24,gw:'',mac:mac(1)},printer:{name:'プリンタ',kind:'printer',x:46.875,y:29.81651376146789,ip:'10.4.1.20',prefix:24,gw:'',mac:mac(2)},pc2:{name:'PC-02',kind:'pc',x:17.708333333333336,y:81.19266055045871,ip:'10.4.1.11',prefix:24,gw:'',mac:mac(3)},sw:{name:'L2スイッチ',kind:'sw',x:43.75,y:64.22018348623854,table:{}},router:{name:'ルータ',kind:'router',x:61.979166666666664,y:64.22018348623854,ip:'10.4.1.1',prefix:24,mac:mac(4),wan:'10.4.2.1',wanPrefix:24,defaultGw:'',wanMac:mac(5)},server:{name:'支社サーバ',kind:'server',x:84.89583333333334,y:50.45871559633027,ip:'10.4.2.8',prefix:24,gw:'10.4.2.1',mac:mac(6),dhcp:{enabled:false,start:'10.4.2.100',end:'10.4.2.110',prefix:24,gw:'10.4.2.1',seconds:3600}},pc3:{name:'PC-03',kind:'pc',x:104/384*100,y:65/218*100,ip:'',prefix:24,gw:'',mac:mac(7)},pc4:{name:'PC-04',kind:'pc',x:220/384*100,y:185/218*100,ip:'',prefix:24,gw:'',mac:mac(8)},dhcp:{name:'DHCPサーバ',kind:'server',x:238/384*100,y:80/218*100,ip:'10.4.1.2',prefix:24,gw:'10.4.1.1',mac:mac(9),dhcp:{enabled:false,start:'10.4.1.100',end:'10.4.1.110',prefix:24,gw:'10.4.1.1',seconds:3600}},dns:{name:'DNSサーバ',kind:'server',x:145/384*100,y:202/218*100,ip:'10.4.1.53',prefix:24,gw:'10.4.1.1',mac:mac(10),dnsService:{enabled:false,records:{}}},router2:{name:'支社ルータ',kind:'router',x:325/384*100,y:56/218*100,ip:'10.4.3.1',prefix:24,mac:mac(12),wan:'10.4.2.2',wanPrefix:24,wanMac:mac(11),defaultGw:'',staticRoutes:[]}};
 nodes.server.web={enabled:false,port:80};nodes.sw.vlans={};nodes.router.staticRoutes=[];nodes.router.natEnabled=false;nodes.router.acl={enabled:false,rules:'permit tcp 80\ndeny icmp\npermit all'};
 const INITIAL_NODES=JSON.parse(JSON.stringify(nodes));
 const STAGE_TITLES=['直接接続','L2スイッチ','ルータ','DHCP','DNS','TCP・HTTP','VLAN','静的ルーティング','NAPT','ACL'];
@@ -267,7 +267,7 @@ let day=0,edges=[],selected=null,source='pc',passed=new Set(),events=[],idx=0,pr
 let singleStep=false,tracePassedBefore=new Set(),labPassed=new Set(),traceLabBefore=new Set(),natTable={};
 const isRouterId=id=>nodes[id]?.kind==='router';
 const portsOf=id=>id==='router2'?routerPorts2:routerPorts;
-const preferredRouterPort=(id,peer)=>id==='router2'?(peer==='server'?'wan':'lan'):['server','router2'].includes(peer)?'wan':'lan';
+const preferredRouterPort=(id,peer)=>id==='router2'?(peer==='server'?'lan':'wan'):['server','router2'].includes(peer)?'wan':'lan';
 const STAGE_NODES=[['pc','printer'],['pc','printer','pc2','sw'],['pc','printer','pc2','sw','router','server'],['pc','printer','pc2','sw','router','server','pc3','pc4','dhcp'],['pc','printer','pc2','sw','router','server','pc3','pc4','dhcp','dns']];while(STAGE_NODES.length<10)STAGE_NODES.push([...STAGE_NODES.at(-1),...(STAGE_NODES.length===7?['router2']:[])]);
 const active=()=>STAGE_NODES[day];
 const SAVE_KEY='network-lab:progress:v1',SAVE_VERSION=1;
@@ -314,7 +314,7 @@ const switchPreference={pc:'p1',pc2:'p2',printer:'p3',router:'p4',server:'p5',pc
 function sockets(id){
  const [x,y]=xy(id),make=(key,dx,dy,label)=>({id,key,x:x+dx,y:y+dy,label});
  if(id==='sw')return [make('p1',-18,-4,'1'),make('p2',-18,5,'2'),make('p3',0,-12,'3'),make('p4',18,0,'4'),make('p5',18,-8,'5'),make('p6',18,8,'6'),make('p7',-9,-12,'7'),make('p8',9,-12,'8')];
- if(isRouterId(id))return [make('lan',-18,0,'LAN'),make('wan',18,0,'WAN')];
+ if(isRouterId(id))return id==='router2'?[make('wan',-18,0,'WAN'),make('lan',18,0,'LAN')]:[make('lan',-18,0,'LAN'),make('wan',18,0,'WAN')];
  return [make('eth0',nodes[id].kind==='pc'?28:-16,nodes[id].kind==='server'?0:1,'LAN')];
 }
 function socketPeer(id,key){
@@ -580,6 +580,13 @@ function dhcpStep(id){
 }
 function labTask(key,source,title,text){return labPassed.has(key)?{done:true}:{key:'lab',source,target:source,action:'terminal',title,text}}
 function labConfig(done,target,action,title,text){return done?{done:true}:{key:'labConfig',target,action,title,text}}
+function routedWireStep(a,b,text){
+ const step=wireStep(a,b);
+ if(hasLink(a,b)){
+  for(const [id,peer] of [[a,b],[b,a]])if(isRouterId(id)&&portsOf(id)[peer]!==preferredRouterPort(id,peer))return {key:'disconnect',target:id,action:'disconnect',other:peer,title:'接続ポートを修正',text:nodes[id].name+'の'+portsOf(id)[peer].toUpperCase()+'に接続されたケーブルを外してください。'+text};
+ }
+ return step.key==='wire'?{...step,text}:step;
+}
 function labSteps(){
  const tcp=(a,key)=>labTask(key,a,nodes[a].name+'からWeb接続','ターミナルで「curl http://'+nodes.server.ip+'/」を実行し、TCPとHTTPのパケットを観察。');
  const server=nodes.server,router=nodes.router,r2=nodes.router2;
@@ -595,7 +602,7 @@ function labSteps(){
  ];
  if(day===7)return [
   labConfig(!hasLink('router','server'),'router','disconnect','支社側の配線を変更','支社サーバとの既存ケーブルをダブルクリックで外して、新しい支社ルータを挟みます。'),
-  {...wireStep('router','router2'),text:'本社ルータのWANポートと支社ルータのLANポートを接続。'}, {...wireStep('router2','server'),text:'支社ルータのWANポートと支社サーバを接続。'},
+  routedWireStep('router','router2','本社ルータのWANポート（10.4.2.1）と支社ルータのWANポート（10.4.2.2）を接続。'), routedWireStep('router2','server','支社ルータのLANポート（10.4.3.1）と支社サーバを接続。'),
   labConfig(server.ip==='10.4.3.8'&&server.prefix===24&&server.gw==='10.4.3.1','server','save','支社サーバのIPを変更','IP 10.4.3.8/24、ゲートウェイ 10.4.3.1 を設定。'),
   labConfig(router.staticRoutes?.some(r=>r.network==='10.4.3.0'&&r.prefix===24&&r.gw==='10.4.2.2'),'router','route-save','本社ルータの静的経路','10.4.3.0/24 via 10.4.2.2 を登録。'),
   labConfig(r2.staticRoutes?.some(r=>r.network==='10.4.1.0'&&r.prefix===24&&r.gw==='10.4.2.1'),'router2','route-save','支社ルータの返送経路','10.4.1.0/24 via 10.4.2.1 を登録。'),
@@ -1155,7 +1162,7 @@ const cloneNet=o=>JSON.parse(JSON.stringify(o));
 const linkKey=(a,b)=>[a,b].sort().join('|');
 function simulateNetwork(cfg){
  const N=cfg.nodes,links=cfg.edges,down=new Set(cfg.down||[]),ports=cfg.ports||{},now=cfg.now??Date.now();
- const cache=cloneNet(cfg.arp||{}),macTable=cloneNet(cfg.macTable||{}),events=[],nat=cloneNet(cfg.natTable||{});const isR=id=>N[id]?.kind==='router';const portFor=(id,peer)=>(id==='router2'?cfg.ports2:ports)?.[peer]||(id==='router2'?(peer==='server'?'wan':'lan'):['server','router2'].includes(peer)?'wan':'lan');const vlan=peer=>N.sw?.vlans?.[cfg.switchPorts?.[peer]]||1;
+ const cache=cloneNet(cfg.arp||{}),macTable=cloneNet(cfg.macTable||{}),events=[],nat=cloneNet(cfg.natTable||{});const isR=id=>N[id]?.kind==='router';const portFor=(id,peer)=>(id==='router2'?cfg.ports2:ports)?.[peer]||(id==='router2'?(peer==='server'?'lan':'wan'):['server','router2'].includes(peer)?'wan':'lan');const vlan=peer=>N.sw?.vlans?.[cfg.switchPorts?.[peer]]||1;
  const src=cfg.source,ttl=cfg.ttl;let dst=cfg.destination,target=cfg.target;const dnsState=cloneNet(cfg.dnsCache||{}),dnsMode=cfg.mode==='dns'||cfg.mode==='dnsPing';let dnsAnswer=null,dnsFailure=null;let tcpSynAck=false,tcpResponse=false,tcpRst=false,tcpFin=false,tcpNextClient=1001,tcpNextServer=5001;const tcpSessions={};
  let outcome={ok:false,summary:'タイムアウト：Echo Replyを受信できませんでした',responder:null},replySeen=false,errorSeen=false;
  const name=id=>N[id]?.name||id;
@@ -1760,7 +1767,7 @@ function gameSnapshot(){
  for(const [id,sh] of Object.entries(shells)){
   history[id]={entries:sh.entries.slice(-80).map(e=>({text:String(e.text||'').slice(0,4000),result:String(e.result||((shellPing?.entry===e)?'通信中断：再読み込み後にコマンドを再実行してください。':'')).slice(0,4000)})),history:sh.history.slice(-80).map(x=>String(x).slice(0,1000))};
  }
- return {version:SAVE_VERSION,savedAt:Date.now(),day,complete:!!stageWin(),edges:cloneNet(edges),down:[...downLinks],routerPorts:cloneNet(routerPorts),routerPorts2:cloneNet(routerPorts2),switchPorts:cloneNet(switchPorts),passed:[...passed],labPassed:[...labPassed],vlans:cloneNet(nodes.sw.vlans),natTable:cloneNet(natTable),wireTutorialSeen,config,arp:cloneNet(netCache),dnsCache:cloneNet(dnsCache),macTable:cloneNet(nodes.sw.table),leases:cloneNet(dhcpLeases),history,panX,panY};
+ return {version:SAVE_VERSION,router2Layout:2,savedAt:Date.now(),day,complete:!!stageWin(),edges:cloneNet(edges),down:[...downLinks],routerPorts:cloneNet(routerPorts),routerPorts2:cloneNet(routerPorts2),switchPorts:cloneNet(switchPorts),passed:[...passed],labPassed:[...labPassed],vlans:cloneNet(nodes.sw.vlans),natTable:cloneNet(natTable),wireTutorialSeen,config,arp:cloneNet(netCache),dnsCache:cloneNet(dnsCache),macTable:cloneNet(nodes.sw.table),leases:cloneNet(dhcpLeases),history,panX,panY};
 }
 function saveIndicator(text,error=false,detail='このブラウザに進捗を自動保存'){
  const el=$('saveIndicator');el.textContent=text;el.dataset.error=String(error);el.title=detail;
@@ -1778,11 +1785,22 @@ function queueSave(){
 }
 const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const validMac=m=>typeof m==='string'&&/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(m);
+// Old saves named the branch router's physical ports in reverse. Preserve its
+// physical side, IP, MAC, prefix, links and learned neighbours during migration.
+function migrateBranchPorts(snapshot){
+ if(!record(snapshot)||snapshot.router2Layout===2)return snapshot;
+ const x={...snapshot,router2Layout:2};
+ const swap=(o,a,b)=>{const v={...o};delete v[a];delete v[b];if(Object.hasOwn(o,a))v[b]=o[a];if(Object.hasOwn(o,b))v[a]=o[b];return v};
+ if(record(x.config)&&record(x.config.router2))x.config={...x.config,router2:swap(swap(x.config.router2,'ip','wan'),'prefix','wanPrefix')};
+ if(record(x.routerPorts2))x.routerPorts2=Object.fromEntries(Object.entries(x.routerPorts2).map(([peer,p])=>[peer,p==='lan'?'wan':p==='wan'?'lan':p]));
+ if(record(x.arp))x.arp=swap(x.arp,'router2:lan','router2:wan');
+ return x;
+}
 function restoreGame(snapshot=null){
  let raw;
  if(snapshot===null){try{raw=localStorage.getItem(SAVE_KEY)}catch(e){saveBlocked=true;saveIndicator('保存不可',true,'ローカルストレージを使用できません');return false}if(!raw)return false}
  try{
-  const x=snapshot===null?JSON.parse(raw):snapshot;
+  const x=migrateBranchPorts(snapshot===null?JSON.parse(raw):snapshot);
   if(!record(x)||x.version!==SAVE_VERSION||!Number.isInteger(x.day)||!STAGE_NODES[x.day]||!Array.isArray(x.edges)||!record(x.config)||!Array.isArray(x.passed))throw Error('unsupported save');
   const ids=STAGE_NODES[x.day],has=id=>ids.includes(id),newEdges=[],rp={},rp2={},sp={},degree={};
   for(const pair of x.edges){
@@ -1868,12 +1886,12 @@ function stagePreset(target){
  if(target>=7){vlans[sp.pc2]=20;vlans[sp.pc4]=20}
  if(target>=8){
   edges.splice(edges.findIndex(e=>e.includes('router')&&e.includes('server')),1);delete rp.server;
-  edges.push(['router','router2'],['router2','server']);rp.router2='wan';rp2.router='lan';rp2.server='wan';
+  edges.push(['router','router2'],['router2','server']);rp.router2='wan';rp2.router='wan';rp2.server='lan';
   Object.assign(config.server,{ip:'10.4.3.8',prefix:24,gw:'10.4.3.1'});
   config.router.staticRoutes=[{network:'10.4.3.0',prefix:24,gw:'10.4.2.2'}];config.router2.staticRoutes=[{network:'10.4.1.0',prefix:24,gw:'10.4.2.1'}];config.dns.dnsService.records['branch.example.com'].ip=config.server.ip;
  }
  if(target>=9){config.router2.staticRoutes=[];config.router.natEnabled=true}
- return {version:SAVE_VERSION,day:target,savedAt:Date.now(),complete:false,edges,routerPorts:rp,routerPorts2:rp2,switchPorts:sp,config,down:[],passed:[],labPassed:[],vlans,natTable:{},leases,arp:{},dnsCache:{},macTable:{},history:{},panX:0,panY:0,wireTutorialSeen:target>0};
+ return {version:SAVE_VERSION,router2Layout:2,day:target,savedAt:Date.now(),complete:false,edges,routerPorts:rp,routerPorts2:rp2,switchPorts:sp,config,down:[],passed:[],labPassed:[],vlans,natTable:{},leases,arp:{},dnsCache:{},macTable:{},history:{},panX:0,panY:0,wireTutorialSeen:target>0};
 }
 function archiveCurrentStage(){stageSaves[day]=gameSnapshot()}
 function hideStageUI(){
