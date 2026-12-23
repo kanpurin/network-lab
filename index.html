@@ -178,6 +178,7 @@ main{width:100%;height:100dvh;max-width:none;margin:0;padding:0;position:relativ
 #fanoutMarkers button[data-protocol="DHCP"]{background:#a3b2ff;box-shadow:0 0 10px #a3b2ff,0 0 18px #a3b2ff}
 #fanoutMarkers button:active{transform:translate(-50%,-50%)}
 #panel textarea{font:inherit;width:100%;min-width:0;resize:vertical;background:#fff4d7;border:2px solid #a78979;color:#30243e;padding:5px;line-height:1.4}
+#stageMenu{width:min(680px,92vw);max-height:86dvh;overflow:auto;padding:16px;color:#fff1cc;background:#30243e;border:3px solid #e2c69b}#stageMenu header{display:flex;align-items:center;justify-content:space-between;padding:0;gap:12px}#stageMenu h2{margin:0;font-size:1.2rem}#stageMenu p{color:#e2c69b;font-size:.9rem;line-height:1.6}#stageGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#stageGrid button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;min-height:68px;padding:8px 10px;white-space:normal;width:100%}#stageGrid button[data-current="true"]{background:#83efd0;opacity:1;cursor:default}#stageGrid .stage-label{font-size:.78rem;font-weight:bold;opacity:.8}#stageGrid .stage-title{font-weight:bold}#stageGrid .stage-status{font-size:.75rem;color:#554333}@media(max-width:500px){#stageGrid{grid-template-columns:1fr}}
 #packet[data-protocol="TCP"]:not([data-level="error"]){background:#ffae68;box-shadow:0 0 9px #ffae68}
 #packet[data-protocol="DNS"]:not([data-level="error"]),#fanoutMarkers button[data-protocol="DNS"]{background:#f7a5ed;box-shadow:0 0 9px #f7a5ed}
 #packet[data-kind="decision"]{border-radius:3px;width:clamp(13px,1.5vw,20px);height:clamp(13px,1.5vw,20px)}
@@ -195,11 +196,11 @@ main{width:100%;height:100dvh;max-width:none;margin:0;padding:0;position:relativ
 @media(max-width:700px),(max-aspect-ratio:5/4){#terminal{right:8px;top:90px;width:min(420px,calc(100% - 16px));height:min(290px,42dvh);font-size:12px}}
 </style><main>
 <div id="board"><canvas id="map" width="384" height="260" aria-hidden="true"></canvas><div id="devices"></div><button id="packet" hidden aria-label="通信の詳細"></button><div id="fanoutMarkers"></div>
-<header id="hud"><strong>回線係の日誌 <span id="day"></span><span id="saveIndicator" title="このブラウザに進捗を自動保存">自動保存</span></strong><div class="tools"><button id="resetView" disabled>視点を戻す</button><button id="help">操作ガイド</button><button id="readBook">用語集</button><button id="resetGame">最初から</button></div></header>
+<header id="hud"><strong>回線係の日誌 <span id="day"></span><span id="saveIndicator" title="このブラウザに進捗を自動保存">自動保存</span></strong><div class="tools"><button id="stageSelect">ステージ選択</button><button id="resetView" disabled>視点を戻す</button><button id="help">操作ガイド</button><button id="readBook">用語集</button><button id="resetGame">最初から</button></div></header>
 <div id="dock"><section id="mission" aria-live="polite"><div class="mission-head"><strong id="missionTitle"></strong><span id="missionCount"></span></div><div id="missionText"></div><button id="missionFocus" hidden></button></section><div id="status" aria-live="polite"><span id="statusText"></span><button id="cancelWire" hidden>配線を中止</button></div><nav><div class="playback" role="group" aria-label="通信の再生操作"><button id="stepPrev" title="前のコマ" aria-label="前のコマ" disabled><span class="transport-icon" data-icon="prev"></span></button><button id="pause" title="再生" aria-label="再生" disabled><span id="playIcon" class="transport-icon" data-icon="play"></span></button><button id="stepNext" title="次のコマ" aria-label="次のコマ" disabled><span class="transport-icon" data-icon="next"></span></button><span id="playbackCount" aria-label="通信イベントの位置">—</span><span id="playbackState">待機中</span></div><button id="detail">通信詳細</button><button id="logBtn">通信ログ</button><button id="advance" hidden>次の日へ ▶</button></nav></div>
 <section id="terminal" aria-label="仮想ターミナル" hidden><header id="terminalHead"><strong id="terminalTitle">ターミナル</strong><button id="terminalClose" aria-label="ターミナルを閉じる">×</button></header><pre id="terminalOutput" role="log" aria-live="polite"></pre><form id="terminalForm"><span id="terminalPrompt"></span><input id="terminalInput" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="シェルコマンド" placeholder="help"><button type="submit">実行 ↵</button></form><div class="termHint">help：コマンド一覧　↑/↓：履歴</div></section>
 <section id="inspector" aria-label="機器情報" hidden><header><strong>機器情報</strong><button id="closePanel" aria-label="機器情報を閉じる">×</button></header><div id="panel"></div></section>
-</div></main><dialog id="story"><h2 id="storyTitle"></h2><p id="storyText"></p><button onclick="story.close()">わかった ▶</button></dialog><dialog id="stepHelp"><h2 id="stepTitle"></h2><p id="stepText"></p><button id="stepOK">わかった ▶</button></dialog><dialog id="inspect"><h2>通信詳細</h2><pre id="fields"></pre><button onclick="inspect.close()">閉じる</button></dialog><dialog id="trace"><header><strong>通信ログ</strong><button onclick="document.getElementById('trace').close()">閉じる</button></header><div id="traceSummary"></div><div id="traceList"></div><pre id="traceFields"></pre></dialog><dialog id="book" aria-label="用語集"><header>回線係の用語集<button autofocus onclick="document.getElementById('book').close()">戻る</button></header><div id="scene"></div><details><summary>サブネットマスク</summary><p>IPv4アドレスのどこまでがネットワーク部かを示す値。/16 は先頭16ビット、/24 は先頭24ビットを使う。</p><aside>▶ PCと通信先の先頭2組、次に先頭3組を比べよう。PCの判定はどう変わる？</aside></details>
+</div></main><dialog id="stageMenu" aria-labelledby="stageMenuTitle"><header><h2 id="stageMenuTitle">ステージ選択</h2><button id="stageMenuClose" aria-label="閉じる">×</button></header><p>未プレイのDAYも選択できます。各DAYの進捗は個別に保存します。</p><div id="stageGrid"></div></dialog><dialog id="story"><h2 id="storyTitle"></h2><p id="storyText"></p><button onclick="story.close()">わかった ▶</button></dialog><dialog id="stepHelp"><h2 id="stepTitle"></h2><p id="stepText"></p><button id="stepOK">わかった ▶</button></dialog><dialog id="inspect"><h2>通信詳細</h2><pre id="fields"></pre><button onclick="inspect.close()">閉じる</button></dialog><dialog id="trace"><header><strong>通信ログ</strong><button onclick="document.getElementById('trace').close()">閉じる</button></header><div id="traceSummary"></div><div id="traceList"></div><pre id="traceFields"></pre></dialog><dialog id="book" aria-label="用語集"><header>回線係の用語集<button autofocus onclick="document.getElementById('book').close()">戻る</button></header><div id="scene"></div><details><summary>サブネットマスク</summary><p>IPv4アドレスのどこまでがネットワーク部かを示す値。/16 は先頭16ビット、/24 は先頭24ビットを使う。</p><aside>▶ PCと通信先の先頭2組、次に先頭3組を比べよう。PCの判定はどう変わる？</aside></details>
 <details><summary>IPアドレス</summary><p>ネットワークを越えてパケットを届けるための論理的な住所。</p><aside>▶ 支社サーバは 10.4.2.8。途中のルータを通るときも、この通信の宛先IPは同じ。</aside></details>
 <details><summary>ARP</summary><p>同じリンク上で、次に渡す相手のIPv4アドレスからMACアドレスを調べる仕組み。</p><aside>▶ 要求は同じLAN内に一斉送信される。プリンタ宛てと支社宛てで、誰のアドレスを尋ねているか見よう。</aside></details>
 <details><summary>MACアドレス</summary><p>イーサネットでフレームの送信元と宛先を示す識別子。</p><aside>▶ ARP応答で得たMACアドレスが、PCから送り出すフレームの宛先になる。</aside></details>
@@ -215,6 +216,9 @@ const $=id=>document.getElementById(id);
 const mac=i=>'02:00:00:00:00:'+String(i).padStart(2,'0');
 const nodes={pc:{name:'PC-01',kind:'pc',x:17.708333333333336,y:50.917431192660544,ip:'',prefix:24,gw:'',mac:mac(1)},printer:{name:'プリンタ',kind:'printer',x:46.875,y:29.81651376146789,ip:'10.4.1.20',prefix:24,gw:'',mac:mac(2)},pc2:{name:'PC-02',kind:'pc',x:17.708333333333336,y:81.19266055045871,ip:'10.4.1.11',prefix:24,gw:'',mac:mac(3)},sw:{name:'L2スイッチ',kind:'sw',x:43.75,y:64.22018348623854,table:{}},router:{name:'ルータ',kind:'router',x:61.979166666666664,y:64.22018348623854,ip:'10.4.1.1',prefix:24,mac:mac(4),wan:'10.4.2.1',wanPrefix:24,defaultGw:'',wanMac:mac(5)},server:{name:'支社サーバ',kind:'server',x:84.89583333333334,y:50.45871559633027,ip:'10.4.2.8',prefix:24,gw:'10.4.2.1',mac:mac(6),dhcp:{enabled:false,start:'10.4.2.100',end:'10.4.2.110',prefix:24,gw:'10.4.2.1',seconds:3600}},pc3:{name:'PC-03',kind:'pc',x:104/384*100,y:65/218*100,ip:'',prefix:24,gw:'',mac:mac(7)},pc4:{name:'PC-04',kind:'pc',x:220/384*100,y:185/218*100,ip:'',prefix:24,gw:'',mac:mac(8)},dhcp:{name:'DHCPサーバ',kind:'server',x:238/384*100,y:80/218*100,ip:'10.4.1.2',prefix:24,gw:'10.4.1.1',mac:mac(9),dhcp:{enabled:false,start:'10.4.1.100',end:'10.4.1.110',prefix:24,gw:'10.4.1.1',seconds:3600}},dns:{name:'DNSサーバ',kind:'server',x:145/384*100,y:202/218*100,ip:'10.4.1.53',prefix:24,gw:'10.4.1.1',mac:mac(10),dnsService:{enabled:false,records:{}}},router2:{name:'支社ルータ',kind:'router',x:325/384*100,y:56/218*100,ip:'10.4.2.2',prefix:24,mac:mac(11),wan:'10.4.3.1',wanPrefix:24,wanMac:mac(12),defaultGw:'',staticRoutes:[]}};
 nodes.server.web={enabled:false,port:80};nodes.sw.vlans={};nodes.router.staticRoutes=[];nodes.router.natEnabled=false;nodes.router.acl={enabled:false,rules:'permit tcp 80\ndeny icmp\npermit all'};
+const INITIAL_NODES=JSON.parse(JSON.stringify(nodes));
+const STAGE_TITLES=['直接接続','L2スイッチ','ルータ','DHCP','DNS','TCP・HTTP','VLAN','静的ルーティング','NAPT','ACL'];
+let stageSaves={};
 const stories=['ミナ：新しいPCが届いたよ。まずはプリンタと直接ケーブルでつなごう。PCにIPアドレスを設定し、PCのターミナルで ping プリンタ を実行してね。','ミナ：社員が増えたよ。プリンタのLANポートは一つしかない。直接接続を外し、スイッチにPC二台とプリンタをつなげば共有できるね。両方のPCからpingを試そう。','ミナ：支社ができたよ。別のIPネットワークにあるサーバへ通信したい。ルータを本社スイッチと支社サーバにつなぎ、PCのゲートウェイを設定してみよう。','ミナ：新入社員が続々と入ってきたよ。全員のIPを手動で設定するのは大変だし、重複も心配。まずは新しいPC二台で、DHCPサーバからアドレスを自動取得できるようにしよう。','ミナ：支社サーバのIPを毎回覚えるのは大変だね。DNSサーバを追加して branch.example.com という名前で通信できるようにしよう。まずPC-03で手動設定、次にDHCPでPC-04へDNSサーバを配布するよ。','ミナ：支社のWebサイトを閲覧できるようにしよう。pingは成功してもTCPのポートが開いていないとWebには接続できないよ。','ミナ：来客用PCと社内PCのネットワークを分離したい。スイッチのVLANでL2通信範囲を分けてみよう。','ミナ：支社側にルータを増設するよ。経路は自動では伝わらないので、各ルータに静的経路を設定しよう。','ミナ：外部側に社内IPの経路を持たせず、複数のPCがルータのWAN IPを共有できるようにしよう。NAPTの変換表を観察してね。','ミナ：Webサービスは利用可能にしたまま、ICMPなど不要な通信を制限する。ルータのACLでプロトコルとポートを制御しよう。'];
 let wireTutorialSeen=false;
 let terminalHost=null,shellPing=null,terminalDrag=null;const shells={};
@@ -1577,14 +1581,14 @@ function gameSnapshot(){
  for(const [id,sh] of Object.entries(shells)){
   history[id]={entries:sh.entries.slice(-80).map(e=>({text:String(e.text||'').slice(0,4000),result:String(e.result||((shellPing?.entry===e)?'通信中断：再読み込み後にコマンドを再実行してください。':'')).slice(0,4000)})),history:sh.history.slice(-80).map(x=>String(x).slice(0,1000))};
  }
- return {version:SAVE_VERSION,savedAt:Date.now(),day,edges:cloneNet(edges),down:[...downLinks],routerPorts:cloneNet(routerPorts),routerPorts2:cloneNet(routerPorts2),switchPorts:cloneNet(switchPorts),passed:[...passed],labPassed:[...labPassed],vlans:cloneNet(nodes.sw.vlans),natTable:cloneNet(natTable),wireTutorialSeen,config,arp:cloneNet(netCache),dnsCache:cloneNet(dnsCache),macTable:cloneNet(nodes.sw.table),leases:cloneNet(dhcpLeases),history,panX,panY};
+ return {version:SAVE_VERSION,savedAt:Date.now(),day,complete:!!stageWin(),edges:cloneNet(edges),down:[...downLinks],routerPorts:cloneNet(routerPorts),routerPorts2:cloneNet(routerPorts2),switchPorts:cloneNet(switchPorts),passed:[...passed],labPassed:[...labPassed],vlans:cloneNet(nodes.sw.vlans),natTable:cloneNet(natTable),wireTutorialSeen,config,arp:cloneNet(netCache),dnsCache:cloneNet(dnsCache),macTable:cloneNet(nodes.sw.table),leases:cloneNet(dhcpLeases),history,panX,panY};
 }
 function saveIndicator(text,error=false,detail='このブラウザに進捗を自動保存'){
  const el=$('saveIndicator');el.textContent=text;el.dataset.error=String(error);el.title=detail;
 }
 function persistGame(){
  if(!saveReady||saveBlocked||resettingGame||!saveDirty)return false;
- try{localStorage.setItem(SAVE_KEY,JSON.stringify(gameSnapshot()));saveDirty=false;saveIndicator('保存済み');return true}
+ try{localStorage.setItem(SAVE_KEY,JSON.stringify({...gameSnapshot(),stageSaves:Object.fromEntries(Object.entries(stageSaves).filter(([k])=>Number(k)!==day))}));saveDirty=false;saveIndicator('保存済み');return true}
  catch(e){saveIndicator('保存不可',true,'ブラウザのストレージ容量・設定を確認してください');return false}
 }
 function queueSave(){
@@ -1595,12 +1599,11 @@ function queueSave(){
 }
 const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const validMac=m=>typeof m==='string'&&/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(m);
-function restoreGame(){
+function restoreGame(snapshot=null){
  let raw;
- try{raw=localStorage.getItem(SAVE_KEY)}catch(e){saveBlocked=true;saveIndicator('保存不可',true,'ローカルストレージを使用できません');return false}
- if(!raw)return false;
+ if(snapshot===null){try{raw=localStorage.getItem(SAVE_KEY)}catch(e){saveBlocked=true;saveIndicator('保存不可',true,'ローカルストレージを使用できません');return false}if(!raw)return false}
  try{
-  const x=JSON.parse(raw);
+  const x=snapshot===null?JSON.parse(raw):snapshot;
   if(!record(x)||x.version!==SAVE_VERSION||!Number.isInteger(x.day)||!STAGE_NODES[x.day]||!Array.isArray(x.edges)||!record(x.config)||!Array.isArray(x.passed))throw Error('unsupported save');
   const ids=STAGE_NODES[x.day],has=id=>ids.includes(id),newEdges=[],rp={},rp2={},sp={},degree={};
   for(const pair of x.edges){
@@ -1647,6 +1650,11 @@ function restoreGame(){
    history[id]={entries,history:h,cursor:h.length};
   }
   // Commit only after parsing/validating the entire topology.
+  if(snapshot===null){
+   stageSaves={};
+   for(const [k,v] of Object.entries(record(x.stageSaves)?x.stageSaves:{}).slice(0,10))if(record(v)&&Number(k)===v.day&&v.day!==x.day&&STAGE_NODES[v.day]&&v.version===SAVE_VERSION){const {stageSaves:ignored,...clean}=v;stageSaves[k]=clean}
+  }
+  Object.assign(nodes,cloneNet(INITIAL_NODES));for(const id of Object.keys(shells))delete shells[id];
   day=x.day;edges=newEdges;routerPorts=rp;routerPorts2=rp2;switchPorts=sp;
   downLinks=new Set((Array.isArray(x.down)?x.down:[]).filter(k=>newEdges.some(e=>linkKey(...e)===k)));
   passed=new Set(x.passed.filter(k=>typeof k==='string'&&k.split('>').length===2&&k.split('>').every(has)));
@@ -1658,10 +1666,66 @@ function restoreGame(){
   netCache=arp;dnsCache={};for(const [id,t] of Object.entries(record(x.dnsCache)?x.dnsCache:{})){if(!has(id)||!record(t))continue;dnsCache[id]={};for(const [q,e] of Object.entries(t))if(normalizeDNS(q)===q&&record(e)&&ipnum(e.ip)!==null&&Number.isFinite(e.expires))dnsCache[id][q]={ip:e.ip,expires:e.expires}}nodes.sw.table=table;dhcpLeases=leases;Object.assign(shells,history);
   panX=Number.isFinite(x.panX)?x.panX:0;panY=Number.isFinite(x.panY)?x.panY:0;
   saveIndicator('保存済み');return true;
- }catch(e){saveBlocked=true;saveIndicator('読込不可',true,'保存データが読み込めません。既存データは上書きしていません');return false}
+ }catch(e){if(snapshot===null){saveBlocked=true;saveIndicator('読込不可',true,'保存データが読み込めません。既存データは上書きしていません')}return false}
 }
+function stagePreset(target){
+ const config=cloneNet(INITIAL_NODES),edges=[],rp={},rp2={},sp={},leases={},vlans={};
+ const connectSW=id=>{edges.push([id,'sw']);sp[id]=switchPreference[id]};
+ if(target>=1){config.pc.ip='10.4.1.10';config.pc.prefix=24;}
+ if(target===1)edges.push(['pc','printer']);
+ if(target>=2){for(const id of ['pc','pc2','printer'])connectSW(id);config.pc2.ip='10.4.1.11'}
+ if(target>=3){connectSW('router');rp.sw='lan';edges.push(['router','server']);rp.server='wan';config.pc.gw='10.4.1.1'}
+ if(target>=4){
+  for(const id of ['pc3','pc4','dhcp'])connectSW(id);
+  config.dhcp.dhcp.enabled=true;leases.dhcp={};
+  for(const [id,ip] of [['pc3','10.4.1.100'],['pc4','10.4.1.101']]){
+   const expires=Date.now()+3600000;Object.assign(config[id],{ip,prefix:24,gw:'10.4.1.1',lease:{ip,server:'dhcp',expires,dns:''}});leases.dhcp[config[id].mac]={ip,expires};
+  }
+ }
+ if(target>=5){
+  connectSW('dns');config.dns.dnsService={enabled:true,records:{'branch.example.com':{ip:'10.4.2.8',ttl:300}}};config.pc3.dnsIP=config.dns.ip;config.pc4.dnsIP=config.dns.ip;config.pc4.lease.dns=config.dns.ip;config.dhcp.dhcp.dns=config.dns.ip;
+ }
+ if(target>=6)config.server.web={enabled:true,port:80};
+ if(target>=7){vlans[sp.pc2]=20;vlans[sp.pc4]=20}
+ if(target>=8){
+  edges.splice(edges.findIndex(e=>e.includes('router')&&e.includes('server')),1);delete rp.server;
+  edges.push(['router','router2'],['router2','server']);rp.router2='wan';rp2.router='lan';rp2.server='wan';
+  Object.assign(config.server,{ip:'10.4.3.8',prefix:24,gw:'10.4.3.1'});
+  config.router.staticRoutes=[{network:'10.4.3.0',prefix:24,gw:'10.4.2.2'}];config.router2.staticRoutes=[{network:'10.4.1.0',prefix:24,gw:'10.4.2.1'}];config.dns.dnsService.records['branch.example.com'].ip=config.server.ip;
+ }
+ if(target>=9){config.router2.staticRoutes=[];config.router.natEnabled=true}
+ return {version:SAVE_VERSION,day:target,savedAt:Date.now(),complete:false,edges,routerPorts:rp,routerPorts2:rp2,switchPorts:sp,config,down:[],passed:[],labPassed:[],vlans,natTable:{},leases,arp:{},dnsCache:{},macTable:{},history:{},panX:0,panY:0,wireTutorialSeen:target>0};
+}
+function archiveCurrentStage(){stageSaves[day]=gameSnapshot()}
+function hideStageUI(){
+ closeTerminal();connecting=false;wireRouterPort='';clickWirePort=null;wireDrag=null;selected=null;$('inspector').hidden=true;$('packet').hidden=true;
+}
+function selectStage(target){
+ if(!Number.isInteger(target)||!STAGE_NODES[target])return false;
+ $('stageMenu').close();if(target===day)return true;
+ const oldDay=day,old=gameSnapshot(),existing=stageSaves[target];
+ stageSaves[oldDay]=old;invalidate(true);hideStageUI();
+ let restored=restoreGame(existing||stagePreset(target));
+ if(!restored){restoreGame(old);delete stageSaves[oldDay];fitWorld();status('選択したステージの保存データを読み込めませんでした');return false}
+ delete stageSaves[target];fitWorld();$('advance').hidden=day===9||!stageWin();
+ status(existing?'DAY '+(day+1)+' の進捗を復元しました':'DAY '+(day+1)+' を初期構成から開始しました');
+ queueSave();persistGame();if(!existing)storyShow();return true;
+}
+function showStageMenu(){
+ pausePlayback();const grid=$('stageGrid');grid.innerHTML='';
+ STAGE_TITLES.forEach((title,i)=>{
+  const b=document.createElement('button'),current=i===day,saved=stageSaves[i],finished=current?stageWin():!!saved?.complete;
+  b.type='button';b.dataset.current=String(current);b.disabled=current;
+  const label=finished?'クリア済み':current||saved?'進行中':'未プレイ';
+  b.innerHTML='<span class="stage-label">DAY '+String(i+1).padStart(2,'0')+'</span><span class="stage-title">'+esc(title)+'</span><span class="stage-status">'+(current?'現在 / ':'')+label+'</span>';
+  b.onclick=()=>selectStage(i);grid.append(b);
+ });
+ $('stageMenu').showModal();
+}
+$('stageSelect').onclick=showStageMenu;
+$('stageMenuClose').onclick=()=>$('stageMenu').close();
 $('resetGame').onclick=()=>{
- if(!confirm('保存されている進捗・配線・設定を削除して、DAY 1からやり直しますか？'))return;
+ if(!confirm('全ステージの保存されている進捗・配線・設定を削除して、DAY 1からやり直しますか？'))return;
  try{localStorage.removeItem(SAVE_KEY)}catch(e){saveIndicator('削除不可',true,'保存データを削除できませんでした');return}
  resettingGame=true;saveDirty=false;location.reload();
 };
@@ -1672,7 +1736,7 @@ function showTrace(){pausePlayback();$('traceSummary').textContent=events.length
 $('stepPrev').onclick=previousEvent;
 $('stepNext').onclick=stepForward;
 $('logBtn').onclick=showTrace;
-$('packet').onclick=$('detail').onclick=inspectPacket;$('pause').onclick=togglePlayback;$('help').onclick=()=>{pausePlayback();storyShow()};$('readBook').onclick=()=>{pausePlayback();$('scene').textContent='ネットワーク用語集';$('book').showModal()};$('advance').onclick=()=>{if(day>=9)return;day++;invalidate(true);closeTerminal();connecting=false;wireRouterPort='';selected=null;$('inspector').hidden=true;draw();status('新しい機器が追加されました');storyShow()};const restored=restoreGame();fitWorld();window.addEventListener('resize',fitWorld);new ResizeObserver(()=>{document.documentElement.style.setProperty('--dock-height',$('dock').offsetHeight+'px');positionInspector()}).observe($('dock'));$('advance').hidden=day===9||!stageWin();
+$('packet').onclick=$('detail').onclick=inspectPacket;$('pause').onclick=togglePlayback;$('help').onclick=()=>{pausePlayback();storyShow()};$('readBook').onclick=()=>{pausePlayback();$('scene').textContent='ネットワーク用語集';$('book').showModal()};$('advance').onclick=()=>{if(day>=9||!stageWin())return;if(stageSaves[day+1]){selectStage(day+1);return}archiveCurrentStage();day++;invalidate(true);hideStageUI();draw();status('次のステージに進みました');queueSave();persistGame();storyShow()};const restored=restoreGame();fitWorld();window.addEventListener('resize',fitWorld);new ResizeObserver(()=>{document.documentElement.style.setProperty('--dock-height',$('dock').offsetHeight+'px');positionInspector()}).observe($('dock'));$('advance').hidden=day===9||!stageWin();
 status(restored?'保存した進捗を復元しました（通信は再実行してください）':saveBlocked?'保存データを読み込めません。保存状態を確認してください':'LANポートからケーブルを引っ張って接続しよう');
 if(!restored)storyShow();saveReady=true;requestAnimationFrame(tick);
 </script></html>
