@@ -194,11 +194,38 @@ main{width:100%;height:100dvh;max-width:none;margin:0;padding:0;position:relativ
 #terminal form button{font-size:12px;padding:4px 7px;box-shadow:none}
 #terminal .termHint{padding:4px 10px;color:#91bca9;font-size:11px;background:#172525;flex:none}
 @media(max-width:700px),(max-aspect-ratio:5/4){#terminal{right:8px;top:90px;width:min(420px,calc(100% - 16px));height:min(290px,42dvh);font-size:12px}}
+/* Live end-to-end TCP sequence, inside the office. */
+#sequencePanel{position:absolute;z-index:14;right:20px;bottom:20px;width:min(365px,calc(100% - 24px));max-height:min(48dvh,420px);display:flex;flex-direction:column;overflow:hidden;background:#252439f7;color:#fff1cc;border:3px solid #ffdf99;box-shadow:4px 5px #32283e99;font-size:12px}
+#sequencePanel[hidden]{display:none}
+#sequencePanel header{display:flex;justify-content:space-between;align-items:center;padding:5px 9px;background:#30243e;border-bottom:1px solid #796b80;flex:none;cursor:grab;touch-action:none;user-select:none}
+#sequencePanel header button{padding:0 8px;box-shadow:none;cursor:pointer}
+#sequencePeople{display:flex;justify-content:space-between;gap:8px;padding:8px 10px 6px;flex:none}
+#sequencePeople>div{width:44%;text-align:center;background:#39364d;border:1px solid #938e9c;padding:5px 3px;overflow-wrap:anywhere}
+#sequencePeople strong,#sequencePeople small{display:block}
+#sequencePeople small{font:11px monospace;color:#c0d5d0}
+#sequenceRows{position:relative;overflow:auto;min-height:60px;overscroll-behavior:contain;padding:0 10px 5px}
+#sequenceRows:not(.seq-empty){background:linear-gradient(to right,transparent calc(23% - .5px),#827d92 calc(23% - .5px),#827d92 calc(23% + .5px),transparent calc(23% + .5px),transparent calc(77% - .5px),#827d92 calc(77% - .5px),#827d92 calc(77% + .5px),transparent calc(77% + .5px))}
+.seq-empty{padding:12px!important;text-align:center;color:#c1b7c7}
+.seq-phase{position:relative;font-size:10px;text-align:center;color:#f9d89e;margin:8px 0 1px;background:#252439}
+.seq-row{position:relative;text-align:center;padding:5px 2px;margin:3px 0;color:#c5b8ce}
+.seq-row.seq-current{background:#40594f8c;color:#b8ffe3}
+.seq-row.seq-failed{color:#ffb4a2}
+.seq-label,.seq-meta{position:relative;background:#28283c;padding:1px 4px;display:table;margin:auto;line-height:1.4;font:11px/1.5 monospace}
+.seq-label{font-size:12px;font-weight:bold;color:inherit}
+.seq-meta{color:#c5c8d5;font-size:10px}
+.seq-arrow{position:relative;width:54%;margin:4px auto;height:0;border-top:2px solid currentColor}
+.seq-pending .seq-arrow,.seq-failed .seq-arrow{border-top-style:dashed}
+.seq-arrow::after{content:"";position:absolute;right:-1px;top:-5px;border-left:7px solid currentColor;border-top:4px solid transparent;border-bottom:4px solid transparent}
+.seq-in .seq-arrow::after{left:-1px;right:auto;border-left:0;border-right:7px solid currentColor}
+#sequenceSummary{flex:none;padding:6px 9px;border-top:1px solid #796b80;color:#c5d5d2;overflow-wrap:anywhere}
+#sequenceBtn[aria-pressed="true"]{background:#83efd0}
+@media(max-width:700px),(max-aspect-ratio:5/4){#sequencePanel{right:8px;bottom:calc(var(--dock-height,160px) + 12px);max-height:min(44dvh,350px);width:min(340px,calc(100% - 16px))}}
 </style><main>
 <div id="board"><canvas id="map" width="384" height="260" aria-hidden="true"></canvas><div id="devices"></div><button id="packet" hidden aria-label="通信の詳細"></button><div id="fanoutMarkers"></div>
 <header id="hud"><strong>回線係の日誌 <span id="day"></span><span id="saveIndicator" title="このブラウザに進捗を自動保存">自動保存</span></strong><div class="tools"><button id="stageSelect">ステージ選択</button><button id="resetView" disabled>視点を戻す</button><button id="help">操作ガイド</button><button id="readBook">用語集</button><button id="resetGame">最初から</button></div></header>
-<div id="dock"><section id="mission" aria-live="polite"><div class="mission-head"><strong id="missionTitle"></strong><span id="missionCount"></span></div><div id="missionText"></div><button id="missionFocus" hidden></button></section><div id="status" aria-live="polite"><span id="statusText"></span><button id="cancelWire" hidden>配線を中止</button></div><nav><div class="playback" role="group" aria-label="通信の再生操作"><button id="stepPrev" title="前のコマ" aria-label="前のコマ" disabled><span class="transport-icon" data-icon="prev"></span></button><button id="pause" title="再生" aria-label="再生" disabled><span id="playIcon" class="transport-icon" data-icon="play"></span></button><button id="stepNext" title="次のコマ" aria-label="次のコマ" disabled><span class="transport-icon" data-icon="next"></span></button><span id="playbackCount" aria-label="通信イベントの位置">—</span><span id="playbackState">待機中</span></div><button id="detail">通信詳細</button><button id="logBtn">通信ログ</button><button id="advance" hidden>次の日へ ▶</button></nav></div>
+<div id="dock"><section id="mission" aria-live="polite"><div class="mission-head"><strong id="missionTitle"></strong><span id="missionCount"></span></div><div id="missionText"></div><button id="missionFocus" hidden></button></section><div id="status" aria-live="polite"><span id="statusText"></span><button id="cancelWire" hidden>配線を中止</button></div><nav><div class="playback" role="group" aria-label="通信の再生操作"><button id="stepPrev" title="前のコマ" aria-label="前のコマ" disabled><span class="transport-icon" data-icon="prev"></span></button><button id="pause" title="再生" aria-label="再生" disabled><span id="playIcon" class="transport-icon" data-icon="play"></span></button><button id="stepNext" title="次のコマ" aria-label="次のコマ" disabled><span class="transport-icon" data-icon="next"></span></button><span id="playbackCount" aria-label="通信イベントの位置">—</span><span id="playbackState">待機中</span></div><button id="detail">通信詳細</button><button id="logBtn">通信ログ</button><button id="sequenceBtn" aria-pressed="false" hidden>シーケンス図</button><button id="advance" hidden>次の日へ ▶</button></nav></div>
 <section id="terminal" aria-label="仮想ターミナル" hidden><header id="terminalHead"><strong id="terminalTitle">ターミナル</strong><button id="terminalClose" aria-label="ターミナルを閉じる">×</button></header><pre id="terminalOutput" role="log" aria-live="polite"></pre><form id="terminalForm"><span id="terminalPrompt"></span><input id="terminalInput" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="シェルコマンド" placeholder="help"><button type="submit">実行 ↵</button></form><div class="termHint">help：コマンド一覧　↑/↓：履歴</div></section>
+<section id="sequencePanel" aria-label="TCPシーケンス図" hidden><header id="sequenceHead"><strong>TCP シーケンス図</strong><button id="sequenceClose" aria-label="シーケンス図を閉じる">×</button></header><div id="sequencePeople"></div><div id="sequenceRows" class="seq-empty"></div><div id="sequenceSummary"></div></section>
 <section id="inspector" aria-label="機器情報" hidden><header><strong>機器情報</strong><button id="closePanel" aria-label="機器情報を閉じる">×</button></header><div id="panel"></div></section>
 </div></main><dialog id="stageMenu" aria-labelledby="stageMenuTitle"><header><h2 id="stageMenuTitle">ステージ選択</h2><button id="stageMenuClose" aria-label="閉じる">×</button></header><p>未プレイのDAYも選択できます。各DAYの進捗は個別に保存します。</p><div id="stageGrid"></div></dialog><dialog id="story"><h2 id="storyTitle"></h2><p id="storyText"></p><button onclick="story.close()">わかった ▶</button></dialog><dialog id="stepHelp"><h2 id="stepTitle"></h2><p id="stepText"></p><button id="stepOK">わかった ▶</button></dialog><dialog id="inspect"><h2>通信詳細</h2><pre id="fields"></pre><button onclick="inspect.close()">閉じる</button></dialog><dialog id="trace"><header><strong>通信ログ</strong><button onclick="document.getElementById('trace').close()">閉じる</button></header><div id="traceSummary"></div><div id="traceList"></div><pre id="traceFields"></pre></dialog><dialog id="book" aria-label="用語集"><header>回線係の用語集<button autofocus onclick="document.getElementById('book').close()">戻る</button></header><div id="scene"></div><details><summary>サブネットマスク</summary><p>IPv4アドレスのどこまでがネットワーク部かを示す値。/16 は先頭16ビット、/24 は先頭24ビットを使う。</p><aside>▶ PCと通信先の先頭2組、次に先頭3組を比べよう。PCの判定はどう変わる？</aside></details>
 <details><summary>IPアドレス</summary><p>ネットワークを越えてパケットを届けるための論理的な住所。</p><aside>▶ 支社サーバは 10.4.2.8。途中のルータを通るときも、この通信の宛先IPは同じ。</aside></details>
@@ -603,6 +630,58 @@ function getGuide(){
  return step;
 }
 function playbackEnded(){return events.length>0&&idx===events.length-1&&progress===1}
+let sequenceAuto=true,sequenceEvents=null,sequenceRows=[],sequenceStamp='',sequenceCount=-1,sequenceDrag=null;
+function buildSequence(trace,client,server){
+ const rows=[],signature=f=>[f.type,f.tcpFlags,f.tcpSeq,f.tcpAck,f.httpMethod||'',f.httpStatus||''].join('|');
+ const received=/^(TCP_(SYN_RECEIVED|PORT_CLOSED|SYN_ACK|RST|ESTABLISHED|ACK_RECEIVED|FIN_RECEIVED|FIN_ACK)|HTTP_(REQUEST|RESPONSE))$/;
+ let lastRow=null,phase='接続確立';
+ for(let i=0;i<trace.length;i++){
+  const e=trace[i],f=e.frame;if(f?.protocol!==6||!f.tcpFlags)continue;
+  const sig=signature(f),receiveEvent=e.kind==='decision'&&received.test(e.code);
+  const out=e.kind==='decision'&&e.node===client&&['TCP_SYN','TCP_SEND'].includes(e.code);
+  const inbound=!!server&&lastRow?.direction==='out'&&sig!==lastRow.sig&&!receiveEvent&&((e.kind==='decision'&&e.node===server&&f.srcIP===nodes[server]?.ip)||(e.kind==='wire'&&e.a===server));
+  if(out||inbound){
+   if(f.httpMethod||f.httpStatus)phase='HTTP通信';
+   if(f.tcpFlags.includes('FIN'))phase='接続終了';
+   if(f.tcpFlags.includes('RST'))phase='接続拒否';
+   lastRow={start:i,arrival:null,from:out?client:server,to:out?server:client,direction:out?'out':'in',frame:f,sig,phase};rows.push(lastRow);
+  }
+  if(lastRow&&lastRow.sig===sig&&receiveEvent&&e.node===lastRow.to)lastRow.arrival=i;
+ }
+ return rows;
+}
+function showSequence(show){
+ $('sequencePanel').hidden=!show;sequenceAuto=show;sequenceStamp='';sequenceCount=-1;
+ $('sequenceBtn').setAttribute('aria-pressed',String(show));renderSequence();
+}
+function renderSequence(){
+ $('sequenceBtn').hidden=day<5;
+ if(day<5||$('sequencePanel').hidden)return;
+ if(events!==sequenceEvents){
+  sequenceEvents=events;sequenceRows=traceKind==='tcp'?buildSequence(events,source,destination):[];sequenceStamp='';sequenceCount=-1;
+ }
+ const usable=traceKind==='tcp'&&tracePlayable&&events.length;
+ const stamp=[usable,idx,progress===1,source,destination,day].join('|');
+ if(sequenceStamp===stamp)return;sequenceStamp=stamp;
+ const list=$('sequenceRows');
+ if(!usable){
+  $('sequencePeople').innerHTML='';list.className='seq-empty';list.textContent='PCのターミナルから curl を実行すると、TCPのやり取りがここに表示されます。';$('sequenceSummary').textContent='送信先までのやり取りを表示（中継機器は省略）';return;
+ }
+ const first=sequenceRows[0]?.frame,endpoint=(id,ip,port,label)=>'<div><strong>'+esc(nodes[id]?.name||label)+'</strong><small>'+esc(ip||'—')+(port?':'+port:'')+'</small></div>';
+ $('sequencePeople').innerHTML=endpoint(source,first?.srcIP||nodes[source]?.ip,first?.srcPort,'クライアント')+endpoint(destination,first?.dstIP||nodes[destination]?.ip,first?.dstPort,'宛先');
+ const visible=sequenceRows.filter(r=>r.start<=idx);let phase='';
+ list.className=visible.length?'':'seq-empty';
+ list.innerHTML=visible.length?visible.map((r,i)=>{
+  const f=r.frame,arrived=r.arrival!==null&&(r.arrival<idx||r.arrival===idx&&progress===1),ended=playbackEnded()||i<visible.length-1;
+  const failed=ended&&!arrived,current=i===visible.length-1&&!playbackEnded();
+  const label=f.httpMethod?'HTTP '+f.httpMethod:f.httpStatus?'HTTP '+f.httpStatus+' OK':f.tcpFlags.replaceAll(',',' / ');
+  const phaseHead=r.phase!==phase?'<div class="seq-phase">'+esc(r.phase)+'</div>':'';phase=r.phase;
+  const meta=(f.httpMethod||f.httpStatus?f.tcpFlags.replaceAll(',','/')+' · ':'')+'Seq='+f.tcpSeq+' Ack='+f.tcpAck+(f.payloadLength?' Len='+f.payloadLength:'');
+  return phaseHead+'<div class="seq-row '+(r.direction==='in'?'seq-in ':'')+(current?'seq-current ':'')+(failed?'seq-failed ':!arrived?'seq-pending ':'')+'"><span class="seq-label">'+esc(label)+'</span><div class="seq-arrow"></div><span class="seq-meta">'+esc(meta)+' · '+(arrived?'受信済':failed?'未到達':'送信中')+'</span></div>';
+ }).join(''):'TCPセグメントの送信を待っています。';
+ if(visible.length!==sequenceCount){list.scrollTop=list.scrollHeight;sequenceCount=visible.length}
+ $('sequenceSummary').textContent=playbackEnded()?traceResult.summary:'通信の再生と連動 · 中継機器は省略';
+}
 function updatePlayback(){
  const end=playbackEnded(),available=tracePlayable&&events.length>0;
  $('stepPrev').disabled=!available||(idx===0&&progress===0);
@@ -615,7 +694,7 @@ function updatePlayback(){
  $('playbackState').textContent=!available?'待機中':running?(singleStep?'1コマ再生':'再生中'):end?'完了':'一時停止';
 }
 function updateGuide(){
- updatePlayback();
+ updatePlayback();renderSequence();
  let g=getGuide();
  $('missionTitle').textContent=g.title;$('missionCount').textContent=g.count;$('missionText').textContent=g.text;
  const focus=$('missionFocus');focus.hidden=!g.target||(g.action==='terminal'?terminalHost===g.target&&!$('terminal').hidden:selected===g.target);
@@ -1322,7 +1401,7 @@ function startTCP(a,target,port){
  if(running||day<5||!canTerminal(a))return false;
  traceKind='tcp';singleStep=false;tracePassedBefore=new Set(passed);traceLabBefore=new Set(labPassed);
  const sim=simulateNetwork({mode:'tcp',nodes,edges,down:[...downLinks],ports:routerPorts,ports2:routerPorts2,switchPorts,natTable,arp:netCache,macTable:nodes.sw.table,dnsCache,source:a,target:target.ip,destination:target.id,tcpPort:port});
- events=sim.events;traceResult=sim.outcome;idx=0;progress=0;source=a;destination=target.id;result=false;tracePlayable=events.length>0;running=tracePlayable;last=performance.now();if(running){applyEvent(events[0]);renderPacketPosition()}return true;
+ events=sim.events;traceResult=sim.outcome;idx=0;progress=0;source=a;destination=target.id;result=false;tracePlayable=events.length>0;running=tracePlayable;last=performance.now();if(day===5&&sequenceAuto)showSequence(true);if(running){applyEvent(events[0]);renderPacketPosition()}return true;
 }
 function startDNS(a,q,ping=false,ttl=64){
  if(running||day<4||!canTerminal(a))return false;
@@ -1404,7 +1483,7 @@ function tick(t){
    }
   }
  }
- last=t;renderPacketPosition();requestAnimationFrame(tick);
+ last=t;renderPacketPosition();renderSequence();requestAnimationFrame(tick);
 }
 // Local, educational terminal; commands never reach a real OS or network.
 function canTerminal(id){return active().includes(id)&&['pc','server'].includes(nodes[id]?.kind)}
@@ -1698,7 +1777,7 @@ function stagePreset(target){
 }
 function archiveCurrentStage(){stageSaves[day]=gameSnapshot()}
 function hideStageUI(){
- closeTerminal();connecting=false;wireRouterPort='';clickWirePort=null;wireDrag=null;selected=null;$('inspector').hidden=true;$('packet').hidden=true;
+ $('sequencePanel').hidden=true;$('sequenceBtn').setAttribute('aria-pressed','false');sequenceAuto=true;sequenceStamp='';closeTerminal();connecting=false;wireRouterPort='';clickWirePort=null;wireDrag=null;selected=null;$('inspector').hidden=true;$('packet').hidden=true;
 }
 function selectStage(target){
  if(!Number.isInteger(target)||!STAGE_NODES[target])return false;
@@ -1736,6 +1815,11 @@ function showTrace(){pausePlayback();$('traceSummary').textContent=events.length
 $('stepPrev').onclick=previousEvent;
 $('stepNext').onclick=stepForward;
 $('logBtn').onclick=showTrace;
+$('sequenceBtn').onclick=()=>showSequence($('sequencePanel').hidden);
+$('sequenceClose').onclick=()=>showSequence(false);
+$('sequenceHead').addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button'))return;const p=$('sequencePanel').getBoundingClientRect();sequenceDrag={id:e.pointerId,x:e.clientX,y:e.clientY,left:p.left,top:p.top};$('sequenceHead').setPointerCapture(e.pointerId);e.preventDefault()});
+$('sequenceHead').addEventListener('pointermove',e=>{if(!sequenceDrag||e.pointerId!==sequenceDrag.id)return;const p=$('sequencePanel'),b=$('board');p.style.right='auto';p.style.bottom='auto';p.style.left=Math.max(0,Math.min(b.clientWidth-p.offsetWidth,sequenceDrag.left+e.clientX-sequenceDrag.x))+'px';p.style.top=Math.max(0,Math.min(b.clientHeight-p.offsetHeight,sequenceDrag.top+e.clientY-sequenceDrag.y))+'px'});
+for(const kind of ['pointerup','pointercancel','lostpointercapture'])$('sequenceHead').addEventListener(kind,()=>{sequenceDrag=null});
 $('packet').onclick=$('detail').onclick=inspectPacket;$('pause').onclick=togglePlayback;$('help').onclick=()=>{pausePlayback();storyShow()};$('readBook').onclick=()=>{pausePlayback();$('scene').textContent='ネットワーク用語集';$('book').showModal()};$('advance').onclick=()=>{if(day>=9||!stageWin())return;if(stageSaves[day+1]){selectStage(day+1);return}archiveCurrentStage();day++;invalidate(true);hideStageUI();draw();status('次のステージに進みました');queueSave();persistGame();storyShow()};const restored=restoreGame();fitWorld();window.addEventListener('resize',fitWorld);new ResizeObserver(()=>{document.documentElement.style.setProperty('--dock-height',$('dock').offsetHeight+'px');positionInspector()}).observe($('dock'));$('advance').hidden=day===9||!stageWin();
 status(restored?'保存した進捗を復元しました（通信は再実行してください）':saveBlocked?'保存データを読み込めません。保存状態を確認してください':'LANポートからケーブルを引っ張って接続しよう');
 if(!restored)storyShow();saveReady=true;requestAnimationFrame(tick);
