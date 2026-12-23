@@ -18,83 +18,1118 @@
 .playbar .transport button:disabled{opacity:.45;cursor:default;box-shadow:none;background:#e2c69b}
 .playbar .transport button[data-playing="true"]{background:#83efd0}
 .playbar .count{min-width:6ch;text-align:center;font-variant-numeric:tabular-nums}
+
+/* Lesson reading layout: compact typography, natural paragraphs, and no forced empty lines. */
+.bottom{grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);align-items:start;margin-top:10px}
+.speech p{font-size:15px;line-height:1.48;min-height:0;margin:0;overflow-wrap:break-word}
+.speech .lesson-explain p+p{margin-top:6px}
+.speech h1{margin:5px 0 6px;line-height:1.25}
+.speech .lesson-context{margin:7px 0 10px;padding:8px 10px;border-left:3px solid #83efd0;background:#30243e}
+.speech .lesson-context h2{color:#83efd0;font-size:13px;margin:0 0 3px;line-height:1.3}
+.speech .takeaway{border-left-color:#ffce73;margin:9px 0 0}
+.speech .takeaway h2{color:#ffce73}
+.state{padding-top:5px;margin-top:7px;line-height:1.4}
+.inspect dl{gap:3px 8px;line-height:1.35;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr)}
+.inspect dt{overflow-wrap:anywhere}
+.playbar{margin-top:9px}
+@media(max-width:700px){.bottom{grid-template-columns:1fr;gap:7px}.speech p{font-size:14px;line-height:1.48}.speech .lesson-context{padding:7px 8px}.inspect dl{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}}
 </style></head><body><main>
 <header><div class="brand">回線係の日誌<span style="color:#ffad74">・見学室</span><small>NETWORK LAB / OBSERVATION</small></div><div class="tools"><button id="choose">授業一覧</button><button id="sequence">シーケンス図</button><a class="tool" href="../">本編に戻る</a></div></header>
 <div class="frame"><div class="scene-head"><span id="day"></span><span id="mode"></span></div><div class="scene" id="scene"><canvas id="map" width="1440" height="840" aria-label="ドット絵のネットワーク構成図"></canvas><div id="labels"></div><div id="packetTag" class="packet-tag"></div></div><div class="progress"><i id="progress"></i></div></div>
-<div class="bottom"><section class="speech"><div class="speaker"><canvas id="portrait" class="portrait" width="96" height="96"></canvas><span>ミナ / 回線係の先輩</span><span id="speechCount" style="margin-left:auto;color:#ffe6aa;font-size:11px"></span></div><h1 id="title"></h1><p id="explain"></p><div class="state" id="state"></div></section><section class="inspect"><h2>▸ 観察ノート / パケットの中身</h2><dl id="fields"></dl></section></div>
-<div class="playbar"><div class="transport" role="group" aria-label="通信の再生操作"><button id="prev" title="前のコマ" aria-label="前のコマ"><span class="transport-icon" data-icon="prev" aria-hidden="true"></span></button><button id="play" title="一時停止" aria-label="一時停止" data-playing="true"><span id="playIcon" class="transport-icon" data-icon="pause" aria-hidden="true"></span></button><button id="next" title="次のコマ" aria-label="次のコマ"><span class="transport-icon" data-icon="next" aria-hidden="true"></span></button><button id="reset" title="最初から再生" aria-label="最初から再生"><span class="transport-icon" data-icon="replay" aria-hidden="true"></span></button></div><span class="count" id="count"></span><input id="seek" type="range" min="0" value="0" aria-label="通信ステップ"><label class="speed">速度<select id="speed"><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><button id="nextLesson" class="next-lesson">次の授業 →</button></div><p id="summary" class="chapter-summary"></p><p id="scope" class="scope"></p>
+<div class="playbar"><div class="transport" role="group" aria-label="通信の再生操作"><button id="prev" title="前のコマ" aria-label="前のコマ"><span class="transport-icon" data-icon="prev" aria-hidden="true"></span></button><button id="play" title="一時停止" aria-label="一時停止" data-playing="true"><span id="playIcon" class="transport-icon" data-icon="pause" aria-hidden="true"></span></button><button id="next" title="次のコマ" aria-label="次のコマ"><span class="transport-icon" data-icon="next" aria-hidden="true"></span></button><button id="reset" title="最初から再生" aria-label="最初から再生"><span class="transport-icon" data-icon="replay" aria-hidden="true"></span></button></div><span class="count" id="count"></span><input id="seek" type="range" min="0" value="0" aria-label="通信ステップ"><label class="speed">速度<select id="speed"><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><button id="nextLesson" class="next-lesson">次の授業 →</button></div>
+<div class="bottom"><section class="speech"><div class="speaker"><canvas id="portrait" class="portrait" width="96" height="96"></canvas><span>ミナ / 回線係の先輩</span><span id="speechCount" style="margin-left:auto;color:#ffe6aa;font-size:11px"></span></div><div id="introBlock" class="lesson-context" hidden><h2>今回の授業の前提</h2><p id="lessonIntro"></p></div><h1 id="title"></h1><div id="explain" class="lesson-explain"></div><div id="takeawayBlock" class="lesson-context takeaway" hidden><h2>今回覚えておきたいこと</h2><p id="takeaway"></p></div><div class="state" id="state"></div></section><section class="inspect"><h2>▸ 観察ノート / パケットの中身</h2><dl id="fields"></dl></section></div><p id="scope" class="scope"></p>
 </main><dialog id="chapters"><header><h2>見学する授業を選ぶ</h2><button id="closeChapters">閉じる</button></header><div id="chapterList"></div></dialog><dialog id="events"><header><h2>通信のシーケンス</h2><button id="closeEvents">閉じる</button></header><svg id="seqDiagram" role="img" aria-label="通信のシーケンス図" width="100%" style="display:block"></svg><div id="eventList"></div></dialog>
 <script>
 'use strict';
 const N=(name,sub,x,y,kind)=>({name,sub,x,y,kind});
 const S=(from,to,label,explain,fields,state)=>({from,to,label,explain,fields,state});
 const topics=[
-{id:'arp',cat:'L2 / L3 · 基礎',title:'ARP — IPアドレスからMACアドレスへ',short:'ARP / デフォルトゲートウェイ',summary:'別ネットワークへ送信する時も、イーサネット上の次の宛先は同じLAN内にいる機器です。',scope:'物理リンクの例。PCから外部Webサーバへ送信。ARPキャッシュは空とします。',nodes:[N('PC','192.168.1.10/24',110,142,'pc'),N('スイッチ','LAN',310,142,'switch'),N('ルータ','192.168.1.1',510,142,'router'),N('Webサーバ','203.0.113.20',680,142,'server')],steps:[
-S(0,1,'ARP Request','宛先IPは別サブネットなので、PCはデフォルトゲートウェイのMACを調べます。',['宛先MAC=FF:FF:FF:FF:FF:FF','送信元IP=192.168.1.10','問い合わせIP=192.168.1.1'],'PC: ゲートウェイのMACが未登録'),
-S(1,2,'ARP Request を転送','スイッチは送信元MACを学習し、受信ポート以外の同じVLANへブロードキャストを転送します。',['EtherType=0x0806','操作=ARP Request'],'SW: PCのMAC → PC側ポート'),
-S(2,1,'ARP Reply','問い合わせIPを持つルータが、自分のMACアドレスを回答します。',['送信元MAC=02:00:00:00:00:01','宛先MAC=PCのMAC','送信元IP=192.168.1.1'],'SW: ルータのMAC → ルータ側ポート'),
-S(1,0,'ARP Reply を転送','PCは回答を受け取り、ARPキャッシュにIPとMACの対応を保存します。',['操作=ARP Reply','IP=192.168.1.1','MAC=02:00:00:00:00:01'],'PC: 192.168.1.1 → 02:00:00:00:00:01'),
-S(0,1,'IPパケット送信','宛先IPはWebサーバのままですが、宛先MACはゲートウェイです。',['宛先IP=203.0.113.20','宛先MAC=02:00:00:00:00:01'],'PC: 次ホップへ送信可能'),
-S(1,2,'フレーム転送','スイッチはMACアドレステーブルを使ってルータ側ポートだけへ転送します。',['宛先MAC=02:00:00:00:00:01','宛先IP=203.0.113.20'],'SW: 既知のユニキャスト'),
-S(2,3,'ルーティング','ルータはIP宛先から次ホップを決定し、L2ヘッダを付け直して転送します。ここでは途中のネットワークを省略します。',['宛先IP=203.0.113.20','TTL=1減少','L2ヘッダ=次のリンク用'],'ARPとルーティングは別の処理')],quiz:['外部Webサーバへ送る最初のフレームの宛先MACは？',['Webサーバ','デフォルトゲートウェイ','DNSサーバ'],1,'同一LAN上の次ホップのMACを指定します。']},
-{id:'switch',cat:'L2 · 基礎',title:'スイッチ — MACアドレス学習',short:'MACアドレステーブル',summary:'スイッチは送信元MACを学習し、宛先MACを参照して転送先を決めます。',scope:'物理リンク。テーブルは初期状態で空。時間経過による消去はこのモデルでは行いません。',nodes:[N('PC A','MAC A',115,70,'pc'),N('SW','L2スイッチ',380,140,'switch'),N('PC B','MAC B',650,70,'pc'),N('PC C','MAC C',380,242,'pc')],steps:[
-S(0,1,'A → B','AがB宛てのユニキャストフレームを送信。スイッチは送信元Aを学習します。',['送信元MAC=A','宛先MAC=B','入力ポート=1'],'MAC表: A→1 / B→未登録'),
-S(1,2,'未知ユニキャストの転送①','宛先Bが未学習なので、同じVLANの受信ポート以外へフラッディングします。',['宛先MAC=B','出力ポート=2'],'MAC表: A→1'),
-S(1,3,'未知ユニキャストの転送②','Cにも同じフレームが届きますが、C宛てではないので通常は破棄します。前の転送と同じフラッディングを順に表示。',['宛先MAC=B','出力ポート=3'],'MAC表: A→1'),
-S(2,1,'B → A','Bが返信すると、スイッチは送信元Bも学習します。',['送信元MAC=B','宛先MAC=A'],'MAC表: A→1 / B→2'),
-S(1,0,'既知ユニキャスト','Aのポートは学習済みなので、ポート1だけに転送します。',['宛先MAC=A','出力ポート=1'],'MAC表: A→1 / B→2'),
-S(0,1,'再び A → B','Aがもう一度Bへ送信します。',['送信元MAC=A','宛先MAC=B'],'MAC表: A→1 / B→2'),
-S(1,2,'Bのみに転送','今度はBのポートも既知なのでCへの転送は不要です。',['宛先MAC=B','出力ポート=2'],'MAC表: A→1 / B→2')],quiz:['MACアドレステーブルを学習する際に見るのは？',['送信元MAC','宛先MAC','宛先IP'],0,'受信フレームの送信元MACと受信ポートを対応付けます。']},
-{id:'dhcp',cat:'L7 · アドレス設定',title:'DHCP — IPアドレスの自動取得',short:'DHCP / DORA',summary:'IPアドレスを持っていない端末も、ブロードキャストから設定を取得できます。',scope:'同一LAN内の論理メッセージ。初回取得時のDORA。Offer/ACKをブロードキャストする例。',nodes:[N('新規PC','IP未設定',150,142,'pc'),N('DHCPサーバ','192.168.1.2',610,142,'server')],steps:[
-S(0,1,'DHCP Discover','PCは利用できるDHCPサーバを探します。まだ自分のIPアドレスを持っていません。',['送信元IP=0.0.0.0','宛先IP=255.255.255.255','UDP=68 → 67'],'PC: IP未設定'),
-S(1,0,'DHCP Offer','サーバが使用候補のIPと設定を提案します。',['yiaddr=192.168.1.100','UDP=67 → 68','Subnet Mask=255.255.255.0'],'PC: 提案を受領（まだ確定ではない）'),
-S(0,1,'DHCP Request','PCが選んだサーバと希望IPを通知します。他のサーバにも選択結果が伝わります。',['Requested IP=192.168.1.100','Server Identifier=192.168.1.2','UDP=68 → 67'],'サーバ: 選択されたIPの割当処理'),
-S(1,0,'DHCP ACK','サーバが割当を確定し、サブネットマスクやルータ、DNSなどを通知します。PCは必要な競合確認等の後に設定を使用します。',['yiaddr=192.168.1.100','Router=192.168.1.1','DNS=192.168.1.2','Lease Time=86400秒（例）'],'PC: IP・マスク・GW・DNS設定を取得')],quiz:['DHCPでDNSサーバのアドレスも受け取れる？',['受け取れる','IPアドレスだけ'],0,'DHCPオプションでDNSサーバ、デフォルトゲートウェイなども配布できます。']},
-{id:'dns',cat:'L7 · 名前解決',title:'DNS — 名前からIPアドレスへ',short:'キャッシュDNS / 権威DNS',summary:'PCは再帰リゾルバに問い合わせ、リゾルバがDNS階層をたどって答えを探します。',scope:'論理メッセージ。キャッシュなしの例。実際のリゾルバは途中の委任情報もキャッシュします。',nodes:[N('PC','スタブリゾルバ',100,140,'pc'),N('再帰DNS','キャッシュDNS',350,140,'server'),N('ルートDNS','.',635,55,'server'),N('TLD DNS','.com',635,140,'server'),N('権威DNS','example.com',635,225,'server')],steps:[
-S(0,1,'再帰問い合わせ','PCは www.example.com のIPv4アドレスを再帰DNSに要求します。',['QNAME=www.example.com','QTYPE=A','RD=1'],'キャッシュ: ミス'),
-S(1,2,'ルートへ問い合わせ','再帰DNSはルートに問い合わせます（この例ではQNAME全体を送る方式）。',['QNAME=www.example.com','QTYPE=A','RD=0'],'再帰DNS: 委任先を探索'),
-S(2,1,'ルートから委任情報','ルートは.comの権威サーバを示します。WebサーバのIPそのものではありません。',['Authority=NS for .com','Additional=必要なglue等'],'再帰DNS: .com の委任情報'),
-S(1,3,'TLDへ問い合わせ','再帰DNSは.comの権威DNSに問い合わせます。',['QNAME=www.example.com','QTYPE=A'],'再帰DNS: example.comの委任先を探索'),
-S(3,1,'TLDから委任情報','.comのDNSがexample.comの権威DNSを示します。',['Authority=NS for example.com'],'再帰DNS: example.comの委任情報'),
-S(1,4,'権威DNSへ問い合わせ','再帰DNSは対象ゾーンの権威DNSに最終的なレコードを問い合わせます。',['QNAME=www.example.com','QTYPE=A'],'再帰DNS: Aレコードを探索'),
-S(4,1,'権威応答','権威DNSがAレコードとTTLを返します。ここではCNAMEなどを省略します。',['Answer=203.0.113.20','AA=1','TTL=300秒（例）'],'キャッシュ: www.example.com → 203.0.113.20'),
-S(1,0,'PCに応答','再帰DNSはPCへ答えを返します。以後、TTLの範囲内でキャッシュを利用できます。',['Answer=203.0.113.20','RA=1','AA=0（この例）'],'PC: 名前解決完了')],quiz:['通常、PCに代わってルートやTLDをたどるのは？',['権威DNS','再帰DNS','スイッチ'],1,'再帰DNSが反復問い合わせを行い、得られた情報をキャッシュします。']},
-{id:'tcp',cat:'L4 · トランスポート',title:'TCP — 3ウェイハンドシェイク',short:'SYN / ACK / SEQ',summary:'互いの初期シーケンス番号を交換し、双方向の通信を確立します。',scope:'論理メッセージ。TCPオプション、再送などは省略。SEQは例示の絶対値です。',nodes:[N('クライアント','192.0.2.10:51000',150,142,'pc'),N('サーバ','203.0.113.20:443',610,142,'server')],steps:[
-S(0,1,'SYN','クライアントが接続開始。SEQ=1000は送信データの順序を管理するための開始番号です。SYNは番号を1消費します。',['Flags=SYN','SEQ=1000','ACK=無効','データ長=0'],'Client: SYN-SENT / Server: LISTEN'),
-S(1,0,'SYN + ACK','サーバも開始番号9000を通知し、ACK=1001でクライアントのSYNを受領したことを示します。',['Flags=SYN, ACK','SEQ=9000','ACK=1001','データ長=0'],'Server: SYN-RECEIVED'),
-S(0,1,'ACK','クライアントがACK=9001を返します。サーバが受信すると接続確立。純粋なACKは番号を消費しません。',['Flags=ACK','SEQ=1001','ACK=9001','データ長=0'],'双方: ESTABLISHED'),
-S(0,1,'データ送信','クライアントから100バイト送ります。SEQ=1001から1100までの100バイトです。',['Flags=ACK','SEQ=1001','ACK=9001','データ長=100'],'Client: 次に送るSEQ=1101'),
-S(1,0,'受信確認','ACK=1101は1100まで受信し、次は1101を待っていることを意味します。',['Flags=ACK','SEQ=9001','ACK=1101','データ長=0'],'100バイトの受信確認完了')],quiz:['SEQ=1001から100バイト受信した次のACK番号は？',['1100','1101','1002'],1,'ACK番号は次に受信したいバイトの番号です。']},
-{id:'tls',cat:'L5–7 · セキュリティ',title:'TLS 1.3 — 暗号化通信の開始',short:'TLS / 証明書 / 鍵交換',summary:'鍵交換、サーバ認証、ハンドシェイク確認を経て、通信を暗号化します。',scope:'TCP確立済み・TLS 1.3の通常のフルハンドシェイク。PSK、0-RTT、クライアント認証は省略。',nodes:[N('クライアント','ブラウザ',150,142,'pc'),N('サーバ','HTTPS',610,142,'server')],steps:[
-S(0,1,'ClientHello','クライアントはTLSバージョン、暗号スイート、鍵交換用公開値などを提案します。',['supported_versions=TLS 1.3','key_share=クライアント公開値','cipher_suites=候補一覧'],'まだハンドシェイク鍵は未確立'),
-S(1,0,'ServerHello','サーバが暗号スイートと公開値を返します。双方は自身の秘密値と相手の公開値から共有秘密を計算し、ハンドシェイク鍵を導出します。',['selected_version=TLS 1.3','key_share=サーバ公開値','cipher_suite=選択結果'],'双方: ハンドシェイク用暗号鍵を導出可能'),
-S(1,0,'EncryptedExtensions','ServerHello以降の主要ハンドシェイクメッセージは暗号化されます。サーバは追加のネゴシエーション結果を通知します。',['保護=サーバのハンドシェイク鍵','例=ALPN'],'暗号化は開始済み・認証はまだ確認中'),
-S(1,0,'Certificate','サーバが証明書チェーンを送ります。クライアントは信頼の起点、ホスト名、有効期間などを確認します。',['証明書=サーバ証明書＋必要な中間証明書','公開鍵=サーバ認証用公開鍵'],'証明書の信頼性を検証'),
-S(1,0,'CertificateVerify','サーバは証明書に対応する秘密鍵でハンドシェイクの内容に結び付いた署名を生成します。クライアントは公開鍵で検証します。',['signature=ハンドシェイクに対する署名','signature_algorithm=署名方式'],'証明書の秘密鍵保有を確認'),
-S(1,0,'Server Finished','サーバが鍵とハンドシェイク内容に基づく検証値を送信します。クライアントは改ざんされていないことを確認します。',['verify_data=Finished検証値'],'双方: アプリケーション用鍵を導出可能'),
-S(0,1,'Client Finished','クライアントもFinishedを送信し、サーバが検証します。',['verify_data=Finished検証値'],'通常のハンドシェイク完了'),
-S(0,1,'Application Data','HTTPリクエストなどはアプリケーション用鍵で暗号化・認証されて送信されます。',['保護=クライアントのアプリケーション用鍵','内容=暗号化されたHTTP等'],'HTTPS通信中')],quiz:['TLS 1.3でサーバの証明書公開鍵は主に何に使う？',['通信データ全体を直接暗号化','CertificateVerifyの署名検証','IPアドレスの取得'],1,'通常のTLS 1.3では鍵交換と署名による認証は別の役割です。']},
-{id:'nat',cat:'L3 / L4 · 境界',title:'NAPT — IPとポートの変換',short:'NAT / NAPT / PAT',summary:'複数の内部端末が1つの外部IPアドレスを共有するために、IPとポートを変換します。',scope:'物理経路の模式図。TCPの送信元変換と対応表による戻り通信の例。',nodes:[N('PC A','192.168.1.10',100,70,'pc'),N('PC B','192.168.1.11',100,215,'pc'),N('NAPTルータ','198.51.100.5',380,142,'router'),N('Webサーバ','203.0.113.20:443',650,142,'server')],steps:[
-S(0,2,'Aの外向き通信','Aが外部サーバ宛てに通信します。内部IPはプライベートアドレスです。',['送信元=192.168.1.10:50000','宛先=203.0.113.20:443','Protocol=TCP'],'変換表: Aの通信を追加'),
-S(2,3,'Aの送信元変換','ルータが送信元を外部IPと割当ポートに変換します。',['送信元=198.51.100.5:61001','宛先=203.0.113.20:443'],'A: 192.168.1.10:50000 ↔ 198.51.100.5:61001'),
-S(1,2,'Bの外向き通信','Bも同じ宛先へ同じ送信元ポートを使って通信します。',['送信元=192.168.1.11:50000','宛先=203.0.113.20:443'],'変換表: Bの通信も追加'),
-S(2,3,'Bの送信元変換','外部ポートをAと区別することで、同一外部IPで両者の通信を扱えます。',['送信元=198.51.100.5:61002','宛先=203.0.113.20:443'],'A↔61001 / B↔61002'),
-S(3,2,'Aへの返信','サーバが外部IPの61001番ポートへ返信します。',['送信元=203.0.113.20:443','宛先=198.51.100.5:61001'],'変換表からAの通信を特定'),
-S(2,0,'宛先を逆変換','ルータが宛先を元の内部IP・ポートに戻し、Aへ転送します。',['送信元=203.0.113.20:443','宛先=192.168.1.10:50000'],'Aへ応答が届く')],quiz:['同じ外部IPを使うAとBを区別する主な情報は？',['外部ポートなどの変換表','DNS名だけ','MACアドレスだけ'],0,'NAPTはIP、ポート、プロトコルなどの対応関係を管理します。']},
-{id:'vlan',cat:'L2 · ネットワーク分割',title:'VLAN — 物理構成と論理構成',short:'VLAN / 802.1Q',summary:'同じスイッチを利用していても、VLANごとにブロードキャストドメインを分離できます。',scope:'物理リンク。アクセスポートはタグなし、トランクでVLAN 10と20をタグ付きで運ぶ構成例。',nodes:[N('PC A','VLAN 10',100,65,'pc'),N('SW 1','access / trunk',310,140,'switch'),N('SW 2','trunk / access',490,140,'switch'),N('PC B','VLAN 10',670,65,'pc'),N('PC C','VLAN 20',670,235,'pc')],steps:[
-S(0,1,'タグなしフレーム','PC Aからのブロードキャスト。SW1は受信アクセスポートの設定によりVLAN 10のフレームと認識します。',['宛先MAC=FF:FF:FF:FF:FF:FF','802.1Qタグ=なし','入力ポートのVLAN=10'],'SW1: VLAN 10内で転送'),
-S(1,2,'トランク転送','SW1はVLAN 10の802.1Qタグを付けてSW2へ転送します。',['TPID=0x8100','VID=10','宛先MAC=ブロードキャスト'],'SW2: VLAN 10として処理'),
-S(2,3,'タグを外してBへ','SW2はVLAN 10のアクセスポートにタグなしでフレームを転送します。',['VID=10（内部処理）','送出タグ=なし'],'PC B: 受信 / PC C: 受信しない'),
-S(2,2,'VLAN 20には転送しない','同じSW2に接続されていても、VLAN 20のCには届きません。VLAN間通信にはL3転送が必要です。',['VLAN 10≠VLAN 20','出力先=VLAN 10のみ'],'ブロードキャストドメインを分離')],quiz:['VLAN 10のブロードキャストはVLAN 20に届く？',['通常届かない','必ず届く'],0,'VLANごとにL2ブロードキャストドメインが分離されています。']},
-{id:'dnssec',cat:'L7 · セキュリティ',title:'DNSSEC — DNS応答を検証する',short:'DNSKEY / DS / RRSIG / NSEC',summary:'DNSSECはDNSデータの真正性と完全性、存在しない名前などの否定応答を検証する仕組みです。',scope:'検証の概念図。信頼アンカーからの完全な検証チェーンのうち、親・子ゾーンの関係を抜粋。DNS通信自体は暗号化しません。',nodes:[N('検証リゾルバ','信頼アンカーあり',120,142,'pc'),N('親ゾーン','検証済み',440,65,'server'),N('子ゾーン','署名済み',650,142,'server')],steps:[
-S(0,1,'親のDSを問い合わせ','リゾルバは子ゾーンのDNSKEYと結び付くDSを取得するため親ゾーンに問い合わせます。',['QTYPE=DS','DO=1'],'親ゾーンのDNSKEYは検証済みと仮定'),
-S(1,0,'DS + RRSIG','親の署名を検証し、信頼できるDSを取得します。DSは子ゾーンのDNSKEYに対応するダイジェスト等を含みます。',['DS=Key Tag / Algorithm / Digest Type / Digest','RRSIG=DS RRsetの署名'],'親による子の鍵への信頼の連鎖'),
-S(0,2,'DNSKEYを問い合わせ','リゾルバは子ゾーンの公開鍵集合を要求します。',['QTYPE=DNSKEY','DO=1'],'DSと照合する鍵を探索'),
-S(2,0,'DNSKEY + RRSIG','DSと一致するDNSKEYでDNSKEY RRsetの署名を検証します。これにより子ゾーンのDNSKEY集合を信頼できます。',['DNSKEY=公開鍵など','RRSIG=DNSKEY RRsetの署名'],'子ゾーンの鍵集合を検証済み'),
-S(0,2,'Aレコードを問い合わせ','リゾルバはホストのIPアドレスを要求します。',['QTYPE=A','DO=1'],'回答RRsetの署名を要求'),
-S(2,0,'A + RRSIG','信頼できるDNSKEYでRRsetの署名を検証します。署名と有効期間が正しければ検証成功です。',['A=203.0.113.20','RRSIG=A RRsetの署名'],'検証結果: Secure（成功した場合）'),
-S(0,2,'存在しない名前を問い合わせ','次に、存在しないホスト名を問い合わせます。',['QNAME=missing.example.com','QTYPE=A','DO=1'],'否定応答も検証対象'),
-S(2,0,'NXDOMAIN + NSEC + RRSIG','NSECは名前の正準順序の区間や存在する型を示します。必要なNSECの署名とワイルドカード不存在の証明等を検証し、NXDOMAINの真正性を確認します。',['RCODE=NXDOMAIN','NSEC=次の名前 / Type Bitmap','RRSIG=NSEC RRsetの署名'],'不存在を暗号学的に検証（NSECの例。NSEC3もある）')],quiz:['DNSSECの主な目的は？',['DNS問い合わせの秘匿','DNS応答の真正性と完全性の検証','IPアドレスの自動割当'],1,'DNSSECは署名検証。通信の秘匿にはDoT/DoHなど別の仕組みを使用します。']}
+  {
+    "id": "arp",
+    "cat": "L2 / L3 · 基礎",
+    "title": "ARP — IPアドレスからMACアドレスへ",
+    "short": "ARP / デフォルトゲートウェイ",
+    "summary": "別ネットワークへ送信する時も、イーサネット上の次の宛先は同じLAN内にいる機器です。",
+    "scope": "物理リンクの例。PCから外部Webサーバへ送信。ARPキャッシュは空とします。",
+    "nodes": [
+      {
+        "name": "PC",
+        "sub": "192.168.1.10/24",
+        "x": 110,
+        "y": 142,
+        "kind": "pc"
+      },
+      {
+        "name": "スイッチ",
+        "sub": "LAN",
+        "x": 310,
+        "y": 142,
+        "kind": "switch"
+      },
+      {
+        "name": "ルータ",
+        "sub": "192.168.1.1",
+        "x": 510,
+        "y": 142,
+        "kind": "router"
+      },
+      {
+        "name": "Webサーバ",
+        "sub": "203.0.113.20",
+        "x": 680,
+        "y": 142,
+        "kind": "server"
+      }
+    ],
+    "steps": [
+      {
+        "from": 0,
+        "to": 1,
+        "label": "ARP Request",
+        "explain": "PCは203.0.113.20のWebサーバへデータを送りたい。まず自分の192.168.1.10/24と相手のIPアドレスを比較すると、相手は別のネットワークにいると分かる。\n別ネットワークに直接フレームを届けることはできないので、まず出口となるルータ（デフォルトゲートウェイ、192.168.1.1）へ送る必要がある。まだルータのMACアドレスを知らないため、「192.168.1.1のMACアドレスを教えて！」とLAN全員宛てにARP Requestを送る。",
+        "fields": [
+          "宛先MAC=FF:FF:FF:FF:FF:FF",
+          "送信元IP=192.168.1.10",
+          "問い合わせIP=192.168.1.1"
+        ],
+        "state": "PC: ゲートウェイのMACが未登録"
+      },
+      {
+        "from": 1,
+        "to": 2,
+        "label": "ARP Request を転送",
+        "explain": "スイッチはPCから受け取ったイーサネットフレームを調べる。宛先MACがFF:FF:FF:FF:FF:FFなら、LAN内の全員宛てという意味だよ。このような送信方法をブロードキャストと呼ぶ。\nスイッチは受け取ったポートを除いて、同じVLANのポートへコピーを送る。さらに送信元MACを見て「このPCはこの接続口の先にいる」と記録する。ルータにも問い合わせが届く。",
+        "fields": [
+          "EtherType=0x0806",
+          "操作=ARP Request"
+        ],
+        "state": "SW: PCのMAC → PC側ポート"
+      },
+      {
+        "from": 2,
+        "to": 1,
+        "label": "ARP Reply",
+        "explain": "ルータはARP Requestの問い合わせ先IPが自分の192.168.1.1と一致していることを確認する。そこで「そのIPは私だよ。MACは02:00:00:00:00:01だよ」とARP Replyを作る。\n今度は全員に聞く必要はない。問い合わせに含まれていたPCのMACアドレスを宛先にして、PCだけに回答する（ユニキャスト）。この回答をスイッチはPCへ中継する。",
+        "fields": [
+          "送信元MAC=02:00:00:00:00:01",
+          "宛先MAC=PCのMAC",
+          "送信元IP=192.168.1.1"
+        ],
+        "state": "SW: ルータのMAC → ルータ側ポート"
+      },
+      {
+        "from": 1,
+        "to": 0,
+        "label": "ARP Reply を転送",
+        "explain": "PCはARP Replyを受け取り、192.168.1.1というIPアドレスとルータのMACアドレスの組を保存する。この一時的な対応表をARPキャッシュと呼ぶ。\n次回も同じゲートウェイに送るなら、対応が有効な間はARP Requestを繰り返す必要がない。これで外部へ送るためのイーサネットフレームを組み立てられるようになったよ。",
+        "fields": [
+          "操作=ARP Reply",
+          "IP=192.168.1.1",
+          "MAC=02:00:00:00:00:01"
+        ],
+        "state": "PC: 192.168.1.1 → 02:00:00:00:00:01"
+      },
+      {
+        "from": 0,
+        "to": 1,
+        "label": "IPパケット送信",
+        "explain": "ここでようやく本来のデータを送る。IPパケットの宛先IPは最終目的地であるWebサーバ（203.0.113.20）。一方、そのパケットを包むイーサネットフレームの宛先MACはルータのMACになる。\nIPは最終的にどこへ届けるか、MACは今いるLANで次に誰へ渡すかを指定する。外部サーバと直接つながっていなくても通信できるのは、この違いがあるからだよ。",
+        "fields": [
+          "宛先IP=203.0.113.20",
+          "宛先MAC=02:00:00:00:00:01"
+        ],
+        "state": "PC: 次ホップへ送信可能"
+      },
+      {
+        "from": 1,
+        "to": 2,
+        "label": "フレーム転送",
+        "explain": "スイッチはフレームに書かれた宛先MACを見て、MACアドレステーブルを検索する。先ほどのARP ReplyでルータのMACを学習済みなので、ルータ側の接続口だけに送ればよい。\nスイッチはこのとき、Webサーバの宛先IPを使って経路を決めているわけではない。L2スイッチの通常の仕事は、MACアドレスを見て同じLAN内でフレームを中継することだよ。",
+        "fields": [
+          "宛先MAC=02:00:00:00:00:01",
+          "宛先IP=203.0.113.20"
+        ],
+        "state": "SW: 既知のユニキャスト"
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "label": "ルーティング",
+        "explain": "ルータは受け取ったフレームからIPパケットを取り出し、宛先IPの203.0.113.20をルーティングテーブルで調べる。次にどの経路へ出すかを決め、TTL（転送可能な残り回数）を1減らす。\n次のネットワークで必要なリンク層のヘッダを付け直して転送する。通常のルーティングでは最終宛先IPは同じまま。図では途中のルータなどを省略しているよ。",
+        "fields": [
+          "宛先IP=203.0.113.20",
+          "TTL=1減少",
+          "L2ヘッダ=次のリンク用"
+        ],
+        "state": "ARPとルーティングは別の処理"
+      }
+    ],
+    "quiz": [
+      "外部Webサーバへ送る最初のフレームの宛先MACは？",
+      [
+        "Webサーバ",
+        "デフォルトゲートウェイ",
+        "DNSサーバ"
+      ],
+      1,
+      "同一LAN上の次ホップのMACを指定します。"
+    ],
+    "intro": "IPアドレスは相手のネットワーク上の住所。MACアドレスは、LAN内でフレームを届ける機器の宛先だよ。PCがデータを送るには両方が必要だけど、相手のIPだけしか知らない場合もある。そこでARP（Address Resolution Protocol）を使って、同じLAN内の機器のIPアドレスに対応するMACアドレスを調べる。今回は外部Webサーバにアクセスするところを見てみよう。",
+    "takeaway": "別のLANへ送るときは、相手のIPアドレスを変えずに、最初のフレームの宛先MACアドレスをデフォルトゲートウェイにする。ARPとルーティングは別々の仕事。"
+  },
+  {
+    "id": "switch",
+    "cat": "L2 · 基礎",
+    "title": "スイッチ — MACアドレス学習",
+    "short": "MACアドレステーブル",
+    "summary": "スイッチは送信元MACを学習し、宛先MACを参照して転送先を決めます。",
+    "scope": "物理リンク。テーブルは初期状態で空。時間経過による消去はこのモデルでは行いません。",
+    "nodes": [
+      {
+        "name": "PC A",
+        "sub": "MAC A",
+        "x": 115,
+        "y": 70,
+        "kind": "pc"
+      },
+      {
+        "name": "SW",
+        "sub": "L2スイッチ",
+        "x": 380,
+        "y": 140,
+        "kind": "switch"
+      },
+      {
+        "name": "PC B",
+        "sub": "MAC B",
+        "x": 650,
+        "y": 70,
+        "kind": "pc"
+      },
+      {
+        "name": "PC C",
+        "sub": "MAC C",
+        "x": 380,
+        "y": 242,
+        "kind": "pc"
+      }
+    ],
+    "steps": [
+      {
+        "from": 0,
+        "to": 1,
+        "label": "A → B",
+        "explain": "PC AからPC Bへフレームを送ろう。ここではAがBのMACアドレスをすでに知っていて、スイッチだけがまだBの場所を知らない状態だよ。\nスイッチがポート1でフレームを受信すると、まず送信元MACのAを確認し、「Aはポート1の先」とMACアドレステーブルに記録する。宛先Bは表にないので、次にどこへ送るかが問題になる。",
+        "fields": [
+          "送信元MAC=A",
+          "宛先MAC=B",
+          "入力ポート=1"
+        ],
+        "state": "MAC表: A→1 / B→未登録"
+      },
+      {
+        "from": 1,
+        "to": 2,
+        "label": "未知ユニキャストの転送①",
+        "explain": "スイッチにはまだBがつながっているポートが分からない。そこで受信したポート1以外の、同じVLANのポートにフレームをコピーして送る。この動作をフラッディングと呼ぶ。\nなお、フレームの宛先MACはBのままだよ。全員宛てのMACに書き換えるブロードキャストとは違う。これならBがどのポートにいても届く。",
+        "fields": [
+          "宛先MAC=B",
+          "出力ポート=2"
+        ],
+        "state": "MAC表: A→1"
+      },
+      {
+        "from": 1,
+        "to": 3,
+        "label": "未知ユニキャストの転送②",
+        "explain": "同じフラッディングによってPC Cにもフレームが届く（画面では分かりやすく順番に表示している）。しかし宛先MACはBなので、通常のPC Cは自分宛てではないと判断して破棄する。\nスイッチはBからまだ何も受け取っていないため、Bの場所は学習できていない。学習に使うのは受信したフレームの送信元MACだよ。",
+        "fields": [
+          "宛先MAC=B",
+          "出力ポート=3"
+        ],
+        "state": "MAC表: A→1"
+      },
+      {
+        "from": 2,
+        "to": 1,
+        "label": "B → A",
+        "explain": "今度はPC BがAに返信する。スイッチはポート2から来たフレームの送信元MACがBであることを見て、「Bはポート2の先」と記録する。\nこれでMACアドレステーブルにAとBの両方が登録された。返信フレームの宛先はAなので、スイッチはすでに学習しているAの場所を検索できる。",
+        "fields": [
+          "送信元MAC=B",
+          "宛先MAC=A"
+        ],
+        "state": "MAC表: A→1 / B→2"
+      },
+      {
+        "from": 1,
+        "to": 0,
+        "label": "既知ユニキャスト",
+        "explain": "宛先MACのAがテーブルにあり、ポート1の先にいることが分かっている。つまり今回は全ポートへコピーする必要がなく、ポート1だけへ送れる。この1対1の転送を既知ユニキャストと呼ぶ。\nPC Cには余計なフレームが届かないので、必要のないポートで帯域を消費せずに済む。",
+        "fields": [
+          "宛先MAC=A",
+          "出力ポート=1"
+        ],
+        "state": "MAC表: A→1 / B→2"
+      },
+      {
+        "from": 0,
+        "to": 1,
+        "label": "再び A → B",
+        "explain": "Aがもう一度Bへデータを送る。前の送信と同じくフレームの送信元MACはA、宛先MACはBだけれど、今度はスイッチの内部状態が変わっている。\n前回と比べてMACアドレステーブルを見てみよう。最初はBが未登録だったけれど、Bの返信によってポート2が分かっている。",
+        "fields": [
+          "送信元MAC=A",
+          "宛先MAC=B"
+        ],
+        "state": "MAC表: A→1 / B→2"
+      },
+      {
+        "from": 1,
+        "to": 2,
+        "label": "Bのみに転送",
+        "explain": "スイッチは宛先Bの登録を確認して、ポート2だけにフレームを転送する。最初のフラッディングとは違い、PC Cのポートには送らない。\nつまりスイッチが効率よく中継できるのは、受信するたびに送信元MACと受信ポートを覚えているから。実機では古い動的エントリが消えることもあるけれど、この教材では時間経過による消去は行わない。",
+        "fields": [
+          "宛先MAC=B",
+          "出力ポート=2"
+        ],
+        "state": "MAC表: A→1 / B→2"
+      }
+    ],
+    "quiz": [
+      "MACアドレステーブルを学習する際に見るのは？",
+      [
+        "送信元MAC",
+        "宛先MAC",
+        "宛先IP"
+      ],
+      0,
+      "受信フレームの送信元MACと受信ポートを対応付けます。"
+    ],
+    "intro": "スイッチはLANケーブルでつながった複数の機器の間で、イーサネットフレームを中継する機器だよ。全員に毎回コピーを送っていたら無駄な通信が増えるよね。そこでスイッチは、どのMACアドレスの機器がどの接続口（ポート）にいるかを覚える。今回は、まだ誰の場所も覚えていないスイッチから始めよう。",
+    "takeaway": "MACアドレステーブルの学習に使うのは送信元MAC。転送先を決めるのは宛先MAC。"
+  },
+  {
+    "id": "dhcp",
+    "cat": "L7 · アドレス設定",
+    "title": "DHCP — IPアドレスの自動取得",
+    "short": "DHCP / DORA",
+    "summary": "IPアドレスを持っていない端末も、ブロードキャストから設定を取得できます。",
+    "scope": "同一LAN内の論理メッセージ。初回取得時のDORA。Offer/ACKをブロードキャストする例。",
+    "nodes": [
+      {
+        "name": "新規PC",
+        "sub": "IP未設定",
+        "x": 150,
+        "y": 142,
+        "kind": "pc"
+      },
+      {
+        "name": "DHCPサーバ",
+        "sub": "192.168.1.2",
+        "x": 610,
+        "y": 142,
+        "kind": "server"
+      }
+    ],
+    "steps": [
+      {
+        "from": 0,
+        "to": 1,
+        "label": "DHCP Discover",
+        "explain": "PCをケーブルにつないだばかりで、自分のIPもDHCPサーバのIPも分からない。そこで送信元IPに0.0.0.0、宛先IPに255.255.255.255を設定し、LAN内に「IPアドレスを貸してくれるサーバはいますか？」と呼びかける。\nDHCPではこのメッセージをDiscoverと呼ぶ。UDPのポート68がクライアント、67がサーバ側。通常のIP未設定状態でも、この特別な通信でサーバを探せるよ。",
+        "fields": [
+          "送信元IP=0.0.0.0",
+          "宛先IP=255.255.255.255",
+          "UDP=68 → 67"
+        ],
+        "state": "PC: IP未設定"
+      },
+      {
+        "from": 1,
+        "to": 0,
+        "label": "DHCP Offer",
+        "explain": "DHCPサーバがDiscoverを受け取り、管理しているアドレスの候補から192.168.1.100を選ぶ。「このIPとサブネットマスクを使いませんか？」という提案を返すのがOfferだよ。\n同じLAN内に複数のDHCPサーバがいれば、複数のOfferが返ることもある。この時点ではまだPCがそのアドレスを正式に使い始めたわけではない。",
+        "fields": [
+          "yiaddr=192.168.1.100",
+          "UDP=67 → 68",
+          "Subnet Mask=255.255.255.0"
+        ],
+        "state": "PC: 提案を受領（まだ確定ではない）"
+      },
+      {
+        "from": 0,
+        "to": 1,
+        "label": "DHCP Request",
+        "explain": "PCは受け取ったOfferの中から使いたいものを選ぶ。選んだIPアドレスと、その提案を出したDHCPサーバを明示して「これを貸してください」とRequestを送る。\n初回の割当ではこの要求もブロードキャストされるので、選ばれなかった他のDHCPサーバにも結果が伝わる。サーバは希望されたIPを割り当てられるか確認する。",
+        "fields": [
+          "Requested IP=192.168.1.100",
+          "Server Identifier=192.168.1.2",
+          "UDP=68 → 67"
+        ],
+        "state": "サーバ: 選択されたIPの割当処理"
+      },
+      {
+        "from": 1,
+        "to": 0,
+        "label": "DHCP ACK",
+        "explain": "サーバが割当を承認すると、DHCP ACK（Acknowledgment：確認応答）を送る。ここでIPアドレスやサブネットマスクだけでなく、外部へ通信するためのデフォルトゲートウェイ、名前解決に使うDNSサーバなども取得できる。\nリース時間はIPを借りられる期間で、この例は24時間。PCは必要なアドレス競合確認などをして設定を使い始め、期限前には更新を試みるよ。",
+        "fields": [
+          "yiaddr=192.168.1.100",
+          "Router=192.168.1.1",
+          "DNS=192.168.1.2",
+          "Lease Time=86400秒（例）"
+        ],
+        "state": "PC: IP・マスク・GW・DNS設定を取得"
+      }
+    ],
+    "quiz": [
+      "DHCPでDNSサーバのアドレスも受け取れる？",
+      [
+        "受け取れる",
+        "IPアドレスだけ"
+      ],
+      0,
+      "DHCPオプションでDNSサーバ、デフォルトゲートウェイなども配布できます。"
+    ],
+    "intro": "PCをネットワークにつなぐには、自分のIPアドレスだけでなく、サブネットマスク、ルータ、DNSサーバなどの設定が必要だよ。何百台ものPCに手作業で設定するのは大変。DHCP（Dynamic Host Configuration Protocol）は、これらの設定をサーバから自動取得する仕組み。IP未設定の新しいPCが、どうやって最初のIPを手に入れるのか見てみよう。",
+    "takeaway": "Discover → Offer → Request → ACK（DORA）。IPの提案と正式な割当は別の段階。"
+  },
+  {
+    "id": "dns",
+    "cat": "L7 · 名前解決",
+    "title": "DNS — 名前からIPアドレスへ",
+    "short": "キャッシュDNS / 権威DNS",
+    "summary": "PCは再帰リゾルバに問い合わせ、リゾルバがDNS階層をたどって答えを探します。",
+    "scope": "論理メッセージ。キャッシュなしの例。実際のリゾルバは途中の委任情報もキャッシュします。",
+    "nodes": [
+      {
+        "name": "PC",
+        "sub": "スタブリゾルバ",
+        "x": 100,
+        "y": 140,
+        "kind": "pc"
+      },
+      {
+        "name": "再帰DNS",
+        "sub": "キャッシュDNS",
+        "x": 350,
+        "y": 140,
+        "kind": "server"
+      },
+      {
+        "name": "ルートDNS",
+        "sub": ".",
+        "x": 635,
+        "y": 55,
+        "kind": "server"
+      },
+      {
+        "name": "TLD DNS",
+        "sub": ".com",
+        "x": 635,
+        "y": 140,
+        "kind": "server"
+      },
+      {
+        "name": "権威DNS",
+        "sub": "example.com",
+        "x": 635,
+        "y": 225,
+        "kind": "server"
+      }
+    ],
+    "steps": [
+      {
+        "from": 0,
+        "to": 1,
+        "label": "再帰問い合わせ",
+        "explain": "ブラウザで www.example.com を入力したPCは、まず名前をIPアドレスに変換したい。PC側の簡易的なDNSクライアント（スタブリゾルバ）は、設定されている再帰DNSサーバに「この名前のIPv4アドレスを教えて」と問い合わせる。\nQTYPE=AはIPv4アドレスのレコードを求めるという意味。RD=1は、必要なら他のDNSサーバをたどって答えを探してほしいという指定。今回はキャッシュに答えがない。",
+        "fields": [
+          "QNAME=www.example.com",
+          "QTYPE=A",
+          "RD=1"
+        ],
+        "state": "キャッシュ: ミス"
+      },
+      {
+        "from": 1,
+        "to": 2,
+        "label": "ルートへ問い合わせ",
+        "explain": "再帰DNSサーバは最初にルートDNSへ問い合わせる。ドメイン名は右側から階層になっており、www.example.com. の末尾の点にあたるルートが一番上の階層だよ。\nルートDNSは世界中のWebサーバのIPを全部知っているわけではない。ルートがどの階層のDNSを案内するかを確認するため、ここでは名前全体で問い合わせる。",
+        "fields": [
+          "QNAME=www.example.com",
+          "QTYPE=A",
+          "RD=0"
+        ],
+        "state": "再帰DNS: 委任先を探索"
+      },
+      {
+        "from": 2,
+        "to": 1,
+        "label": "ルートから委任情報",
+        "explain": "ルートDNSが「.comを担当するDNSサーバはこちらです」と返す。これを委任情報（Referral）と呼ぶ。NSレコードは、そのゾーンのDNS情報を提供するサーバ名を示す。必要に応じ、そのサーバのIP情報（glue）も渡されるよ。\nまだ欲しいWebサーバのIPは分からないけれど、次に聞く場所が判明した。再帰DNSはその案内先に問い合わせる。",
+        "fields": [
+          "Authority=NS for .com",
+          "Additional=必要なglue等"
+        ],
+        "state": "再帰DNS: .com の委任情報"
+      },
+      {
+        "from": 1,
+        "to": 3,
+        "label": "TLDへ問い合わせ",
+        "explain": "再帰DNSは教えてもらった.comのDNSサーバに同じ名前について尋ねる。TLDはTop Level Domainの略で、.com、.jpなどルートのすぐ下の階層を指す。\n.comのDNSサーバは.com配下のすべてのWebサイトのIPを管理するのではなく、example.comという名前の範囲を担当するサーバを案内できる。",
+        "fields": [
+          "QNAME=www.example.com",
+          "QTYPE=A"
+        ],
+        "state": "再帰DNS: example.comの委任先を探索"
+      },
+      {
+        "from": 3,
+        "to": 1,
+        "label": "TLDから委任情報",
+        "explain": ".comのDNSサーバから「example.comの情報はこの権威DNSサーバが管理しています」という委任情報が返ってくる。権威DNSは担当ゾーン（管理する名前の範囲）の正式なデータを提供するDNSサーバだよ。\nこれで再帰DNSは、目的地であるexample.comの権威DNSへ聞きに行ける。PC自身はこの探索を行わず、最初の再帰DNSへの問い合わせの結果を待っている。",
+        "fields": [
+          "Authority=NS for example.com"
+        ],
+        "state": "再帰DNS: example.comの委任情報"
+      },
+      {
+        "from": 1,
+        "to": 4,
+        "label": "権威DNSへ問い合わせ",
+        "explain": "再帰DNSはexample.comの権威DNSサーバに「www.example.comのAレコードは何ですか？」と問い合わせる。Aレコードはドメイン名とIPv4アドレスを対応付けるDNSデータだよ。\nこれまでのルート・TLDへの問い合わせは、正しい問い合わせ先を探すためのものだった。いよいよ担当する権威DNSから正式な答えを受け取る段階になる。",
+        "fields": [
+          "QNAME=www.example.com",
+          "QTYPE=A"
+        ],
+        "state": "再帰DNS: Aレコードを探索"
+      },
+      {
+        "from": 4,
+        "to": 1,
+        "label": "権威応答",
+        "explain": "権威DNSが www.example.com のAレコードとして203.0.113.20を返す。AA=1はこの応答が権威のある回答であることを示すフラグ。さらにTTLは、取得したデータをキャッシュとして利用できる時間を示すよ。\n再帰DNSは答えを一時保存する。例では300秒なので、その範囲内で同じ名前を問い合わせられれば、毎回ルートから探さなくても済む。",
+        "fields": [
+          "Answer=203.0.113.20",
+          "AA=1",
+          "TTL=300秒（例）"
+        ],
+        "state": "キャッシュ: www.example.com → 203.0.113.20"
+      },
+      {
+        "from": 1,
+        "to": 0,
+        "label": "PCに応答",
+        "explain": "再帰DNSがPCに203.0.113.20を返す。PCはようやくWebサーバへ向けたIP通信を始められる。RA=1はサーバが再帰問い合わせの処理に対応しているという意味だよ。\n次の利用者が同じ名前を問い合わせた場合、再帰DNSが持つ有効なキャッシュからすぐ答えられる。名前解決と、そのIPに対する実際のWeb通信は別の処理だよ。",
+        "fields": [
+          "Answer=203.0.113.20",
+          "RA=1",
+          "AA=0（この例）"
+        ],
+        "state": "PC: 名前解決完了"
+      }
+    ],
+    "quiz": [
+      "通常、PCに代わってルートやTLDをたどるのは？",
+      [
+        "権威DNS",
+        "再帰DNS",
+        "スイッチ"
+      ],
+      1,
+      "再帰DNSが反復問い合わせを行い、得られた情報をキャッシュします。"
+    ],
+    "intro": "Webサイトを開くとき、私たちは名前を入力するけれど、IPネットワークで実際に通信するには宛先のIPアドレスが必要だよ。DNSは名前とIPアドレスなどの情報を対応付ける仕組み。世界中の名前を1台で管理するのではなく、階層的に分担している。今回は www.example.com のIPv4アドレスを、まだ誰も答えをキャッシュしていない状態から探そう。",
+    "takeaway": "再帰DNSは答えを探してキャッシュする役。権威DNSは担当するゾーンの正式なDNSデータを提供する役。"
+  },
+  {
+    "id": "tcp",
+    "cat": "L4 · トランスポート",
+    "title": "TCP — 3ウェイハンドシェイク",
+    "short": "SYN / ACK / SEQ",
+    "summary": "互いの初期シーケンス番号を交換し、双方向の通信を確立します。",
+    "scope": "論理メッセージ。TCPオプション、再送などは省略。SEQは例示の絶対値です。",
+    "nodes": [
+      {
+        "name": "クライアント",
+        "sub": "192.0.2.10:51000",
+        "x": 150,
+        "y": 142,
+        "kind": "pc"
+      },
+      {
+        "name": "サーバ",
+        "sub": "203.0.113.20:443",
+        "x": 610,
+        "y": 142,
+        "kind": "server"
+      }
+    ],
+    "steps": [
+      {
+        "from": 0,
+        "to": 1,
+        "label": "SYN",
+        "explain": "TCPでデータを送るには、送信したバイトがどこから始まるのかを両者が知る必要がある。そこでクライアントが自分の初期シーケンス番号（SEQ）を1000に決め、接続を開始したいことを示すSYNを送る。\nSEQはデータのバイトに付ける番号。SYN自体はデータを持たないが番号を1つ消費するため、クライアントの最初のデータの番号は1001になる。",
+        "fields": [
+          "Flags=SYN",
+          "SEQ=1000",
+          "ACK=無効",
+          "データ長=0"
+        ],
+        "state": "Client: SYN-SENT / Server: LISTEN"
+      },
+      {
+        "from": 1,
+        "to": 0,
+        "label": "SYN + ACK",
+        "explain": "サーバはSYNを受け取ると、自分も初期シーケンス番号を9000に決め、SYNとACKの両方のフラグを付けて返信する。\nACK=1001は「あなたのSYNを受け取ったので、次は1001から送ってほしい」という意味。さらにサーバ側のSYNも番号を1つ消費する。クライアントとは別々の番号が管理される点に注意しよう。",
+        "fields": [
+          "Flags=SYN, ACK",
+          "SEQ=9000",
+          "ACK=1001",
+          "データ長=0"
+        ],
+        "state": "Server: SYN-RECEIVED"
+      },
+      {
+        "from": 0,
+        "to": 1,
+        "label": "ACK",
+        "explain": "クライアントはサーバのSYNを受け取ったので、ACK=9001を返す。「あなたの初期番号9000を確認した。次は9001を待っているよ」という通知だね。\nこのACKにはデータもSYNも含まれないため、クライアント自身のSEQは1001のまま。サーバに届けば双方が最初の番号を確認でき、TCP接続が確立する。",
+        "fields": [
+          "Flags=ACK",
+          "SEQ=1001",
+          "ACK=9001",
+          "データ長=0"
+        ],
+        "state": "双方: ESTABLISHED"
+      },
+      {
+        "from": 0,
+        "to": 1,
+        "label": "データ送信",
+        "explain": "接続確立後、クライアントが100バイトのデータを送る。SEQ=1001なのでデータの先頭バイトは1001、最後のバイトは1100になる。\nTCPでは単にパケットを数えるのではなく、データをバイト単位で数える。次に新しいデータを送るならSEQは1101。これによってデータが途中で抜けた場合にも、相手はどこまで受け取れたかを伝えられるよ。",
+        "fields": [
+          "Flags=ACK",
+          "SEQ=1001",
+          "ACK=9001",
+          "データ長=100"
+        ],
+        "state": "Client: 次に送るSEQ=1101"
+      },
+      {
+        "from": 1,
+        "to": 0,
+        "label": "受信確認",
+        "explain": "サーバが100バイトすべてを順番どおりに受け取ると、ACK=1101を返信する。これは最後に受け取った1100ではなく、次に欲しいバイトの番号だよ。\nこの確認応答によってクライアントはデータが1100まで受信されたと判断できる。もし途中のデータが失われた場合は、TCPの再送などの仕組みによって受信を回復しようとする。",
+        "fields": [
+          "Flags=ACK",
+          "SEQ=9001",
+          "ACK=1101",
+          "データ長=0"
+        ],
+        "state": "100バイトの受信確認完了"
+      }
+    ],
+    "quiz": [
+      "SEQ=1001から100バイト受信した次のACK番号は？",
+      [
+        "1100",
+        "1101",
+        "1002"
+      ],
+      1,
+      "ACK番号は次に受信したいバイトの番号です。"
+    ],
+    "intro": "IPだけでは、送ったデータが届くことや順番どおりに届くことは保証されない。TCPは通信の両端で番号を管理し、受領の確認や再送などを行うことで、信頼できるバイト列の通信を提供するよ。通信を始める前に、まず双方が送信番号の初期値を確認する。接続開始時の3つのメッセージの交換を、3ウェイハンドシェイクと呼ぶよ。",
+    "takeaway": "SYNは通信開始時の番号を1つ消費する。ACKは相手から次に受け取りたい番号を表す。"
+  },
+  {
+    "id": "tls",
+    "cat": "L5–7 · セキュリティ",
+    "title": "TLS 1.3 — 暗号化通信の開始",
+    "short": "TLS / 証明書 / 鍵交換",
+    "summary": "鍵交換、サーバ認証、ハンドシェイク確認を経て、通信を暗号化します。",
+    "scope": "TCP確立済み・TLS 1.3の通常のフルハンドシェイク。PSK、0-RTT、クライアント認証は省略。",
+    "nodes": [
+      {
+        "name": "クライアント",
+        "sub": "ブラウザ",
+        "x": 150,
+        "y": 142,
+        "kind": "pc"
+      },
+      {
+        "name": "サーバ",
+        "sub": "HTTPS",
+        "x": 610,
+        "y": 142,
+        "kind": "server"
+      }
+    ],
+    "steps": [
+      {
+        "from": 0,
+        "to": 1,
+        "label": "ClientHello",
+        "explain": "ブラウザは、TCP接続の先にあるサーバと暗号化通信を始めたい。まず「TLS 1.3に対応しています。この暗号方式が使えます」という候補をClientHelloで送る。\n同時に、ブラウザが作った鍵交換用の秘密値から計算した公開値（key_share）も送る。秘密値そのものはネットワークには流さないよ。暗号方式の選択や鍵の共有はここから始まる。",
+        "fields": [
+          "supported_versions=TLS 1.3",
+          "key_share=クライアント公開値",
+          "cipher_suites=候補一覧"
+        ],
+        "state": "まだハンドシェイク鍵は未確立"
+      },
+      {
+        "from": 1,
+        "to": 0,
+        "label": "ServerHello",
+        "explain": "サーバは候補から使うTLSバージョンと暗号スイートを選び、ServerHelloで通知する。サーバ側も秘密値を作り、対応する鍵交換用の公開値を返す。\n互いに相手から受け取った公開値と自分だけが知る秘密値を使うと、同じ共有秘密を計算できる。ここからハンドシェイク用の暗号鍵を導出する。鍵交換だけではまだサーバが本物かの確認は終わっていないよ。",
+        "fields": [
+          "selected_version=TLS 1.3",
+          "key_share=サーバ公開値",
+          "cipher_suite=選択結果"
+        ],
+        "state": "双方: ハンドシェイク用暗号鍵を導出可能"
+      },
+      {
+        "from": 1,
+        "to": 0,
+        "label": "EncryptedExtensions",
+        "explain": "ここからは、先ほど作ったハンドシェイク用の鍵でサーバの主要なハンドシェイクメッセージを暗号化する。第三者がネットワークを盗み見ても内容をそのまま読むことはできない。\nEncryptedExtensionsは、例えばTLSの上でHTTP/2を使うかなどの追加の選択結果をブラウザへ通知するメッセージ。暗号化と相手の認証は別だという点が重要だよ。",
+        "fields": [
+          "保護=サーバのハンドシェイク鍵",
+          "例=ALPN"
+        ],
+        "state": "暗号化は開始済み・認証はまだ確認中"
+      },
+      {
+        "from": 1,
+        "to": 0,
+        "label": "Certificate",
+        "explain": "ブラウザは、暗号化できても相手が偽物なら困るよね。そこでサーバが自分の証明書を送る。証明書には対象のホスト名、公開鍵、有効期間などが含まれ、認証局（CA）の署名によって内容が保証される。\nブラウザは信頼している認証局までの証明書のつながりや、アクセスしたホスト名との一致、有効期間を確認する。証明書自体を受け取っただけでは、本当に対応する秘密鍵を持っているかは未確認だよ。",
+        "fields": [
+          "証明書=サーバ証明書＋必要な中間証明書",
+          "公開鍵=サーバ認証用公開鍵"
+        ],
+        "state": "証明書の信頼性を検証"
+      },
+      {
+        "from": 1,
+        "to": 0,
+        "label": "CertificateVerify",
+        "explain": "証明書は第三者も入手できるので、偽物が本物の証明書だけをコピーして送る可能性がある。そこでサーバは、証明書の公開鍵に対応する自分だけの秘密鍵を使い、ここまでのハンドシェイク内容と結び付いた署名を作る。\nブラウザは証明書に含まれる公開鍵で署名を検証する。正しければ、証明書の秘密鍵を実際に持つ相手だと確認できる。鍵交換用の公開値と証明書の公開鍵は目的が異なるよ。",
+        "fields": [
+          "signature=ハンドシェイクに対する署名",
+          "signature_algorithm=署名方式"
+        ],
+        "state": "証明書の秘密鍵保有を確認"
+      },
+      {
+        "from": 1,
+        "to": 0,
+        "label": "Server Finished",
+        "explain": "Server Finishedは、共有した鍵から作った専用の鍵と、これまでのハンドシェイクメッセージの記録を使った検証値だよ。ブラウザも同じ計算をして、受け取った値と一致するか確認する。\n一致すれば、サーバが正しい鍵を持っていて、双方の記録が一致していることを確認できる。ここからアプリケーションデータ用の暗号鍵も作れるようになる。",
+        "fields": [
+          "verify_data=Finished検証値"
+        ],
+        "state": "双方: アプリケーション用鍵を導出可能"
+      },
+      {
+        "from": 0,
+        "to": 1,
+        "label": "Client Finished",
+        "explain": "今度はクライアント側からもFinishedを送る。サーバはクライアント側の鍵とハンドシェイク記録を使って検証する。正しく確認できれば、双方でハンドシェイク内容が一致していることが確かめられるよ。\nこの例は通常のサーバ認証なので、クライアントの証明書は交換していない。利用者本人を確認するログイン処理などはまた別の話になる。",
+        "fields": [
+          "verify_data=Finished検証値"
+        ],
+        "state": "通常のハンドシェイク完了"
+      },
+      {
+        "from": 0,
+        "to": 1,
+        "label": "Application Data",
+        "explain": "ハンドシェイクが完了したので、ブラウザはHTTPリクエストなどの実際のデータを送れる。ここでは鍵交換から導出したアプリケーション用の対称鍵を使って、データを暗号化し、改ざんも検出できるようにする。\n証明書の公開鍵でHTTPリクエスト全体を暗号化するわけではないよ。TLSの暗号化とサーバ認証を組み合わせたHTTP通信がHTTPSだね。",
+        "fields": [
+          "保護=クライアントのアプリケーション用鍵",
+          "内容=暗号化されたHTTP等"
+        ],
+        "state": "HTTPS通信中"
+      }
+    ],
+    "quiz": [
+      "TLS 1.3でサーバの証明書公開鍵は主に何に使う？",
+      [
+        "通信データ全体を直接暗号化",
+        "CertificateVerifyの署名検証",
+        "IPアドレスの取得"
+      ],
+      1,
+      "通常のTLS 1.3では鍵交換と署名による認証は別の役割です。"
+    ],
+    "intro": "HTTPSを安全に使うには、①第三者に通信内容を読まれないこと、②通信相手が本物であること、③内容が途中で書き換えられていないことが必要だよ。TLSは暗号鍵の共有と、証明書・電子署名によるサーバ認証などを組み合わせて実現する。TCP接続を開始した後、ブラウザが本物のサーバと安全に話せるようになるまでを追いかけよう。",
+    "takeaway": "鍵交換は暗号鍵を作るため。証明書と署名は相手を認証するため。TLS 1.3では役割が分かれている。"
+  },
+  {
+    "id": "nat",
+    "cat": "L3 / L4 · 境界",
+    "title": "NAPT — IPとポートの変換",
+    "short": "NAT / NAPT / PAT",
+    "summary": "複数の内部端末が1つの外部IPアドレスを共有するために、IPとポートを変換します。",
+    "scope": "物理経路の模式図。TCPの送信元変換と対応表による戻り通信の例。",
+    "nodes": [
+      {
+        "name": "PC A",
+        "sub": "192.168.1.10",
+        "x": 100,
+        "y": 70,
+        "kind": "pc"
+      },
+      {
+        "name": "PC B",
+        "sub": "192.168.1.11",
+        "x": 100,
+        "y": 215,
+        "kind": "pc"
+      },
+      {
+        "name": "NAPTルータ",
+        "sub": "198.51.100.5",
+        "x": 380,
+        "y": 142,
+        "kind": "router"
+      },
+      {
+        "name": "Webサーバ",
+        "sub": "203.0.113.20:443",
+        "x": 650,
+        "y": 142,
+        "kind": "server"
+      }
+    ],
+    "steps": [
+      {
+        "from": 0,
+        "to": 2,
+        "label": "Aの外向き通信",
+        "explain": "PC Aは192.168.1.10というプライベートIPを使っている。外部のWebサーバ203.0.113.20:443と通信するため、自分の通信の送信元ポートとして50000を使う。\nしかしプライベートIPはそのままインターネットで経路制御されないので、外向きのパケットはNAPTルータに渡して送信元を書き換えてもらう必要がある。まずAの通信がルータへ届く。",
+        "fields": [
+          "送信元=192.168.1.10:50000",
+          "宛先=203.0.113.20:443",
+          "Protocol=TCP"
+        ],
+        "state": "変換表: Aの通信を追加"
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "label": "Aの送信元変換",
+        "explain": "NAPTルータはAの送信元IPを、自分が外部側で使用する198.51.100.5に置き換える。さらに元の50000番を、ここでは空いている61001番に変換する。宛先IPとポートはWebサーバのままだよ。\n元の192.168.1.10:50000と変換後の198.51.100.5:61001の対応を変換表に記録してからパケットを送る。応答を元のPCに返すために必須の記録だよ。",
+        "fields": [
+          "送信元=198.51.100.5:61001",
+          "宛先=203.0.113.20:443"
+        ],
+        "state": "A: 192.168.1.10:50000 ↔ 198.51.100.5:61001"
+      },
+      {
+        "from": 1,
+        "to": 2,
+        "label": "Bの外向き通信",
+        "explain": "次にPC B（192.168.1.11）も、同じWebサーバの443番へ通信を開始する。PCは別々なので、偶然PC Aと同じ50000番を送信元ポートに選んでも問題ない。\nただしルータがAとBの両方を全く同じ外部IP・ポートの組に変換したら、同じ相手からの応答がどちら宛てか区別できなくなる。どう解決するか見てみよう。",
+        "fields": [
+          "送信元=192.168.1.11:50000",
+          "宛先=203.0.113.20:443"
+        ],
+        "state": "変換表: Bの通信も追加"
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "label": "Bの送信元変換",
+        "explain": "NAPTルータはPC Bに61002という別の外部ポートを割り当てる。その結果、外部から見るとAもBも198.51.100.5から通信しているが、Aは61001番、Bは61002番という違いができる。\n1つの外部IPアドレスを複数のPCで共有できるのは、IPアドレスだけでなくポート番号も変換するから。変換表にはプロトコルや通信先などの情報も用いられるよ。",
+        "fields": [
+          "送信元=198.51.100.5:61002",
+          "宛先=203.0.113.20:443"
+        ],
+        "state": "A↔61001 / B↔61002"
+      },
+      {
+        "from": 3,
+        "to": 2,
+        "label": "Aへの返信",
+        "explain": "Webサーバは、Aからの要求が198.51.100.5の61001番から届いたように見える。そこで返信パケットの宛先を198.51.100.5:61001に設定する。サーバは内部の192.168.1.10の存在を知る必要がない。\n返信がNAPTルータに届くと、ルータは宛先の外部IP・ポートなどを使って変換表を探し、Aの通信に対応していることを確認する。",
+        "fields": [
+          "送信元=203.0.113.20:443",
+          "宛先=198.51.100.5:61001"
+        ],
+        "state": "変換表からAの通信を特定"
+      },
+      {
+        "from": 2,
+        "to": 0,
+        "label": "宛先を逆変換",
+        "explain": "ルータは変換表から元の宛先192.168.1.10:50000を取り出し、応答パケットの宛先IPとポートを書き換えてPC Aに転送する。B宛ての61002番の応答なら、同じ仕組みでBに届けられる。\n従って内部PCにはいつも内部のIP・ポートを使った応答が届く。NAPTの本質は、外向きの変換と返信時の逆変換を対応付けることだよ。",
+        "fields": [
+          "送信元=203.0.113.20:443",
+          "宛先=192.168.1.10:50000"
+        ],
+        "state": "Aへ応答が届く"
+      }
+    ],
+    "quiz": [
+      "同じ外部IPを使うAとBを区別する主な情報は？",
+      [
+        "外部ポートなどの変換表",
+        "DNS名だけ",
+        "MACアドレスだけ"
+      ],
+      0,
+      "NAPTはIP、ポート、プロトコルなどの対応関係を管理します。"
+    ],
+    "intro": "家庭や会社では、内部のPCが192.168.x.xなどのプライベートIPアドレスを使うことが多い。でも、そのアドレスはインターネット上でそのまま経路制御されない。NAPT（Network Address Port Translation）は、ルータでIPアドレスとポート番号を変換し、複数のPCが1つの外部IPアドレスで通信できるようにする仕組みだよ。",
+    "takeaway": "NAPTルータは内部と外部のIP・ポートの対応を記録する。返信が来たらその記録を使って逆変換する。"
+  },
+  {
+    "id": "vlan",
+    "cat": "L2 · ネットワーク分割",
+    "title": "VLAN — 物理構成と論理構成",
+    "short": "VLAN / 802.1Q",
+    "summary": "同じスイッチを利用していても、VLANごとにブロードキャストドメインを分離できます。",
+    "scope": "物理リンク。アクセスポートはタグなし、トランクでVLAN 10と20をタグ付きで運ぶ構成例。",
+    "nodes": [
+      {
+        "name": "PC A",
+        "sub": "VLAN 10",
+        "x": 100,
+        "y": 65,
+        "kind": "pc"
+      },
+      {
+        "name": "SW 1",
+        "sub": "access / trunk",
+        "x": 310,
+        "y": 140,
+        "kind": "switch"
+      },
+      {
+        "name": "SW 2",
+        "sub": "trunk / access",
+        "x": 490,
+        "y": 140,
+        "kind": "switch"
+      },
+      {
+        "name": "PC B",
+        "sub": "VLAN 10",
+        "x": 670,
+        "y": 65,
+        "kind": "pc"
+      },
+      {
+        "name": "PC C",
+        "sub": "VLAN 20",
+        "x": 670,
+        "y": 235,
+        "kind": "pc"
+      }
+    ],
+    "steps": [
+      {
+        "from": 0,
+        "to": 1,
+        "label": "タグなしフレーム",
+        "explain": "PC Aが全員宛てのブロードキャストフレームを送る。PC AはVLAN 10用の接続口（アクセスポート）に接続されている。PCが送るフレーム自体には通常VLAN番号が付いていないよ。\n受け取ったSW1が設定を見て、このフレームはVLAN 10のものとして扱う。SW1はVLAN 10内だけに転送する必要がある。",
+        "fields": [
+          "宛先MAC=FF:FF:FF:FF:FF:FF",
+          "802.1Qタグ=なし",
+          "入力ポートのVLAN=10"
+        ],
+        "state": "SW1: VLAN 10内で転送"
+      },
+      {
+        "from": 1,
+        "to": 2,
+        "label": "トランク転送",
+        "explain": "SW1とSW2を結ぶケーブルは複数のVLANのフレームを運べるトランクポートで接続されている。1本のケーブルでVLAN 10もVLAN 20も運ぶため、受信側がどちらか識別できるようSW1は802.1Qタグを付ける。\nタグ内のVID（VLAN ID）を10に設定して送り出す。SW2はタグを読んで、VLAN 10のフレームだと分かる。",
+        "fields": [
+          "TPID=0x8100",
+          "VID=10",
+          "宛先MAC=ブロードキャスト"
+        ],
+        "state": "SW2: VLAN 10として処理"
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "label": "タグを外してBへ",
+        "explain": "SW2はVLAN 10の全員宛てフレームを受け取った。PC Bの接続口はVLAN 10のアクセスポートだから、PC Bへもコピーを送る必要がある。\nアクセスポートではタグを外して通常のイーサネットフレームとして送り出す。したがってPC BはPC Aと物理的に別のスイッチに接続されていても、同じVLANの通信を受け取れるよ。",
+        "fields": [
+          "VID=10（内部処理）",
+          "送出タグ=なし"
+        ],
+        "state": "PC B: 受信 / PC C: 受信しない"
+      },
+      {
+        "from": 2,
+        "to": 2,
+        "label": "VLAN 20には転送しない",
+        "explain": "PC CはPC Bと同じSW2につながっているけれど、接続口のVLANは20で異なっている。VLAN 10から来たブロードキャストをCへは転送しない。これをブロードキャストドメインの分離というよ。\nAからCへIP通信させたい場合は、ルータまたはL3スイッチでVLAN間のルーティングを行う必要がある。物理的につながっていることと、同じLANに所属することは別なんだね。",
+        "fields": [
+          "VLAN 10≠VLAN 20",
+          "出力先=VLAN 10のみ"
+        ],
+        "state": "ブロードキャストドメインを分離"
+      }
+    ],
+    "quiz": [
+      "VLAN 10のブロードキャストはVLAN 20に届く？",
+      [
+        "通常届かない",
+        "必ず届く"
+      ],
+      0,
+      "VLANごとにL2ブロードキャストドメインが分離されています。"
+    ],
+    "intro": "同じスイッチに接続した機器を、別々のLANに分けたいことがある。例えば総務部のPCと開発部のPCを分ける場合、部門ごとに物理スイッチを購入しなくても、VLAN（Virtual LAN）で論理的に分離できるよ。今回はVLAN 10とVLAN 20が設定されている2台のスイッチで、全員宛てのフレームがどこまで届くか観察しよう。",
+    "takeaway": "VLANごとにL2の通信範囲を区別する。別のVLANへの通信にはルータやL3スイッチなどが必要。"
+  },
+  {
+    "id": "dnssec",
+    "cat": "L7 · セキュリティ",
+    "title": "DNSSEC — DNS応答を検証する",
+    "short": "DNSKEY / DS / RRSIG / NSEC",
+    "summary": "DNSSECはDNSデータの真正性と完全性、存在しない名前などの否定応答を検証する仕組みです。",
+    "scope": "検証の概念図。信頼アンカーからの完全な検証チェーンのうち、親・子ゾーンの関係を抜粋。DNS通信自体は暗号化しません。",
+    "nodes": [
+      {
+        "name": "検証リゾルバ",
+        "sub": "信頼アンカーあり",
+        "x": 120,
+        "y": 142,
+        "kind": "pc"
+      },
+      {
+        "name": "親ゾーン",
+        "sub": "検証済み",
+        "x": 440,
+        "y": 65,
+        "kind": "server"
+      },
+      {
+        "name": "子ゾーン",
+        "sub": "署名済み",
+        "x": 650,
+        "y": 142,
+        "kind": "server"
+      }
+    ],
+    "steps": [
+      {
+        "from": 0,
+        "to": 1,
+        "label": "親のDSを問い合わせ",
+        "explain": "DNSSECでは、DNSの回答に付いている電子署名を公開鍵で検証する。しかし、適当な相手が公開鍵と署名の両方を用意できたら、本物か判断できないよね。\nそこで名前の階層を使い、すでに信頼している親ゾーンから、子ゾーンの正しい鍵を識別する情報を取得する。その情報がDS（Delegation Signer）レコードだよ。親の鍵はこの時点で検証済みとする。",
+        "fields": [
+          "QTYPE=DS",
+          "DO=1"
+        ],
+        "state": "親ゾーンのDNSKEYは検証済みと仮定"
+      },
+      {
+        "from": 1,
+        "to": 0,
+        "label": "DS + RRSIG",
+        "explain": "親ゾーンからDSと、そのDSレコード集合に対する電子署名（RRSIG）が返ってくる。DSには子ゾーンのDNSKEYに対応するハッシュ値（ダイジェスト）などが入っている。\n検証リゾルバは、すでに信頼している親ゾーンの公開鍵を使ってDSの署名を検証する。正しければ、このDSを子ゾーンの鍵の正しさを確かめる基準として利用できるよ。",
+        "fields": [
+          "DS=Key Tag / Algorithm / Digest Type / Digest",
+          "RRSIG=DS RRsetの署名"
+        ],
+        "state": "親による子の鍵への信頼の連鎖"
+      },
+      {
+        "from": 0,
+        "to": 2,
+        "label": "DNSKEYを問い合わせ",
+        "explain": "今度は子ゾーン自身にDNSKEYレコードを問い合わせる。DNSKEYにはDNSSECの署名検証で使う公開鍵が含まれている。署名を作るための秘密鍵は公開されないよ。\n子ゾーンの公開鍵は問い合わせ先から受け取っただけでは信頼できないので、先ほどの親ゾーンのDSと照合するところが重要になる。",
+        "fields": [
+          "QTYPE=DNSKEY",
+          "DO=1"
+        ],
+        "state": "DSと照合する鍵を探索"
+      },
+      {
+        "from": 2,
+        "to": 0,
+        "label": "DNSKEY + RRSIG",
+        "explain": "リゾルバは子から得たDNSKEYの情報を使ってDS用のダイジェストを計算し、親から得たDSと一致する鍵を確認する。さらに対応するDNSKEYで、DNSKEYレコード集合（RRset）のRRSIGを検証する。\nこれによって子ゾーンの鍵の集合を信頼できるようになる。ルートの信頼アンカーから始め、このように親→子と検証を繰り返すことで信頼の連鎖ができるよ。",
+        "fields": [
+          "DNSKEY=公開鍵など",
+          "RRSIG=DNSKEY RRsetの署名"
+        ],
+        "state": "子ゾーンの鍵集合を検証済み"
+      },
+      {
+        "from": 0,
+        "to": 2,
+        "label": "Aレコードを問い合わせ",
+        "explain": "ここから普段のDNSと同様に、例えばwww.example.comのIPv4アドレスを問い合わせる。QTYPE=AはAレコードを要求しているという意味。DO=1はDNSSECに関するレコードを受け取れることを相手に示す。\n公開鍵はすでに検証してあるので、子ゾーンから回答と対応する署名を受け取れば、データの検証ができる状態になっている。",
+        "fields": [
+          "QTYPE=A",
+          "DO=1"
+        ],
+        "state": "回答RRsetの署名を要求"
+      },
+      {
+        "from": 2,
+        "to": 0,
+        "label": "A + RRSIG",
+        "explain": "子ゾーンからAレコードと、そのレコード集合に対するRRSIGが届く。リゾルバは信頼できるDNSKEYを用いて署名を検証し、署名の有効期間なども確認する。\n途中で誰かがAレコードのIPだけを偽のIPに書き換えると、正しい署名との検証に失敗する。検証がすべて成功すればSecureと判断できる。DNSSECは応答を暗号化する仕組みではないよ。",
+        "fields": [
+          "A=203.0.113.20",
+          "RRSIG=A RRsetの署名"
+        ],
+        "state": "検証結果: Secure（成功した場合）"
+      },
+      {
+        "from": 0,
+        "to": 2,
+        "label": "存在しない名前を問い合わせ",
+        "explain": "今度は実在しないmissing.example.comのIPを問い合わせる。もし単に「その名前は存在しません」という返事だけを受け取ったら、本来存在する名前に対して偽の回答が作られても判別できない。\nDNSSECは存在するレコードの署名だけでなく、存在しないことを返す否定応答にも、署名で検証できる根拠を用意しているんだ。",
+        "fields": [
+          "QNAME=missing.example.com",
+          "QTYPE=A",
+          "DO=1"
+        ],
+        "state": "否定応答も検証対象"
+      },
+      {
+        "from": 2,
+        "to": 0,
+        "label": "NXDOMAIN + NSEC + RRSIG",
+        "explain": "例えばあるゾーンで、正準順序（DNSSECで定めた名前の並べ方）で隣り合う登録名をNSECが示しているとする。問い合わせた名前がその間にあれば、登録がないことの根拠になるよ。NSECには存在するレコードの型も記録される。\nリゾルバは必要なNSECの署名を検証し、ワイルドカードによる回答も存在しないことなどを確認してNXDOMAINを検証する。これで「名前が存在しない」という回答も信頼できる。",
+        "fields": [
+          "RCODE=NXDOMAIN",
+          "NSEC=次の名前 / Type Bitmap",
+          "RRSIG=NSEC RRsetの署名"
+        ],
+        "state": "不存在を暗号学的に検証（NSECの例。NSEC3もある）"
+      }
+    ],
+    "quiz": [
+      "DNSSECの主な目的は？",
+      [
+        "DNS問い合わせの秘匿",
+        "DNS応答の真正性と完全性の検証",
+        "IPアドレスの自動割当"
+      ],
+      1,
+      "DNSSECは署名検証。通信の秘匿にはDoT/DoHなど別の仕組みを使用します。"
+    ],
+    "intro": "普通のDNSは名前に対応する情報を返すけれど、受け取った答えが本物かをDNS応答そのものだけから保証できるとは限らない。もし偽のIPをキャッシュしたら、利用者を偽サイトへ誘導してしまう。DNSSECは、DNSのデータに付けた電子署名を検証して、正しい発行元のデータか、書き換えられていないかを確認する仕組みだよ。ここでは信頼済みの親ゾーンから子ゾーンを検証する。",
+    "takeaway": "DSは子の公開鍵への信頼をつなぐ情報、DNSKEYは公開鍵、RRSIGはデータの署名。NSECは不存在などを証明するために使う。"
+  }
 ];
 
 
@@ -143,7 +1178,7 @@ function endpoint(i,j){let p=locations[i],q=locations[j],n=topic.nodes[i];let si
 function cable(a,b){let p=endpoint(a,b),q=endpoint(b,a);let mid=(p.x+q.x)/2;return [p,{x:mid,y:p.y},{x:mid,y:q.y},q]}
 function strokePath(points,color,width,dash=[]){c.beginPath();c.moveTo(points[0].x,points[0].y);for(let i=1;i<points.length;i++)c.lineTo(points[i].x,points[i].y);c.strokeStyle=color;c.lineWidth=width;c.lineJoin='round';c.lineCap='round';c.setLineDash(dash);c.stroke();c.setLineDash([])}
 function pointAt(points,t){let lengths=points.slice(1).map((p,i)=>Math.hypot(p.x-points[i].x,p.y-points[i].y));let d=lengths.reduce((a,b)=>a+b,0)*t;for(let i=0;i<lengths.length;i++){if(d<=lengths[i]||i===lengths.length-1){let f=lengths[i]?Math.min(1,d/lengths[i]):0;return {x:points[i].x+(points[i+1].x-points[i].x)*f,y:points[i].y+(points[i+1].y-points[i].y)*f}}d-=lengths[i]}return points[0]}
-function duration(){return Math.max(6000,Math.min(14500,topic.steps[idx].explain.length*125+2800))}
+function duration(){const textLength=topic.steps[idx].explain.length+(idx===0?topic.intro.length:0)+(idx===topic.steps.length-1?topic.takeaway.length:0);return Math.max(10000,textLength*135+3000)}
 function draw(now){c=$('map').getContext('2d');c.setTransform(DENSITY,0,0,DENSITY,0,0);let t=reduced?0:Math.floor(now/360)%2;const external=['arp','nat'].includes(topic.id),boundary=external?365:W+10;
 r(0,0,W,H,ink);for(let x=0;x<W;x+=16)for(let y=42;y<H;y+=17){r(x,y,15.7,16.7,x<boundary?'#cf946b':'#798099');r(x,y,15.7,.6,x<boundary?'#efb47e':'#a1abc0');r(x+3,y+6,6,.45,'#392c4817');r(x+8,y+12,4,.33,'#f9d5a32b')}
 r(0,0,W,46,'#9a5762');r(0,3,W,35,'#ffd08c');if(external){r(boundary,0,W-boundary,40,'#717594');r(boundary-3,0,6,H,'#574353');r(boundary-3,0,1,H,ink)}
@@ -154,10 +1189,10 @@ if(step.from!==step.to){let pts=cable(step.from,step.to);strokePath(pts,'#63f4c1
 $('progress').style.width=((idx+Math.min(1,elapsed/duration()))/topic.steps.length*100)+'%';
 }
 function controls(){$('playIcon').dataset.icon=playing?'pause':'play';$('play').dataset.playing=String(playing);$('play').title=playing?'一時停止':'再生';$('play').setAttribute('aria-label',$('play').title);$('prev').disabled=idx===0;$('next').disabled=idx===topic.steps.length-1;$('count').textContent=(idx+1)+' / '+topic.steps.length;$('speechCount').textContent='STEP '+String(idx+1).padStart(2,'0');$('seek').max=topic.steps.length-1;$('seek').value=idx}
-function render(){let s=topic.steps[idx];$('title').textContent=s.label;$('explain').textContent=s.explain;$('state').textContent='▶ '+s.state;$('packetTag').textContent=s.label;$('fields').replaceChildren();for(let f of s.fields){let p=f.indexOf('='),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=f.slice(0,p);dd.textContent=f.slice(p+1);$('fields').append(dt,dd)}renderLabels();controls();draw(performance.now())}
+function render(){let s=topic.steps[idx];$('title').textContent=s.label;$('introBlock').hidden=idx!==0;$('lessonIntro').textContent=topic.intro;$('takeawayBlock').hidden=idx!==topic.steps.length-1;$('takeaway').textContent=topic.takeaway;const explanation=$('explain');explanation.replaceChildren();for(const part of s.explain.split('\n')){const p=document.createElement('p');p.textContent=part;explanation.append(p)};$('state').textContent='▶ '+s.state;$('packetTag').textContent=s.label;$('fields').replaceChildren();for(let f of s.fields){let p=f.indexOf('='),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=f.slice(0,p);dd.textContent=f.slice(p+1);$('fields').append(dt,dd)}renderLabels();controls();draw(performance.now())}
 function setPlaying(value){playing=value;last=0;controls()}
 function jump(i){idx=Math.max(0,Math.min(topic.steps.length-1,i));elapsed=0;last=0;render()}
-function select(id,auto=true){topic=topics.find(t=>t.id===id)||topics[0];idx=0;elapsed=0;last=0;playing=auto;setLayout();$('day').textContent='LESSON '+String(topics.indexOf(topic)+1).padStart(2,'0')+' / '+topic.title;$('mode').textContent=topic.scope.startsWith('物理')?'物理リンク':'論理通信・中継機器省略';$('summary').textContent=topic.summary;$('scope').textContent=topic.scope+' 学習用の模式的な通信です。';render();try{history.replaceState(null,'','#'+topic.id)}catch(e){}}
+function select(id,auto=true){topic=topics.find(t=>t.id===id)||topics[0];idx=0;elapsed=0;last=0;playing=auto;setLayout();$('day').textContent='LESSON '+String(topics.indexOf(topic)+1).padStart(2,'0')+' / '+topic.title;$('mode').textContent=topic.scope.startsWith('物理')?'物理リンク':'論理通信・中継機器省略';$('scope').textContent=topic.scope+' 学習用の模式的な通信です。';render();try{history.replaceState(null,'','#'+topic.id)}catch(e){}}
 function tick(now){if(playing){if(last)elapsed+=Math.min(100,now-last)*Number($('speed').value);last=now;if(elapsed>=duration()){if(idx<topic.steps.length-1){idx++;elapsed=0;render()}else{elapsed=duration();setPlaying(false)}}}else last=0;draw(now);requestAnimationFrame(tick)}
 function openDialog(dialog){setPlaying(false);activeDialog=dialog;dialog.showModal()}
 $('choose').onclick=()=>{let list=$('chapterList');list.replaceChildren();topics.forEach((t,i)=>{let b=document.createElement('button'),small=document.createElement('small');b.textContent='LESSON '+String(i+1).padStart(2,'0')+'　'+t.short;small.textContent=t.summary;b.append(small);b.className=t.id===topic.id?'active':'';b.onclick=()=>{$('chapters').close();select(t.id,true)};list.append(b)});openDialog($('chapters'))};
