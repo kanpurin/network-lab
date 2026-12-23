@@ -210,10 +210,10 @@ main{width:100%;height:100dvh;max-width:none;margin:0;padding:0;position:relativ
 <details><summary>ping・ICMP</summary><p>pingは応答を確かめるコマンド。ICMPのEcho Request（要求）を送り、Echo Reply（応答）を待つ。</p><aside>▶ この実験ではARPに失敗すると要求を送れない。pingの成功だけでは在庫アプリの動作までは分からない。</aside></details>
 <details><summary>リンクダウン</summary><p>機器どうしの物理的な接続などが使えない状態。</p><aside>▶ 「配線」でケーブルを抜いて通信を試そう。もう一度押すと接続が戻る。</aside></details>
 <details><summary>ARPキャッシュ</summary><p>ARPで得たIPアドレスとMACアドレスの対応を一時的に保存する表。</p><aside>▶ この実験では有効期限による自動消去を行わず、同じ次ホップへの再送時はARP要求を省略する。機器情報からキャッシュを消去できる。実際のネットワークには有効期限がある。</aside></details>
-<details><summary>TTLとICMPエラー</summary><p>ルータを経由するたびにTTLが減る。転送時に0になると破棄され、通常は送信元へICMP Time Exceededを返す。経路なしや次ホップに届かない場合はDestination Unreachableを返すことがある。</p><aside>▶ 支社サーバへのpingのTTLを1にして、ルータがどう動くか観察しよう。</aside></details><details><summary>DHCP・DORA</summary><p>IP未設定の端末はDiscoverでサーバを探し、Offerの提案を受け、Requestで選んだサーバと希望IPを通知し、ACKでリースを確定する。UDPはクライアント68、サーバ67。</p><aside>▶ DAY 4でDHCPサーバの配布範囲やゲートウェイを変更して、パケットを観察しよう。ブロードキャストをルータは転送しない。</aside></details><details><summary>DNS・Aレコード</summary><p>DNSは名前をIPアドレスに解決する。AレコードはIPv4アドレス、通常の問い合わせはUDP 53番を使用。応答のTTLに従いキャッシュする。存在しない名前にはNXDOMAINを返す。</p><aside>DAY 5は単一の教育用DNSサーバでAレコードを扱う。nslookup/digはDNSサーバへ直接問い合わせ、pingは端末のDNSキャッシュを使用する。再帰問い合わせ、委任、TCPには未対応。DHCP Option 6でDNSサーバを配布できる。</aside></details><details><summary>TCP・3ウェイハンドシェイク</summary><p>SYN、SYN/ACK、ACKで接続を確立する。閉じたポートはRSTで接続を拒否する。TCPはシーケンス番号と確認応答でデータを管理する。</p></details><details><summary>VLAN</summary><p>スイッチ内部でL2ブロードキャストドメインを論理分割する。同一VLANのポート間だけ転送する。実運用では通常VLANごとに異なるIPサブネットを割り当てる。</p></details><details><summary>静的ルーティング</summary><p>宛先ネットワークと次ホップを手動で定義する。最長プレフィックス一致を優先する。</p></details><details><summary>NAPT</summary><p>送信元IPに加えTCP/UDPポートやICMP識別子を変換し、複数端末がWAN側IPを共有する。戻りは変換表で逆変換する。</p></details><details><summary>ACL</summary><p>条件に一致した通信を許可・拒否する。ここではLAN→WANに上から順に適用し、不一致は拒否する。ステートフル検査とは異なる簡易パケットフィルタ。</p></details><details><summary>代理ARP</summary><p>別の機器に代わって、ルータなどが自分のMACアドレスでARPに応答する仕組み。</p><aside>▶ この実験では無効。支社サーバの代わりに本社のルータが答えることはない。</aside></details></dialog><script>
+<details><summary>TTLとICMPエラー</summary><p>ルータを経由するたびにTTLが減る。転送時に0になると破棄され、通常は送信元へICMP Time Exceededを返す。経路なしや次ホップに届かない場合はDestination Unreachableを返すことがある。</p><aside>▶ 支社サーバへのpingのTTLを1にして、ルータがどう動くか観察しよう。</aside></details><details><summary>DHCP・DORA</summary><p>IP未設定の端末はDiscoverでサーバを探し、Offerの提案を受け、Requestで選んだサーバと希望IPを通知し、ACKでリースを確定する。UDPはクライアント68、サーバ67。</p><aside>▶ DAY 4でDHCPサーバの配布範囲やゲートウェイを変更して、パケットを観察しよう。ブロードキャストをルータは転送しない。</aside></details><details><summary>DNS・Aレコード</summary><p>DNSは名前をIPアドレスに解決する。AレコードはIPv4アドレス、通常の問い合わせはUDP 53番を使用。応答のTTLに従いキャッシュする。存在しない名前にはNXDOMAINを返す。</p><aside>DAY 5は単一の教育用DNSサーバでAレコードを扱う。サーバのターミナルから dnsctl でレコードを管理する（ゲーム独自のコマンド）。nslookup/digはDNSサーバへ直接問い合わせ、pingは端末のDNSキャッシュを使用する。再帰問い合わせ、委任、TCPには未対応。DHCP Option 6でDNSサーバを配布できる。</aside></details><details><summary>TCP・3ウェイハンドシェイク</summary><p>SYN、SYN/ACK、ACKで接続を確立する。閉じたポートはRSTで接続を拒否する。TCPはシーケンス番号と確認応答でデータを管理する。</p></details><details><summary>VLAN</summary><p>スイッチ内部でL2ブロードキャストドメインを論理分割する。同一VLANのポート間だけ転送する。実運用では通常VLANごとに異なるIPサブネットを割り当てる。</p></details><details><summary>静的ルーティング</summary><p>宛先ネットワークと次ホップを手動で定義する。最長プレフィックス一致を優先する。</p></details><details><summary>NAPT</summary><p>送信元IPに加えTCP/UDPポートやICMP識別子を変換し、複数端末がWAN側IPを共有する。戻りは変換表で逆変換する。</p></details><details><summary>ACL</summary><p>条件に一致した通信を許可・拒否する。ここではLAN→WANに上から順に適用し、不一致は拒否する。ステートフル検査とは異なる簡易パケットフィルタ。</p></details><details><summary>代理ARP</summary><p>別の機器に代わって、ルータなどが自分のMACアドレスでARPに応答する仕組み。</p><aside>▶ この実験では無効。支社サーバの代わりに本社のルータが答えることはない。</aside></details></dialog><script>
 const $=id=>document.getElementById(id);
 const mac=i=>'02:00:00:00:00:'+String(i).padStart(2,'0');
-const nodes={pc:{name:'PC-01',kind:'pc',x:17.708333333333336,y:50.917431192660544,ip:'',prefix:24,gw:'',mac:mac(1)},printer:{name:'プリンタ',kind:'printer',x:46.875,y:29.81651376146789,ip:'10.4.1.20',prefix:24,gw:'',mac:mac(2)},pc2:{name:'PC-02',kind:'pc',x:17.708333333333336,y:81.19266055045871,ip:'10.4.1.11',prefix:24,gw:'',mac:mac(3)},sw:{name:'L2スイッチ',kind:'sw',x:43.75,y:64.22018348623854,table:{}},router:{name:'ルータ',kind:'router',x:61.979166666666664,y:64.22018348623854,ip:'10.4.1.1',prefix:24,mac:mac(4),wan:'10.4.2.1',wanPrefix:24,defaultGw:'',wanMac:mac(5)},server:{name:'支社サーバ',kind:'server',x:84.89583333333334,y:50.45871559633027,ip:'10.4.2.8',prefix:24,gw:'10.4.2.1',mac:mac(6),dhcp:{enabled:false,start:'10.4.2.100',end:'10.4.2.110',prefix:24,gw:'10.4.2.1',seconds:3600}},pc3:{name:'PC-03',kind:'pc',x:104/384*100,y:65/218*100,ip:'',prefix:24,gw:'',mac:mac(7)},pc4:{name:'PC-04',kind:'pc',x:220/384*100,y:185/218*100,ip:'',prefix:24,gw:'',mac:mac(8)},dhcp:{name:'DHCPサーバ',kind:'server',x:238/384*100,y:80/218*100,ip:'10.4.1.2',prefix:24,gw:'10.4.1.1',mac:mac(9),dhcp:{enabled:false,start:'10.4.1.100',end:'10.4.1.110',prefix:24,gw:'10.4.1.1',seconds:3600}},dns:{name:'DNSサーバ',kind:'server',x:145/384*100,y:202/218*100,ip:'10.4.1.53',prefix:24,gw:'10.4.1.1',mac:mac(10),dnsService:{enabled:false,name:'branch.example.com',ip:'',ttl:300}},router2:{name:'支社ルータ',kind:'router',x:325/384*100,y:56/218*100,ip:'10.4.2.2',prefix:24,mac:mac(11),wan:'10.4.3.1',wanPrefix:24,wanMac:mac(12),defaultGw:'',staticRoutes:[]}};
+const nodes={pc:{name:'PC-01',kind:'pc',x:17.708333333333336,y:50.917431192660544,ip:'',prefix:24,gw:'',mac:mac(1)},printer:{name:'プリンタ',kind:'printer',x:46.875,y:29.81651376146789,ip:'10.4.1.20',prefix:24,gw:'',mac:mac(2)},pc2:{name:'PC-02',kind:'pc',x:17.708333333333336,y:81.19266055045871,ip:'10.4.1.11',prefix:24,gw:'',mac:mac(3)},sw:{name:'L2スイッチ',kind:'sw',x:43.75,y:64.22018348623854,table:{}},router:{name:'ルータ',kind:'router',x:61.979166666666664,y:64.22018348623854,ip:'10.4.1.1',prefix:24,mac:mac(4),wan:'10.4.2.1',wanPrefix:24,defaultGw:'',wanMac:mac(5)},server:{name:'支社サーバ',kind:'server',x:84.89583333333334,y:50.45871559633027,ip:'10.4.2.8',prefix:24,gw:'10.4.2.1',mac:mac(6),dhcp:{enabled:false,start:'10.4.2.100',end:'10.4.2.110',prefix:24,gw:'10.4.2.1',seconds:3600}},pc3:{name:'PC-03',kind:'pc',x:104/384*100,y:65/218*100,ip:'',prefix:24,gw:'',mac:mac(7)},pc4:{name:'PC-04',kind:'pc',x:220/384*100,y:185/218*100,ip:'',prefix:24,gw:'',mac:mac(8)},dhcp:{name:'DHCPサーバ',kind:'server',x:238/384*100,y:80/218*100,ip:'10.4.1.2',prefix:24,gw:'10.4.1.1',mac:mac(9),dhcp:{enabled:false,start:'10.4.1.100',end:'10.4.1.110',prefix:24,gw:'10.4.1.1',seconds:3600}},dns:{name:'DNSサーバ',kind:'server',x:145/384*100,y:202/218*100,ip:'10.4.1.53',prefix:24,gw:'10.4.1.1',mac:mac(10),dnsService:{enabled:false,records:{}}},router2:{name:'支社ルータ',kind:'router',x:325/384*100,y:56/218*100,ip:'10.4.2.2',prefix:24,mac:mac(11),wan:'10.4.3.1',wanPrefix:24,wanMac:mac(12),defaultGw:'',staticRoutes:[]}};
 nodes.server.web={enabled:false,port:80};nodes.sw.vlans={};nodes.router.staticRoutes=[];nodes.router.natEnabled=false;nodes.router.acl={enabled:false,rules:'permit tcp 80\ndeny icmp\npermit all'};
 const stories=['ミナ：新しいPCが届いたよ。まずはプリンタと直接ケーブルでつなごう。PCにIPアドレスを設定し、PCのターミナルで ping プリンタ を実行してね。','ミナ：社員が増えたよ。プリンタのLANポートは一つしかない。直接接続を外し、スイッチにPC二台とプリンタをつなげば共有できるね。両方のPCからpingを試そう。','ミナ：支社ができたよ。別のIPネットワークにあるサーバへ通信したい。ルータを本社スイッチと支社サーバにつなぎ、PCのゲートウェイを設定してみよう。','ミナ：新入社員が続々と入ってきたよ。全員のIPを手動で設定するのは大変だし、重複も心配。まずは新しいPC二台で、DHCPサーバからアドレスを自動取得できるようにしよう。','ミナ：支社サーバのIPを毎回覚えるのは大変だね。DNSサーバを追加して branch.example.com という名前で通信できるようにしよう。まずPC-03で手動設定、次にDHCPでPC-04へDNSサーバを配布するよ。','ミナ：支社のWebサイトを閲覧できるようにしよう。pingは成功してもTCPのポートが開いていないとWebには接続できないよ。','ミナ：来客用PCと社内PCのネットワークを分離したい。スイッチのVLANでL2通信範囲を分けてみよう。','ミナ：支社側にルータを増設するよ。経路は自動では伝わらないので、各ルータに静的経路を設定しよう。','ミナ：外部側に社内IPの経路を持たせず、複数のPCがルータのWAN IPを共有できるようにしよう。NAPTの変換表を観察してね。','ミナ：Webサービスは利用可能にしたまま、ICMPなど不要な通信を制限する。ルータのACLでプロトコルとポートを制御しよう。'];
 let wireTutorialSeen=false;
@@ -556,7 +556,7 @@ function labSteps(){
   labConfig(server.ip==='10.4.3.8'&&server.prefix===24&&server.gw==='10.4.3.1','server','save','支社サーバのIPを変更','IP 10.4.3.8/24、ゲートウェイ 10.4.3.1 を設定。'),
   labConfig(router.staticRoutes?.some(r=>r.network==='10.4.3.0'&&r.prefix===24&&r.gw==='10.4.2.2'),'router','route-save','本社ルータの静的経路','10.4.3.0/24 via 10.4.2.2 を登録。'),
   labConfig(r2.staticRoutes?.some(r=>r.network==='10.4.1.0'&&r.prefix===24&&r.gw==='10.4.2.1'),'router2','route-save','支社ルータの返送経路','10.4.1.0/24 via 10.4.2.1 を登録。'),
-  labConfig(nodes.dns.dnsService.ip===server.ip,'dns','dns-save','DNSのAレコードを更新','branch.example.com の応答IPを 10.4.3.8 に更新。'),
+  labConfig(dnsRecords(nodes.dns.dnsService)['branch.example.com']?.ip===server.ip,'dns','terminal','DNSのAレコードを更新','DNSサーバのターミナルで「dnsctl set branch.example.com A 10.4.3.8」を実行。'),
   labTask('static-ok','pc3','2台のルータを経由','PC-03で「ping 10.4.3.8」を実行。TTLと経路選択を観察。')
  ];
  if(day===8)return [
@@ -579,7 +579,8 @@ function getGuide(){
  nodes.dhcp.dhcp.enabled?{done:true}:{key:'dhcpConfig',target:'dhcp',action:'dhcp-save',title:'DHCPサービスを有効化',text:'DHCPサーバの機器情報で、配布範囲 10.4.1.100～10.4.1.110、/24、ゲートウェイ 10.4.1.1 を確認し、サービスを有効にして保存してください。'},
  dhcpStep('pc3'),dhcpStep('pc4'),pingStep('pc3','printer'),pingStep('pc4','server')]:[
  wireStep('dns','sw'),
- nodes.dns.dnsService.enabled&&nodes.dns.dnsService.name==='branch.example.com'&&nodes.dns.dnsService.ip===nodes.server.ip?{done:true}:{key:'dnsConfig',target:'dns',action:'dns-save',title:'DNSのAレコードを登録',text:'DNSサービスを有効にし、branch.example.com のAレコードに支社サーバのIP '+nodes.server.ip+' を設定して保存。'},
+ nodes.dns.dnsService.enabled?{done:true}:{key:'dnsConfig',target:'dns',action:'terminal',title:'DNSサービスを起動',text:'DNSサーバのターミナルで「dnsctl start」を実行。'},
+ dnsRecords(nodes.dns.dnsService)['branch.example.com']?.ip===nodes.server.ip?{done:true}:{key:'dnsConfig',target:'dns',action:'terminal',title:'DNSのAレコードを登録',text:'DNSサーバのターミナルで「dnsctl set branch.example.com A '+nodes.server.ip+'」を実行。dnsctl list で設定を確認できます。'},
  nodes.pc3.dnsIP===nodes.dns.ip?{done:true}:{key:'dnsClient',target:'pc3',action:'dns-client-save',title:'PC-03のDNSサーバを指定',text:'PC-03の機器情報でDNSサーバに '+nodes.dns.ip+' を設定して保存。'},
  passed.has('pc3>dns')?{done:true}:{key:'lookup',source:'pc3',target:'pc3',action:'terminal',title:'名前解決を試す',text:'PC-03で「nslookup branch.example.com」を実行し、UDP 53番の問い合わせと応答を観察。'},
  passed.has('dns>pc3')?{done:true}:{key:'dnsPing',source:'pc3',target:'pc3',action:'terminal',title:'名前で支社へping',text:'PC-03で「ping branch.example.com」を実行。名前解決後にICMPで支社サーバと通信します。'},
@@ -902,15 +903,10 @@ function saveACL(){const text=$('aclRules').value,rs=parseACL(text);if(!rs)retur
 function dnsHTML(id){
  if(day<4)return '';
  const n=nodes[id],d=n.dnsService;
- if(d)return '<hr><b>DNSサービス（Aレコード）</b><label class="small-check"><input id="dnsEnabled" type="checkbox" '+(d.enabled?'checked':'')+'> DNSサービスを有効にする</label><label>名前 <input id="dnsName" value="'+esc(d.name)+'"></label><label>応答IPv4 <input id="dnsRecordIP" value="'+esc(d.ip)+'" placeholder="10.4.2.8"></label><label>TTL（秒） <input id="dnsTTL" type="number" min="0" max="86400" value="'+d.ttl+'"></label><button data-action="dns-save" onclick="saveDNS()">DNS設定を保存</button><hr>';
+ if(d)return '<div>DNSサービス：'+(d.enabled?'RUNNING':'STOPPED')+' / '+Object.keys(dnsRecords(d)).length+' 件</div>';
  if(!canTerminal(id))return '';
  const rows=Object.entries(dnsCache[id]||{}).filter(([q,e])=>e.expires>Date.now()).map(([q,e])=>'<div>'+esc(q)+' → '+esc(e.ip)+'（残り '+Math.ceil((e.expires-Date.now())/1000)+'秒）</div>').join('');
  return '<hr><b>名前解決設定</b><label>DNSサーバ <input id="dnsClientIP" value="'+esc(n.dnsIP||'')+'"></label><button data-action="dns-client-save" onclick="saveClientDNS()">DNSサーバ設定を保存</button><details class="dns-table"><summary>DNSキャッシュ</summary><div id="dnsCacheRows">'+(rows||'未学習')+'</div><div><button onclick="clearDNSCache()">DNSキャッシュを消去</button></div></details><hr>';
-}
-function saveDNS(){
- const n=nodes[selected],name=normalizeDNS($('dnsName').value),ip=$('dnsRecordIP').value.trim(),ttl=Number($('dnsTTL').value);
- if(!n?.dnsService||!name||(ip&&ipnum(ip)===null)||!Number.isInteger(ttl)||ttl<0||ttl>86400)return status('DNS設定が不正です');
- invalidate();n.dnsService={enabled:!!$('dnsEnabled').checked,name,ip,ttl};panel();status('DNS設定を保存しました。クライアントのキャッシュは保持しています');
 }
 function saveClientDNS(){
  const id=selected,ip=$('dnsClientIP').value.trim();if(!canTerminal(id)||(ip&&ipnum(ip)===null))return status('DNSサーバのIPが不正です');
@@ -957,6 +953,10 @@ function disconnectLink(a,b){
 function disconnect(b){return disconnectLink(selected,b)}
 function normalizeDNS(s){const n=String(s||'').trim().toLowerCase().replace(/\.$/,'');return n.length<=253&&/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(n)?n:''}
 function ipnum(s){if(typeof s!=='string')return null;let p=s.split('.');return p.length===4&&p.every(x=>/^\d+$/.test(x)&&+x<=255)?p.reduce((a,b)=>(a*256+ +b)>>>0,0):null}
+function dnsRecords(d){
+ if(d?.records&&typeof d.records==='object'&&!Array.isArray(d.records))return d.records;
+ return d?.name&&ipnum(d.ip)!==null?{[d.name.toLowerCase()]:{ip:d.ip,ttl:d.ttl}}:{};
+}
 function same(a,b,p){let x=ipnum(a),y=ipnum(b);return x!==null&&y!==null&&(p===0||(x>>>(32-p))===(y>>>(32-p)))}
 function save(){
  let n=nodes[selected],ip=$('ip').value.trim(),p=+$('prefix').value,g=$('gw')?.value.trim()||'',wan=$('wanIP')?.value.trim()||'',wp=+$('wanPrefix')?.value;
@@ -1199,8 +1199,8 @@ function simulateNetwork(cfg){
     if(pkt.dnsType==='Query'&&pkt.dstPort===53){
      const d=N[id].dnsService;
      if(!d?.enabled){log(id,'DNS_SERVICE_OFF','UDP 53番のDNSサービスが停止中',frame,'error');return}
-     const answer=d.name===pkt.qname&&ipnum(d.ip)!==null?d.ip:null,rcode=answer?'NOERROR':'NXDOMAIN';
-     const rep={type:'DNS Response',protocol:17,srcIP:pkt.dstIP,dstIP:pkt.srcIP,ttl:64,srcPort:53,dstPort:pkt.srcPort,dnsType:'Response',dnsID:pkt.dnsID,qname:pkt.qname,qtype:'A',rcode,answerIP:answer||'',dnsTTL:answer?d.ttl:0};
+     const record=dnsRecords(d)[pkt.qname],answer=record&&ipnum(record.ip)!==null?record.ip:null,rcode=answer?'NOERROR':'NXDOMAIN';
+     const rep={type:'DNS Response',protocol:17,srcIP:pkt.dstIP,dstIP:pkt.srcIP,ttl:64,srcPort:53,dstPort:pkt.srcPort,dnsType:'Response',dnsID:pkt.dnsID,qname:pkt.qname,qtype:'A',rcode,answerIP:answer||'',dnsTTL:answer?record.ttl:0};
      log(id,answer?'DNS_RESPONSE':'DNS_NXDOMAIN','DNS応答：'+(answer?pkt.qname+' → '+answer:'NXDOMAIN（名前が存在しない）'),rep,answer?'info':'warn');
      transmit(id,rep,depth+1,false);
     }else if(id===src&&pkt.dnsType==='Response'&&pkt.dnsID===cfg.dnsID&&pkt.qname===cfg.qname){
@@ -1458,6 +1458,27 @@ function completeShellPing(){
  shellPing.entry.result=line+'\n--- '+target+' ping statistics ---\n1 probe, '+(traceResult.ok?'1 reply, 0% loss':'0 replies, 100% loss')+(traceResult.ok?'':'\n'+traceResult.summary);
  renderShell();
 }
+const DNSCTL_HELP='Network Lab DNS管理コマンド（ゲーム内専用）\ndnsctl start / stop          サービス起動・停止\ndnsctl status                サービス状態\ndnsctl list                  Aレコード一覧\ndnsctl set <FQDN> A <IPv4> [TTL]   登録・更新（TTL省略時300秒）\ndnsctl del <FQDN>             レコード削除';
+function dnsctl(id,args){
+ const d=nodes[id].dnsService;if(day<4||!d)return 'dnsctl: DNSサーバのターミナルで実行してください';
+ const verb=(args[0]||'help').toLowerCase(),records={...dnsRecords(d)};
+ if((verb==='help'||verb==='--help')&&args.length<=1)return DNSCTL_HELP;
+ if(verb==='status'&&args.length===1)return 'DNS service: '+(d.enabled?'RUNNING (UDP 53)':'STOPPED');
+ if(verb==='list'&&args.length===1)return Object.entries(records).sort(([a],[b])=>a.localeCompare(b)).map(([q,e])=>q+'   '+e.ttl+'   IN A   '+e.ip).join('\n')||'Aレコードはありません';
+ if(running)return 'dnsctl: 通信を一時停止してから設定を変更してください';
+ let enabled=d.enabled,result='';
+ if((verb==='start'||verb==='stop')&&args.length===1){enabled=verb==='start';if(enabled===d.enabled)return 'DNS service: '+(enabled?'RUNNING':'STOPPED');result='DNS service: '+(enabled?'RUNNING (UDP 53)':'STOPPED')}
+ else if((verb==='set'||verb==='add')&&(args.length===4||args.length===5)){
+  const q=normalizeDNS(args[1]),ip=args[3],ttl=args.length===5&&/^\d+$/.test(args[4])?Number(args[4]):args.length===4?300:NaN;
+  if(!q||args[2].toUpperCase()!=='A'||ipnum(ip)===null||!Number.isInteger(ttl)||ttl<0||ttl>86400)return 'dnsctl: 無効な名前・IPv4・TTL（0～86400）';
+  if(!Object.hasOwn(records,q)&&Object.keys(records).length>=256)return 'dnsctl: 最大256件です';
+  if(records[q]?.ip===ip&&records[q]?.ttl===ttl)return q+'   '+ttl+'   IN A   '+ip+'（設定済み）';
+  records[q]={ip,ttl};result=q+'   '+ttl+'   IN A   '+ip+'（登録・更新）'
+ }else if((verb==='del'||verb==='delete')&&args.length===2){
+  const q=normalizeDNS(args[1]);if(!q||!Object.hasOwn(records,q))return 'dnsctl: レコードが存在しません';delete records[q];result=q+'（削除）'
+ }else return DNSCTL_HELP;
+ invalidate();nodes[id].dnsService={enabled,records};status('DNS設定を更新しました（端末のDNSキャッシュは保持）');queueSave();return result;
+}
 function executeShell(id,raw){
  if(!canTerminal(id))return;
  const sh=shellFor(id),command=raw.trim();if(!command)return;
@@ -1465,7 +1486,8 @@ function executeShell(id,raw){
  const entry={text:nodes[id].name+' $ '+command,result:''};sh.entries.push(entry);
  const args=command.split(/\s+/),verb=args.shift().toLowerCase(),n=nodes[id];
  if(verb==='clear'&&!args.length){sh.entries=[]}
- else if(verb==='help'&&!args.length){entry.result='ping <名前|IPv4> [-t TTL]   Echoを1回送信\nping -c 1 <宛先>         同上\nip addr                  IP/MACとリンク状態\nip route                 経路表\nip neigh / arp -a         ARPキャッシュ\nhosts                     ローカルの名前対応表\ndhclient -v eth0          DHCPでIP取得（DAY 4）\nnslookup / dig <FQDN>     DNS問い合わせ（DAY 5）\nresolv.conf               DNSサーバ設定\ncurl http://IP[:port]/   TCP/HTTP接続（DAY 6）\nclear                     画面消去'}
+ else if(verb==='help'&&!args.length){entry.result='ping <名前|IPv4> [-t TTL]   Echoを1回送信\nping -c 1 <宛先>         同上\nip addr                  IP/MACとリンク状態\nip route                 経路表\nip neigh / arp -a         ARPキャッシュ\nhosts                     ローカルの名前対応表\ndhclient -v eth0          DHCPでIP取得（DAY 4）\nnslookup / dig <FQDN>     DNS問い合わせ（DAY 5）\nresolv.conf               DNSサーバ設定\n'+(n.dnsService?'dnsctl help               DNSサーバ設定（ゲーム内専用）\n':'')+'curl http://IP[:port]/   TCP/HTTP接続（DAY 6）\nclear                     画面消去'}
+ else if(verb==='dnsctl'){entry.result=dnsctl(id,args)}
  else if(verb==='dhclient'){
   if(day<3)entry.result='dhclient: DAY 4で利用可能';
   else if(!['','eth0','-v','-v eth0','eth0 -v'].includes(args.join(' ')))entry.result='Usage: dhclient -v eth0';
@@ -1602,7 +1624,7 @@ function restoreGame(){
     if(a!==null&&b!==null&&a<=b&&b-a<=255&&Number.isInteger(d.prefix)&&d.prefix>=1&&d.prefix<=30&&(d.gw===''||ipnum(d.gw)!==null)&&Number.isInteger(d.seconds)&&d.seconds>=60&&d.seconds<=86400)n.dhcp={enabled:!!d.enabled,start:d.start,end:d.end,prefix:d.prefix,gw:d.gw,seconds:d.seconds,nak:!!d.nak,dns:typeof d.dns==='string'&&(d.dns===''||ipnum(d.dns)!==null)?d.dns:''};
    }
    if(record(v.lease)&&ipnum(v.lease.ip)!==null&&has(v.lease.server)&&nodes[v.lease.server].dhcp&&Number.isFinite(v.lease.expires))n.lease={ip:v.lease.ip,server:v.lease.server,expires:v.lease.expires,dns:typeof v.lease.dns==='string'&&(v.lease.dns===''||ipnum(v.lease.dns)!==null)?v.lease.dns:''};
-   if(nodes[id].dnsService&&record(v.dnsService)){const d=v.dnsService;if(normalizeDNS(d.name)&&(d.ip===''||ipnum(d.ip)!==null)&&Number.isInteger(d.ttl)&&d.ttl>=0&&d.ttl<=86400)n.dnsService={enabled:!!d.enabled,name:normalizeDNS(d.name),ip:d.ip,ttl:d.ttl}}
+   if(nodes[id].dnsService&&record(v.dnsService)){const d=v.dnsService,records={};for(const [name,e] of Object.entries(dnsRecords(d)).slice(0,256)){const q=normalizeDNS(name);if(q&&record(e)&&ipnum(e.ip)!==null&&Number.isInteger(e.ttl)&&e.ttl>=0&&e.ttl<=86400)records[q]={ip:e.ip,ttl:e.ttl}}n.dnsService={enabled:!!d.enabled,records}}
    if(nodes[id].web&&record(v.web)&&Number.isInteger(v.web.port)&&v.web.port>=1&&v.web.port<=65535)n.web={enabled:!!v.web.enabled,port:v.web.port};
    if(isRouterId(id)&&Array.isArray(v.staticRoutes))n.staticRoutes=v.staticRoutes.filter(r=>record(r)&&ipnum(r.network)!==null&&Number.isInteger(r.prefix)&&r.prefix>=0&&r.prefix<=32&&ipnum(r.gw)!==null).slice(0,12);
    if(id==='router'){if(typeof v.natEnabled==='boolean')n.natEnabled=v.natEnabled;if(record(v.acl)&&typeof v.acl.rules==='string'&&parseACL(v.acl.rules))n.acl={enabled:!!v.acl.enabled,rules:v.acl.rules}}
