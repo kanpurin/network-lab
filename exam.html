@@ -572,16 +572,22 @@ const template={
  remote:{name:'自宅PC',kind:'pc',x:90,y:83}
 };
 for(const id of ['pc','pcD','pcE'])template[id].dnsIP='192.168.11.41';
-const edges=[['pc','ap'],['ap','sw'],['pcD','sw'],['pcE','sw'],['printer','sw'],['dhcp','sw'],['sw','router'],['router','dmz'],['dmz','proxy'],['dmz','dns'],['dmz','file'],['dmz','fw'],['fw','internet'],['internet','remote']];
+const baseEdges=[['pc','ap'],['ap','sw'],['pcD','sw'],['pcE','sw'],['printer','sw'],['dhcp','sw'],['sw','router'],['router','dmz'],['dmz','proxy'],['dmz','dns'],['dmz','file'],['dmz','fw'],['fw','internet'],['internet','remote']];
+let edges=baseEdges;
 const routes={router:{sw:'lan',dmz:'wan'},fw:{dmz:'lan',internet:'wan'}};
 // FW/Internet and remote PC are visual context only, never traversed by these diagnostics.
-const simEdges=edges.filter(([a,b])=>!['internet','remote'].includes(a)&&!['internet','remote'].includes(b));
+const simEdges=baseEdges.filter(([a,b])=>!['internet','remote'].includes(a)&&!['internet','remote'].includes(b));
 const caseDefs=[
  {title:'印刷できない',source:'令和7年度春期 午後問5を参考',desc:'PC-Cからプリンタへの印刷が失敗しています。プリンタ本体は正常です。通信経路を調査して復旧してください。',goals:['社内LANのIPアドレス設定を正常化する','PC-Cから実際のプリンタへの疎通を確認する'],hints:['PC-Cで arp -a を実行し、プリンタのIPアドレスに対応するMACアドレスを調べよう。','他のPCのIPアドレスとMACアドレスも調べよう。設定の不整合を解消したら、必要に応じてARPキャッシュを消去し、pingで再確認しよう。'],explain:['同一LANのPC-Dとプリンタに同じIPv4アドレスが割り当てられていた。','PC-CのARPキャッシュはプリンタのIPをPC-DのMACに対応付けていたため、ICMPが別機器へ届いていた。','PC-DのIPをDHCPで再取得し、PC-Cの古いARPキャッシュを消去すると、ARPで正しいMACを再学習する。Echo Replyを実際のプリンタから受信して復旧を確認できる。','今回は印刷プロトコルそのものではなく、プリンタまでのネットワーク疎通を確認した。']},
  {title:'Webにアクセスできない',source:'令和7年度春期 午後問5を参考',desc:'社員からWebにアクセスできないと報告がありました。プロキシとDNSの通信状態を調査し、portal.example の名前解決を復旧してください。',goals:['PC-CからプロキシとキャッシュDNSへの双方の疎通を確認する','PC-Cから名前解決に成功する'],hints:['pingが通っても、DNSなどのアプリケーション層のサービスが正常とは限らない。','PC-Cの nslookup とキャッシュDNSのターミナルを使って、DNSサービスの状態を調べよう。'],explain:['ICMPのEcho ReplyはIPレベルの疎通を確認するもの。DNSサービスの稼働までは保証しない。','キャッシュDNSのサービスが停止していたため、UDP 53の問い合わせに応答できなかった。','サービスを再起動するとDNS QueryにDNS Responseが返り、ホスト名とIPアドレスの対応を取得できる。運用ではDNSを冗長化することで単一障害点を減らせる。','実際の外部Web閲覧ではなく、DNS名前解決までを模擬している。']},
  {title:'アクセスが遅い',source:'令和7年度春期 午後問5を参考',desc:'Web閲覧の応答が遅くなりました。DMZのL2SWでトラフィックを調査し、異常通信の監視を設定して帯域を改善してください。',goals:['ミラーキャプチャで通信量を調査する','800 Mbit/s超過時のSNMP通知を観測する','ファイル転送を維持し、QoSで800 Mbit/s以下にして再計測する'],hints:['DMZのL2SWを選択してトラフィック調査を開こう。送信元・宛先IP別のレートに注目。','SNMP通知を有効にして、異常が残っている間に再キャプチャしよう。','QoSは特定の通信の帯域を制限できる。ファイル転送を停止しただけでは完了にならない。'],explain:['ファイルサーバから社内LANへの複数の通信の合計が820 Mbit/sになっていた。','ミラーキャプチャは通信のコピーを観測する仕組み。送受信元別に集計することで負荷の原因を絞り込める。','SNMP Trapは監視対象から管理者へ自発的に通知する機能。しきい値超過時に通知すれば異常の検出につながる。','QoSでファイルサーバ送信を制限すると、転送を維持したまま過剰な帯域使用を抑えられる。この演習では集計レートと通知イベントを簡易的に模擬している。']},
  {title:'別ネットワークに届かない',source:'オリジナル障害',desc:'PC-EだけDMZのファイルサーバへ接続できません。同じ社内LANへの通信とDMZへの通信を比較し、設定を修正してください。',goals:['PC-Eからプリンタへの同一LAN内の疎通を確認する','PC-Eの経路設定を正常化する','PC-Eからファイルサーバへの疎通を確認する'],hints:['PC-Eで ping プリンタ と ping ファイルサーバ を比較しよう。','ip route で経路設定を調べ、L3SWの社内LAN側IPと比較しよう。','ip route replace default via IP でゲートウェイを修正できる。DHCPで正しい設定を再取得してもよい。'],explain:['PC-Eのデフォルトゲートウェイが存在しない192.168.1.254になっていた。','同一サブネット宛ては宛先自身のMACをARPで解決するので、デフォルトゲートウェイの設定ミスに影響されない。','別サブネット宛てでは次ホップのL3SWのMACをARPで調べる。誤ったIPへARPすると応答がなく転送できない。','正しいゲートウェイ192.168.1.1を指定すると、L3SWがDMZへIPパケットをルーティングする。']},
- {title:'設定を取得しても名前が引けない',source:'オリジナル障害',desc:'PC-EでIP疎通は確認できるのに、名前解決が失敗します。端末とDHCPサーバの設定を調べ、設定配布から修正してください。',goals:['PC-EからキャッシュDNSのIPへの疎通を確認する','DHCPサーバの配布設定を正常化する','PC-EでDHCP設定を再取得する','PC-Eからportal.example の名前解決に成功する'],hints:['PC-EのIP・DNS設定とキャッシュDNSのIPを比較しよう。','DHCPサーバのターミナルで dhcpctl show を実行して、配布している設定を確認しよう。','dhcpctl set dns IP で配布設定を修正できる。PC-Eで dhclient を実行し、シーケンスのDHCP ACK内のDNS設定も確認しよう。'],explain:['DHCPサーバが誤ったDNSサーバIP 192.168.11.99 を配っていたため、PC-Eは存在しないDNSサーバへ問い合わせていた。','DHCPはIPアドレスだけでなく、サブネット、デフォルトゲートウェイ、DNSサーバなどの設定も配布する。','配布設定を修正しても既存端末へ即座に反映されるわけではない。DHCPの再取得によってPC-Eの設定が更新される。','正しいキャッシュDNS 192.168.11.41 へ問い合わせて応答を得られれば、名前解決の復旧を確認できる。']}
+ {title:'設定を取得しても名前が引けない',source:'オリジナル障害',desc:'PC-EでIP疎通は確認できるのに、名前解決が失敗します。端末とDHCPサーバの設定を調べ、設定配布から修正してください。',goals:['PC-EからキャッシュDNSのIPへの疎通を確認する','DHCPサーバの配布設定を正常化する','PC-EでDHCP設定を再取得する','PC-Eからportal.example の名前解決に成功する'],hints:['PC-EのIP・DNS設定とキャッシュDNSのIPを比較しよう。','DHCPサーバのターミナルで dhcpctl show を実行して、配布している設定を確認しよう。','dhcpctl set dns IP で配布設定を修正できる。PC-Eで dhclient を実行し、シーケンスのDHCP ACK内のDNS設定も確認しよう。'],explain:['DHCPサーバが誤ったDNSサーバIP 192.168.11.99 を配っていたため、PC-Eは存在しないDNSサーバへ問い合わせていた。','DHCPはIPアドレスだけでなく、サブネット、デフォルトゲートウェイ、DNSサーバなどの設定も配布する。','配布設定を修正しても既存端末へ即座に反映されるわけではない。DHCPの再取得によってPC-Eの設定が更新される。','正しいキャッシュDNS 192.168.11.41 へ問い合わせて応答を得られれば、名前解決の復旧を確認できる。']},
+{"title":"初回だけ名前解決が遅い","source":"DNS実践","desc":"PC-CとPC-Dから portal.example の名前解決を試し、キャッシュDNSがどのように外部DNSへ問い合わせ、応答を再利用するか調べてください。","goals":["PC-Cから名前解決し、親ゾーンDNSと権威DNSへの通信を観測する","PC-Dから同じ名前を検索し、キャッシュでの応答を確認する"],"hints":["PC-Cのターミナルで dig portal.example A を実行し、通信シーケンスを観察する。","PC-Dから同じ検索を実行しよう。キャッシュDNSでは dnsctl cache が使える。最初から再観測したい場合は dnsctl flush でキャッシュを消去できる。"],"explain":["キャッシュDNS（再帰リゾルバ）はクライアントに代わって問い合わせを繰り返す。親ゾーンの委任情報（NS）から権威DNSを知り、そこから正式なAレコードを取得する。","結果をTTLの間保存することで、PC-Dから同じ問い合わせが来ても外部DNSへ再問い合わせせず応答できる。キャッシュはPCごとではなくリゾルバで共有される。","この演習は親ゾーンを起点とし、ルートDNSから親ゾーンを探す段階は省略している。"]},
+{"title":"新しいサーバに切り替わらない","source":"DNS実践","desc":"portal.example の移行は完了したはずですが、PC-Cからは旧IPアドレス 203.0.113.80 が返ります。権威DNSとキャッシュDNSの結果を比較し、新しいIPへの切替えを確認してください。","goals":["キャッシュDNSと権威DNSのAレコードを比較する","PC-Cから新しいIPアドレスが返ることを確認する"],"hints":["dig portal.example と dig @203.0.113.53 portal.example を比較。AAフラグ・TTLにも注目する。","キャッシュDNSで dnsctl cache を実行し、残りTTLを確認しよう。dnsctl flush portal.example でキャッシュを消去できる。","dnsctl advance 300 で演習時計を300秒進め、TTL満了でも再問い合わせが起きることを試せる。"],"explain":["権威DNSのAレコードを更新しても、再帰リゾルバには以前の応答がTTL満了まで残る。","権威DNSに直接問い合わせると現在のレコードとAAフラグを確認できる。一方、キャッシュDNSは残りTTL付きで古い値を返す。","キャッシュ消去またはTTL満了後は再取得するため新IPになる。移行前にTTLを短くしておくと切替えの遅延を抑えられる。"]},
+{"title":"署名付きの名前が解決できない","source":"DNSSEC実践","desc":"署名付きゾーンの portal.example だけがキャッシュDNS経由で解決できません。権威DNSからはAレコードが返るため、DNSSEC検証経路を調査してください。","goals":["DNSSEC検証失敗によるSERVFAILを観測する","署名を正常化し、検証されたDNS応答（AD）を確認する"],"hints":["PC-Cで dig portal.example +dnssec を実行。DNSKEYやDS、RRSIGを含むパケットと検証判定を確認する。","権威DNSのターミナルで zonectl show と zonectl sign を使える。","失敗応答がキャッシュされている場合はキャッシュDNSで dnsctl flush portal.example または dnsctl advance 10。"],"explain":["権威DNSでAレコードが更新されたにもかかわらず、以前のRRsetに対するRRSIGが残っていた。","親ゾーンのDSが子ゾーンのDNSKEYに対応することを検証し、そのDNSKEYを使ってRRSIGと受信したRRsetの整合性を確認する。","RRsetが変更されたまま署名が更新されていないと検証は失敗し、検証リゾルバはSERVFAILを返す。署名を更新して再問い合わせするとAD付きの応答を得られる。","鍵タグとDSダイジェストは教材用。署名検証は小さなRSAで模擬しており、実用の暗号強度・DNSワイヤ形式・署名有効期間は再現していない。"]},
+{"title":"鍵更新後のDNSSEC障害","source":"DNSSEC実践","desc":"権威DNSの鍵更新後、署名付きの portal.example の名前解決ができなくなりました。署名の検証経路を調査し、信頼の連鎖を復旧してください。","goals":["DSとDNSKEYの不一致による検証失敗を観測する","親ゾーンの委任情報を正常化し、AD付き応答を確認する"],"hints":["親ゾーンDNSと権威DNSのパケット内にあるDS・DNSKEYの鍵タグとダイジェストを比べよう。","権威DNSで zonectl show、親ゾーンDNSで parentctl show を実行。","正しい鍵タグを確認したら、親ゾーンDNSで parentctl set-ds <鍵タグ>。キャッシュされた失敗応答も消去する。"],"explain":["新しいDNSKEYで署名済みだったが、親ゾーン側に古いDNSKEYに対応するDSが残っていた。","親ゾーンのDSは子ゾーンのDNSKEYのダイジェストを含む。RRSIGが新しい鍵で正しく作られていても、DSから信頼をつなげられなければ検証は失敗する。","親側DSを子ゾーンの正しい鍵に対応させると信頼の連鎖が復旧する。本番の鍵ロールオーバーは新旧鍵とDSの公開順序やキャッシュのTTLを考慮する必要がある。"]},
+{"title":"存在しない名前を証明する","source":"NSEC実践","desc":"署名付きゾーンで、存在しない名前と、名前は存在するが要求した種類のレコードがない場合の応答を比べてください。その後、missing.example を登録し、名前解決できるようにしてください。","goals":["missing.example の署名付きNXDOMAINを観測する","portal.example のAAAA問い合わせで署名付きNODATAを観測する","missing.example のAレコードを登録し、検証された応答を確認する"],"hints":["PC-Cで dig missing.example A +dnssec と dig portal.example AAAA +dnssec を実行する。応答コード、NSECの次の名前、タイプ一覧に注目。","権威DNSの zonectl show でレコードを確認し、zonectl add missing.example 203.0.113.90 と zonectl sign で登録・再署名する。","NXDOMAINもキャッシュされる。dnsctl cache、dnsctl flush missing.example、または dnsctl advance 120 を使って再確認。"],"explain":["NXDOMAINは名前そのものが存在しないことを示す。NSECの所有者名と次の名前の区間、およびワイルドカード不存在の証明によって否定応答を検証できる。","NODATAは名前は存在するが要求したレコード型がない場合。RCODEはNOERRORでAnswerは空。所有者名に対応するNSECのタイプ一覧にAAAAがないことを確認する。","NSECとSOAの応答もTTLに従ってキャッシュされるので、名前を追加した直後には古い否定応答が残る場合がある。追加後に再署名し、キャッシュを消去するか満了を待つことで正しい応答になる。","この演習は固定ゾーン内の単純な名前・ワイルドカード不存在を扱う。NSEC3や複雑な委任・CNAMEは対象外。"]}
 ];
 let caseId=0,nodes,arp,macTable,leases,dnsCache,states={},selected=null,terminal='pc',logs={},progress={},traffic={capture:false,paused:false,qos:0,threshold:800,trap:false},trace=[],outcome=null,idx=0,fraction=0,running=false,single=false,last=0,view='seq',pending=null,snapshotBefore=null,seqRows=[];
 const KEY='network-lab:ap-r7s-q5:v1';
@@ -592,13 +598,14 @@ function initial(i){
  if(i===1)n.dns.dnsService.enabled=false;
  if(i===3)n.pcE.gw='192.168.1.254';
  if(i===4){n.pcE.dnsIP='192.168.11.99';n.dhcp.dhcp.dns='192.168.11.99'}
+ if(i>=5){delete n.remote;n.auth={...host('権威DNS','server','203.0.113.53','a3',0,0,'203.0.113.1'),zone:makeZone(i)};n.parent={...host('親ゾーンDNS','server','203.0.113.54','a4',0,0,'203.0.113.1'),dsTag:i>=7?(i===8?101: n.auth.zone.keyTag):null};n.dns.resolver={offset:0};}
  const ls={dhcp:{}};for(const id of ['pc','pcE',...(i!==0?['pcD']:[])])ls.dhcp[n[id].mac]={ip:n[id].ip,expires:now+3600000};
- return {nodes:n,arp:cache,macTable:{['sw|'+n.pcD.mac]:{peer:'pcD',at:now,vlan:1}},leases:ls,dnsCache:{},logs:{},progress:{},traffic:{capture:false,paused:false,qos:0,threshold:800,trap:false}};
+ return {nodes:n,arp:cache,macTable:{['sw|'+n.pcD.mac]:{peer:'pcD',at:now,vlan:1}},leases:ls,dnsCache:i===6?{lab:{'portal.example|A':{expires:labNow(n)+300,response:{rcode:'NOERROR',ip:'203.0.113.80',ttl:300,ad:false,records:['portal.example A 203.0.113.80']}}}}:{},logs:{},progress:{},traffic:{capture:false,paused:false,qos:0,threshold:800,trap:false}};
 }
 function save(){try{states[caseId]={nodes,arp,macTable,leases,dnsCache,logs,progress,traffic};localStorage.setItem(KEY,JSON.stringify({caseId,states}))}catch(e){}}
 function initCase(i,reset=false){if(nodes&&!reset)save();running=false;pending=null;trace=[];seqRows=[];outcome=null;idx=0;fraction=0;caseId=i;let st=reset?initial(i):(states[i]||initial(i));
- ({nodes,arp,macTable,leases,dnsCache,logs,traffic}=st);progress=st.progress||{};selected=null;terminal='pc';$('inspector').hidden=true;$('terminal').hidden=true;$('sequencePanel').hidden=true;$('sequenceBtn').setAttribute('aria-pressed','false');sequenceStamp='';sequenceAuto=true;renderAll();save()}
-function canShell(id){return ['pc','pcD','pcE','dhcp','proxy','dns','file','router'].includes(id)}
+ ({nodes,arp,macTable,leases,dnsCache,logs,traffic}=st);progress=st.progress||{};edges=caseId>=5?[...baseEdges.filter(e=>!e.includes('remote')),['internet','auth'],['internet','parent']]:baseEdges;selected=null;terminal='pc';$('inspector').hidden=true;$('terminal').hidden=true;$('sequencePanel').hidden=true;$('sequenceBtn').setAttribute('aria-pressed','false');sequenceStamp='';sequenceAuto=true;renderAll();save()}
+function canShell(id){return ['pc','pcD','pcE','dhcp','proxy','dns','file','router','auth','parent'].includes(id)&&!!nodes[id]}
 const c=$('map').getContext('2d'),ink='#32283e',cream='#ffe6aa',teal='#63f4c1';
 const DENSITY=3;
 function r(x,y,w,h,f){c.fillStyle=f;c.fillRect(Math.round(x*DENSITY)/DENSITY,Math.round(y*DENSITY)/DENSITY,w,h)}
@@ -918,10 +925,149 @@ function describeEvent(e){
  section('VLAN',[['vlan','内部VLAN ID（アクセスポートではタグなし）']]);
  section('TCP',[['srcPort','送信元ポート'],['dstPort','宛先ポート'],['tcpFlags','Flags'],['tcpSeq','Sequence'],['tcpAck','Acknowledgment'],['payloadLength','Payload bytes'],['httpMethod','HTTP Method'],['httpPath','HTTP Path'],['httpStatus','HTTP Status']].filter(()=>f.protocol===6));
  section('NAPT',[['natBefore','変換前'],['natAfter','変換後']]);
- section('DNS',[['dnsType','種類'],['dnsID','Transaction ID'],['qname','問い合わせ名'],['qtype','レコード種別'],['rcode','応答コード'],['answerIP','応答IP'],['dnsTTL','TTL (秒)']]);
+ section('DNS',[['dnsType','種類'],['dnsID','Transaction ID'],['qname','問い合わせ名'],['qtype','レコード種別'],['rcode','応答コード'],['answerIP','応答IP'],['dnsTTL','TTL (秒)'],['rd','RD (再帰要求)'],['ra','RA (再帰利用可)'],['aa','AA (権威応答)'],['ad','AD (検証済み)'],['doFlag','DO (DNSSEC要求)'],['answerRecords','Answer'],['authorityRecords','Authority'],['additionalRecords','Additional'],['validation','DNSSEC検証結果']]);
  if(f.icmpType!==undefined)section('ICMP',[['type','種類'],['icmpType','Type'],['code','Code'],['identifier','Identifier'],['sequence','Sequence'],['reason','理由'],['original','元のIPヘッダ（抜粋）']]);
  return text;
-}function execute(id,command){if(!canShell(id))return;if(running||pending){append(id,'通信の再生を完了してから実行してください。');return}terminal=id;selected=id;append(id,'$ '+command);const [cmd,...args]=command.trim().split(/\s+/),n=nodes[id];
+}
+const demoKeys={101:{tag:101,n:3233,e:17,d:2753},202:{tag:202,n:2773,e:17,d:157}};
+function modPow(a,b,m){let x=BigInt(a),y=BigInt(b),k=BigInt(m),r=1n;while(y>0n){if(y&1n)r=r*x%k;x=x*x%k;y>>=1n}return Number(r)}
+function dnsHash(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h}
+function demoDS(tag){const k=demoKeys[tag];return k?{keyTag:tag,digest:dnsHash('example|'+k.n+'|'+k.e).toString(16).padStart(8,'0').toUpperCase()}:null}
+function labNow(n=nodes){return Math.floor(Date.now()/1000)+(n.dns.resolver?.offset||0)}
+function dnsName(q){return normalizeDNS(q)}
+function inZone(q){return q==='example'||/^[a-z0-9-]+\.example$/.test(q)}
+function zoneNames(z){return ['example',...Object.keys(z.records).filter(x=>x!=='example').sort((a,b)=>a<b?-1:a>b?1:0)]}
+function zoneOrder(name){return name==='example'?'':name.split('.')[0]}
+function nsecAt(z,owner){const names=zoneNames(z),i=names.indexOf(owner);if(i<0)return null;return {owner,next:names[(i+1)%names.length],types:[...(owner==='example'?['SOA','NS','DNSKEY']:Object.keys(z.records[owner]||{})),'NSEC','RRSIG'].sort()}}
+function covers(n,name){const a=zoneOrder(n.owner),b=zoneOrder(n.next),q=zoneOrder(name);return a<b?a<q&&q<b:q>a||q<b}
+function proofFor(z,name){const names=zoneNames(z),find=q=>names.map(x=>nsecAt(z,x)).find(x=>covers(x,q));return [...new Map([find(name),find('*.example')].filter(Boolean).map(n=>[n.owner,n])).values()]}
+function keyRR(z){const k=demoKeys[z.keyTag];return 'key='+k.tag+' RSA-demo n='+k.n+' e='+k.e}
+function rrData(z,name,type){if(type==='DNSKEY'&&name==='example')return keyRR(z);if(type==='NSEC'){const n=nsecAt(z,name);return n?JSON.stringify(n):null}if(type==='SOA'&&name==='example')return 'negativeTTL=120';return z.records[name]?.[type]||null}
+function signValue(z,name,type,value){const k=demoKeys[z.keyTag];return {tag:k.tag,sig:modPow(dnsHash(name+'|'+type+'|'+value)%k.n,k.d,k.n)}}
+function verifyValue(tag,name,type,value,sig){const k=demoKeys[tag];return !!k&&!!sig&&sig.tag===tag&&modPow(sig.sig,k.e,k.n)===dnsHash(name+'|'+type+'|'+value)%k.n}
+function signZone(z){z.sigs={};for(const n of zoneNames(z)){for(const t of ['A','AAAA','DNSKEY','NSEC','SOA']){const v=rrData(z,n,t);if(v!==null)z.sigs[n+'|'+t]=signValue(z,n,t,v)}}}
+function makeZone(i){const z={signed:i>=7,keyTag:i===8?202:101,ttl:300,negativeTTL:120,records:{'a.example':{A:'203.0.113.10'},'portal.example':{A:i===6?'203.0.113.81':'203.0.113.80'},'z.example':{A:'203.0.113.99'}},sigs:{}};if(z.signed)signZone(z);if(i===7)z.records['portal.example'].A='203.0.113.81';return z}
+function sigText(name,type,sig){return sig?name+' RRSIG '+type+' key='+sig.tag+' signature='+sig.sig+' (demo)':name+' RRSIG '+type+' MISSING'}
+function authReply(z,q,type){
+ const val=rrData(z,q,type),exists=zoneNames(z).includes(q),r={rcode:exists?'NOERROR':'NXDOMAIN',ip:type==='A'&&val?val:null,ttl:val?z.ttl:z.negativeTTL,records:[],authority:[],additional:[],checks:[],proofs:[],ad:false,aa:true};
+ const check=(n,t,v,list)=>{if(!z.signed)return;const sig=z.sigs[n+'|'+t];r.checks.push({n,t,v,sig});list.push(sigText(n,t,sig))};
+ if(val!==null){r.records.push(q+' '+type+' '+(type==='NSEC'?JSON.stringify(nsecAt(z,q)):val));check(q,type,val,r.records)}
+ else{r.authority.push('example SOA TTL '+z.negativeTTL);check('example','SOA',rrData(z,'example','SOA'),r.authority);if(z.signed){r.proofs=exists?[nsecAt(z,q)]:proofFor(z,q);for(const n of r.proofs){r.authority.push(n.owner+' NSEC '+n.next+' '+n.types.join(' '));check(n.owner,'NSEC',JSON.stringify(n),r.authority)}}}
+ return r;
+}
+function labPath(a,b){const q=[[a]],seen=new Set([a]);while(q.length){const p=q.shift(),last=p.at(-1);if(last===b)return p;for(const e of edges){if(!e.includes(last))continue;const next=e[0]===last?e[1]:e[0];if(!seen.has(next)){seen.add(next);q.push([...p,next])}}}return []}
+function simulateDNSLab(src,q,type,target){
+ const z=nodes.auth.zone,ds=demoDS(nodes.parent.dsTag),cache=cloneNet(dnsCache),entries=cache.lab??={},events=[],now=labNow(),model={dnsLab:true,qname:q,qtype:type,from:src,target},flags={iterative:false,cacheHit:false,validated:false,bogusReason:''};
+ let serial=1000;
+ function snapshot(){return {arp:cloneNet(arp),macTable:cloneNet(macTable),dnsCache:cloneNet(cache)}}
+ function note(node,code,message,level='info',frame=null){events.push({kind:'decision',node,code,message,level,frame,state:snapshot()})}
+ function pair(a,b,name,typ,reply,recursive=false){
+  const tx=++serial,port=53000+tx%1000,request={type:'DNS Query',dnsType:'Query',dnsID:tx,protocol:17,srcIP:nodes[a].ip,dstIP:nodes[b].ip,srcPort:port,dstPort:53,ttl:64,qname:name,qtype:typ,rd:recursive?1:0,doFlag:1};
+  send(a,b,request);
+  const response={type:'DNS Response',dnsType:'Response',dnsID:tx,protocol:17,srcIP:nodes[b].ip,dstIP:nodes[a].ip,srcPort:53,dstPort:port,ttl:64,qname:name,qtype:typ,rcode:reply.rcode,answerIP:reply.ip||undefined,dnsTTL:reply.ttl,rd:recursive?1:0,ra:b==='dns'?1:0,aa:reply.aa?1:0,ad:reply.ad?1:0,doFlag:1,answerRecords:reply.records||[],authorityRecords:reply.authority||[],additionalRecords:reply.additional||[],validation:reply.validation};
+  send(b,a,response);
+ }
+ function send(a,b,packet){
+  const path=labPath(a,b),num=events.length,meta=packet.dnsType==='Query'?packet.qname+' '+packet.qtype:packet.rcode+(packet.answerIP?' → '+packet.answerIP:'')+(packet.ad?' · AD=1':'')+(packet.aa?' · AA=1':'')+(packet.dnsTTL!==undefined?' · TTL '+packet.dnsTTL+'s':'');
+  events.push({kind:'decision',node:a,code:'DNS_LAB_SEND',message:packet.dnsType+' '+meta,frame:cloneNet(packet),labSend:{id:num,from:a,to:b,label:'DNS '+packet.dnsType,meta},state:snapshot()});
+  let f=cloneNet(packet);const outward=['parent','auth'].includes(b)&&!['parent','auth'].includes(a),inward=['parent','auth'].includes(a)&&!['parent','auth'].includes(b);
+  const publicPort=p=>40000+(p%10000);
+  if(inward){f.dstIP=nodes.fw.wan;f.dstPort=publicPort(packet.dstPort)}
+  for(let j=0;j<path.length-1;j++){
+   const x=path[j],y=path[j+1];
+   if(x==='fw'&&(outward||inward)){const before=f.srcIP+':'+f.srcPort+' → '+f.dstIP+':'+f.dstPort;if(outward){f.srcIP=nodes.fw.wan;f.srcPort=publicPort(packet.srcPort)}else{f.dstIP=nodes[b].ip;f.dstPort=packet.dstPort}f.natBefore=before;f.natAfter=f.srcIP+':'+f.srcPort+' → '+f.dstIP+':'+f.dstPort;note('fw',outward?'NAPT_OUT':'NAPT_IN','NAPT：'+f.natBefore+' → '+f.natAfter,'info',cloneNet(f))}
+   if(x==='router'||x==='fw')f.ttl--;
+   events.push({kind:'wire',a:x,b:y,node:y,code:f.type,message:nodes[x].name+' → '+nodes[y].name+'：'+f.type,frame:cloneNet(f),state:snapshot()})
+  }
+  events.push({kind:'decision',node:b,code:'DNS_LAB_RECEIVE',message:nodes[b].name+'：'+packet.dnsType+' '+meta,frame:cloneNet(f),labReceive:num,state:snapshot()})
+ }
+ function parentReply(typ){return {rcode:'NOERROR',ttl:300,aa:typ==='DS',records:typ==='DS'&&ds?['example DS key='+ds.keyTag+' digest='+ds.digest+' (demo)']:typ==='NS'?['example NS ns.example']:[],authority:typ==='REFERRAL'?['example NS ns.example',...(ds?['example DS key='+ds.keyTag+' digest='+ds.digest+' (demo)']:[])]:[],additional:['ns.example A '+nodes.auth.ip]}}
+ function result(r){return {...model,...flags,ok:r.rcode==='NOERROR',rcode:r.rcode,answerIP:r.ip||null,ad:!!r.ad,aa:!!r.aa,nodata:r.rcode==='NOERROR'&&!r.records?.some(x=>!x.includes('RRSIG'))&&type!=='NS',details:'flags: '+(r.aa?'aa ':'')+(r.ad?'ad ':'')+(target==='dns'?'rd ra ':'')+'; status: '+r.rcode+'\n'+(r.records?.length?'ANSWER:\n'+r.records.join('\n')+'\n':'ANSWER: (empty)\n')+(r.authority?.length?'AUTHORITY:\n'+r.authority.join('\n')+'\n':'')+(r.additional?.length?'ADDITIONAL:\n'+r.additional.join('\n')+'\n':'')+'TTL: '+(r.ttl??'—')+'s',summary:q+' '+type+' → '+r.rcode+(r.ip?' '+r.ip:'')+(r.ad?' · AD=1 (検証成功)':'')+(r.aa?' · AA=1':'')+(r.ttl!==undefined?' · TTL '+r.ttl+'s':'')+(r.validation?' · '+r.validation:'')}}
+ function fail(reason){flags.bogusReason=reason;const r={rcode:'SERVFAIL',ttl:10,records:[],authority:[],validation:'Bogus: '+reason};note('dns','DNSSEC_BOGUS','DNSSEC検証失敗：'+reason,'error');return r}
+ function resolve(){
+  const key=q+'|'+type,hit=entries[key]||entries[q+'|*'];if(hit&&hit.expires>now){flags.cacheHit=true;const r=cloneNet(hit.response);r.ttl=hit.expires-now;note('dns','DNS_CACHE_HIT','キャッシュヒット：'+q+' 残りTTL '+r.ttl+'秒（外部へ問い合わせない）');return r}
+  for(const k of [key,q+'|*'])if(entries[k]?.expires<=now)delete entries[k];
+  note('dns','DNS_CACHE_MISS','キャッシュ未登録またはTTL満了。親ゾーンから委任先を取得する');
+  flags.iterative=true;
+  pair('dns','parent',q,type,parentReply('REFERRAL'));
+  note('dns','DNS_REFERRAL','NSとグルーレコードから権威DNS '+nodes.auth.ip+' を取得。親ゾーンの信頼は検証済みと仮定');
+  const r=authReply(z,q,type);pair('dns','auth',q,type,r);
+  if(ds){
+   const keyResponse=authReply(z,'example','DNSKEY');pair('dns','auth','example','DNSKEY',keyResponse);
+   const candidate=demoDS(z.keyTag);
+   if(ds.keyTag!==candidate.keyTag||ds.digest!==candidate.digest)return fail('親ゾーンDSと子ゾーンDNSKEYの不一致');
+   note('dns','DNSSEC_DS_OK','親ゾーンDSとDNSKEYのダイジェストが一致（key '+z.keyTag+'）','success');
+   if(!verifyValue(z.keyTag,'example','DNSKEY',keyRR(z),z.sigs['example|DNSKEY']))return fail('DNSKEY RRsetのRRSIGが不正');
+   if(!r.checks.length||r.checks.some(c=>!verifyValue(z.keyTag,c.n,c.t,c.v,c.sig)))return fail('RRsetとRRSIGが一致しない');
+   note('dns','DNSSEC_RRSIG_OK','DNSKEYでRRsetのRRSIGを検証できた','success');
+   if(r.rcode==='NXDOMAIN'){if(!r.proofs.some(n=>covers(n,q))||!r.proofs.some(n=>covers(n,'*.example')))return fail('NSECの区間証明が不足');note('dns','NSEC_NXDOMAIN','NSECで対象名と対応ワイルドカードの不存在を確認','success')}
+   else if(!r.records.length){if(!r.proofs.some(n=>n.owner===q&&!n.types.includes(type)))return fail('NSECのタイプ一覧が不正');note('dns','NSEC_NODATA','所有者名に要求されたRR型がないことを確認','success')}
+   r.ad=true;r.validation='Secure';flags.validated=true;
+  }else{r.validation='Insecure（親DSなし）';note('dns','DNSSEC_INSECURE','親DSなし：未署名ゾーンとして処理する')}
+  r.aa=false;return r
+ }
+ if(target==='auth'||target==='parent'){
+  const r=target==='auth'?authReply(z,q,type):parentReply(type);
+  pair(src,target,q,type,r);
+  return {events,outcome:result(r)}
+ }
+ if(target!=='dns'){note(src,'DNS_NO_SERVER','この演習のDNSサーバはキャッシュDNS・権威DNS・親ゾーンDNSです','error');return {events,outcome:{...model,ok:false,rcode:'SERVFAIL',summary:'宛先DNSサーバが不明'}}}
+ // Client query is sent before recursive lookups; response is transmitted afterwards.
+ const tx=++serial,port=53000+tx%1000;
+ send(src,'dns',{type:'DNS Query',dnsType:'Query',dnsID:tx,protocol:17,srcIP:nodes[src].ip,dstIP:nodes.dns.ip,srcPort:port,dstPort:53,ttl:64,qname:q,qtype:type,rd:1,doFlag:1});
+ const r=resolve();
+ if(!flags.cacheHit){
+  const key=q+'|'+(r.rcode==='NXDOMAIN'?'*':type);
+  entries[key]={expires:now+(r.ttl||10),response:cloneNet(r)};
+  note('dns','DNS_CACHE_STORE','キャッシュ登録：'+q+' '+r.rcode+' TTL '+r.ttl+'秒')
+ }
+ if(flags.cacheHit&&r.ad)flags.validated=true;
+ send('dns',src,{type:'DNS Response',dnsType:'Response',dnsID:tx,protocol:17,srcIP:nodes.dns.ip,dstIP:nodes[src].ip,srcPort:53,dstPort:port,ttl:64,qname:q,qtype:type,rd:1,ra:1,aa:0,ad:r.ad?1:0,doFlag:1,rcode:r.rcode,answerIP:r.ip||undefined,dnsTTL:r.ttl,answerRecords:r.records||[],authorityRecords:r.authority||[],additionalRecords:r.additional||[],validation:r.validation});
+ return {events,outcome:result(r)}
+}
+function buildDNSLabRows(events){const rows=[],sent=new Map();for(let i=0;i<events.length;i++){const e=events[i];if(e.labSend){const v=e.labSend,r={start:i,arrival:null,from:v.from,to:v.to,label:v.label,meta:v.meta,phase:'DNS問い合わせ'};rows.push(r);sent.set(v.id,r)}else if(e.labReceive!==undefined){const r=sent.get(e.labReceive);if(r)r.arrival=i}else if(e.kind==='decision'){rows.push({start:i,note:true,label:nodes[e.node]?.name||e.node,meta:e.message,phase:e.code.startsWith('DNSSEC')||e.code.startsWith('NSEC')?'DNSSEC検証':'DNS処理',failed:e.level==='error'})}}return rows}
+function observeDNSLab(p,o){
+ if(!p||!['dig','nslookup'].includes(p.cmd))return;
+ if(caseId===5&&o.target==='dns'&&o.qname==='portal.example'&&o.qtype==='A'&&o.ok){if(p.id==='pc'&&o.iterative)progress.iterative=true;if(p.id==='pcD'&&progress.iterative&&o.cacheHit)progress.sharedHit=true}
+ if(caseId===6&&o.qname==='portal.example'&&o.qtype==='A'&&o.ok){if(p.id==='pc'&&o.target==='dns')progress.oldSeen=true;if(o.target==='auth'&&o.aa&&o.answerIP==='203.0.113.81')progress.authSeen=true;if(p.id==='pc'&&o.target==='dns'&&o.answerIP==='203.0.113.81')progress.newSeen=true}
+ if((caseId===7||caseId===8)&&o.target==='dns'&&o.qname==='portal.example'&&o.qtype==='A'){if(o.rcode==='SERVFAIL'&&o.bogusReason)progress.bogus=true;if(o.ok&&o.ad&&o.answerIP===nodes.auth.zone.records['portal.example'].A)progress.secure=true}
+ if(caseId===9&&o.target==='dns'&&o.ad){if(o.qname==='missing.example'&&o.qtype==='A'&&o.rcode==='NXDOMAIN')progress.nx=true;if(o.qname==='portal.example'&&o.qtype==='AAAA'&&o.nodata)progress.nodata=true;if(o.qname==='missing.example'&&o.qtype==='A'&&o.ok&&o.answerIP==='203.0.113.90')progress.created=true}
+}
+function executeDNSLab(id,cmd,args){
+ const z=nodes.auth.zone;
+ if(cmd==='ping'&&(['auth','parent','権威DNS','親ゾーンDNS',nodes.auth.ip,nodes.parent.ip].includes(args.join(' '))||['auth','parent'].includes(id))){append(id,'外部DNSへのICMPはこの演習の対象外です。dig @DNSのIP <名前> でDNS通信を観測できます。');return true}
+ if(cmd==='help'){append(id,'dig [@DNSのIP] <名前> [A|AAAA|DNSKEY|NSEC|SOA|NS|DS] [+dnssec]\nnslookup <名前> [DNSのIP]\nip addr / ip route / cat /etc/resolv.conf'+(id==='dns'?'\ndnsctl cache / dnsctl flush [名前] / dnsctl advance <秒>':id==='auth'?'\nzonectl show / zonectl add <名前> <IPv4> / zonectl sign':id==='parent'?'\nparentctl show / parentctl set-ds <鍵タグ>':''));return true}
+ if(cmd==='dnsctl'&&id==='dns'){
+  const c=dnsCache.lab??={};
+  if(args[0]==='cache'){append(id,Object.entries(c).filter(([k,e])=>e.expires>labNow()).map(([k,e])=>k+' '+e.response.rcode+' '+(e.response.ip||'')+' TTL '+(e.expires-labNow())+'s'+(e.response.ad?' AD=1':'')).join('\n')||'キャッシュは空です');return true}
+  if(args[0]==='flush'){const q=dnsName(args[1]||'');for(const k of Object.keys(c))if(!q||k.split('|')[0]===q)delete c[k];append(id,'キャッシュ消去：'+(q||'すべて'));renderInspector();save();return true}
+  if(args[0]==='advance'){const n=Number(args[1]);if(!Number.isInteger(n)||n<1||n>86400){append(id,'1～86400秒を指定してください');return true}nodes.dns.resolver.offset+=n;append(id,'演習時計を '+n+' 秒進めました');renderInspector();save();return true}
+ }
+ if(cmd==='zonectl'&&id==='auth'){
+  if(args[0]==='show'){append(id,'zone example. TTL '+z.ttl+' negative TTL '+z.negativeTTL+'\n'+(z.signed?'DNSKEY '+keyRR(z)+'\nDS digest (demo): '+demoDS(z.keyTag).digest:'未署名')+'\n'+Object.entries(z.records).flatMap(([n,rr])=>Object.entries(rr).map(([t,v])=>n+' '+t+' '+v)).join('\n'));return true}
+  if(args[0]==='add'&&inZone(dnsName(args[1]||''))&&ipnum(args[2])!==null){(z.records[dnsName(args[1])]??={}).A=args[2];append(id,'Aレコードを登録しました'+(z.signed?'。署名の更新が必要です。':''));save();return true}
+  if(args[0]==='sign'&&z.signed){signZone(z);append(id,'DNSKEY・A・SOA・NSEC RRsetのRRSIGを更新しました（教材用RSA）');save();return true}
+  append(id,'zonectl show / zonectl add <名前> <IPv4> / zonectl sign');return true
+ }
+ if(cmd==='parentctl'&&id==='parent'){
+  if(args[0]==='show'){const d=demoDS(nodes.parent.dsTag);append(id,'example NS ns.example\nns.example A '+nodes.auth.ip+'\nDS：'+(d?'key='+d.keyTag+' digest='+d.digest+' (demo)':'なし'));return true}
+  if(args[0]==='set-ds'&&z.signed&&demoKeys[Number(args[1])]){nodes.parent.dsTag=Number(args[1]);append(id,'親ゾーンDSを鍵タグ '+nodes.parent.dsTag+' に更新（教材用）');renderInspector();save();return true}
+  append(id,'parentctl show / parentctl set-ds <鍵タグ>');return true
+ }
+ if(cmd==='dig'||cmd==='nslookup'){
+  if(!['pc','pcD','pcE','proxy','file','dhcp'].includes(id)){append(id,'クライアント端末から問い合わせを実行してください');return true}
+  const a=args.filter(x=>!x.startsWith('+')),type=cmd==='dig'?(a.find(x=>['A','AAAA','DNSKEY','NSEC','SOA','NS','DS'].includes(x.toUpperCase()))||'A').toUpperCase():'A';
+  const server=cmd==='dig'?a.find(x=>x.startsWith('@'))?.slice(1):a[1];
+  const q=dnsName(cmd==='dig'?a.find(x=>!x.startsWith('@')&&!['A','AAAA','DNSKEY','NSEC','SOA','NS','DS'].includes(x.toUpperCase())):a[0]);
+  if(!inZone(q)){append(id,'この演習では example または <名前>.example を指定してください');return true}
+  const target=server?Object.keys(nodes).find(k=>nodes[k].ip===server||nodes[k].name===server||k===server):Object.keys(nodes).find(k=>nodes[k].ip===nodes[id].dnsIP)||'dns';
+  const sim=simulateDNSLab(id,q,type,target);startTrace(sim.events,sim.outcome,{id,cmd,sim});renderDevices();renderInspector();renderShell();return true
+ }
+ return false
+}
+
+function execute(id,command){if(!canShell(id))return;if(running||pending){append(id,'通信の再生を完了してから実行してください。');return}terminal=id;selected=id;append(id,'$ '+command);const [cmd,...args]=command.trim().split(/\s+/),n=nodes[id];
+ if(caseId>=5&&executeDNSLab(id,cmd,args))return;
  if(cmd==='help'){append(id,'ip addr / ip route / ip neigh / arp -a\ncat /etc/resolv.conf\nping <IPまたは機器名> / nslookup <名前>\narp -d [IP]'+(n.kind==='pc'?'\ndhclient / ip route replace default via <IP>':'')+(id==='dns'?'\ndnsctl status / dnsctl restart':'')+(id==='dhcp'?'\ndhcpctl show / dhcpctl set dns <IP>':'')+(caseId===2?'\ncapture / snmp（トラフィック調査画面でも操作可）':''));return}
  if(cmd==='ip'&&args[0]==='route'&&args[1]==='replace'&&args[2]==='default'&&args[3]==='via'&&n.kind==='pc'){
   if(ipnum(args[4])===null){append(id,'有効なIPv4アドレスを入力してください');return}
@@ -959,11 +1105,13 @@ function missionFlags(i,st){
  if(i===2)return [!!p.capture,!!p.trap,!!p.measurement&&p.measurement.qos===t.qos&&!t.paused&&t.qos>0&&p.measurement.rate>0&&p.measurement.rate<=800];
  if(i===3)return [!!p.localPing,n.pcE.gw===n.router.ip,!!p.remotePing&&n.pcE.gw===n.router.ip];
  if(i===4)return [!!p.dnsPing,n.dhcp.dhcp.dns===n.dns.ip,!!p.renewed&&n.pcE.dnsIP===n.dns.ip,!!p.dnsLookup&&n.pcE.dnsIP===n.dns.ip];
+ if(i===5)return [!!p.iterative,!!p.sharedHit];if(i===6)return [!!p.oldSeen&&!!p.authSeen,!!p.newSeen];if(i===7||i===8)return [!!p.bogus,!!p.secure];if(i===9)return [!!p.nx,!!p.nodata,!!p.created];
  return [];
 }
 function currentFlags(){return missionFlags(caseId,{nodes,progress,traffic})}
 function missionComplete(){return currentFlags().every(Boolean)}
 function recordObservation(p,o){
+ if(caseId>=5&&o?.dnsLab){observeDNSLab(p,o);return}
  if(!o?.ok)return;
  if(caseId===0&&p?.id==='pc'&&p.cmd==='ping'&&o.responder==='printer'&&currentFlags()[0])progress.printerPing=true;
  if(caseId===1&&p?.id==='pc'){
@@ -992,7 +1140,7 @@ function getRate(){return flowRates().filter(f=>f[0]==='file').reduce((a,f)=>a+f
 function capture(){if(pending||running)return;traffic.capture=true;let ev=[];for(const [a,b,r] of flowRates().filter(f=>f[2]>0)){const path=a==='file'||a==='proxy'?[a,'dmz','router','sw',...(b==='pc'?['ap']:[]),b]:[a,...(a==='pc'?['ap']:[]),'sw','router','dmz',b];const frame={type:'集計トラフィック（模擬）',srcIP:nodes[a].ip,dstIP:nodes[b].ip,rateMbit:r};for(let i=0;i<path.length-1;i++)ev.push({kind:'wire',a:path[i],b:path[i+1],node:path[i+1],frame,message:nodes[a].name+' → '+nodes[b].name+' '+r+' Mbit/s'});}if(traffic.trap&&getRate()>traffic.threshold)ev.push({kind:'decision',node:'router',code:'SNMP_TRAP',message:'SNMP Trap（模擬）：トラフィック量 '+getRate()+' Mbit/s > '+traffic.threshold}); $('trafficDialog').close();startTrace(ev,{ok:true,summary:'キャプチャ完了',measurement:{rate:getRate(),qos:traffic.qos,paused:traffic.paused,threshold:traffic.threshold}},null);renderTraffic();save()}
 function renderTraffic(){const el=$('traffic');$('trafficBtn').hidden=caseId!==2;if(caseId!==2)return;if(!traffic.capture){el.innerHTML='<h3>DMZ：トラフィック調査</h3><button id="capture">ミラーキャプチャ</button><p class="notice">通信量を測定します（演習用の模擬レート）。</p>';$('capture').onclick=capture;return}el.innerHTML='<h3>DMZ：トラフィック調査</h3><div class="panel-actions"><button id="capture">ミラーキャプチャ</button><button id="pauseTraffic">'+(traffic.paused?'ファイル転送を再開':'ファイル転送を一時停止')+'</button></div>'+(traffic.capture?'<p class="sub">送受信元別の観測量（演習用の模擬レート）</p><table><tr><th>送信元IP</th><th>宛先IP</th><th>Mb/s</th></tr>'+flowRates().map(([a,b,r])=>'<tr><td>'+nodes[a].ip+'</td><td>'+nodes[b].ip+'</td><td>'+r+'</td></tr>').join('')+'</table><p>ファイルサーバ送信量：<strong>'+getRate()+' Mbit/s</strong></p><div class="meter '+(getRate()>800?'hot':'')+'"><span style="width:'+Math.min(100,getRate()/10)+'%"></span></div>':'')+'<label>SNMP監視しきい値（Mbit/s）<input id="threshold" type="number" min="1" max="1000" value="'+traffic.threshold+'"></label><label><input id="trap" type="checkbox" '+(traffic.trap?'checked':'')+'> しきい値超過を通知する</label><label>ファイルサーバ送信QoS上限（0＝制限しない）<input id="qos" type="number" min="0" max="1000" value="'+traffic.qos+'"></label><button id="trafficSave">監視・QoS設定を保存</button><p class="notice">SNMP・QoSは集計量を用いた教育用モデル。実パケット送信・実時間の帯域制御は行いません。</p>'+(traffic.trap&&getRate()>traffic.threshold?'<p class="feedback wrong">SNMP Trap：しきい値超過を検知</p>':'');
  $('capture').onclick=capture;$('pauseTraffic').onclick=()=>{traffic.paused=!traffic.paused;renderTraffic();renderMission();save()};$('trafficSave').onclick=()=>{traffic.threshold=Math.min(1000,Math.max(1,Number($('threshold').value)||800));traffic.trap=$('trap').checked;traffic.qos=Math.min(1000,Math.max(0,Number($('qos').value)||0));renderTraffic();renderMission();save()}}
-const POS={pc:[64,83],pcD:[64,169],pcE:[64,250],ap:[175,76],sw:[170,170],printer:[266,76],dhcp:[235,250],router:[317,170],dmz:[405,170],proxy:[381,76],dns:[505,76],file:[519,170],fw:[405,246],internet:[440,327],remote:[536,327]};
+const POS={pc:[64,83],pcD:[64,169],pcE:[64,250],ap:[175,76],sw:[170,170],printer:[266,76],dhcp:[235,250],router:[317,170],dmz:[405,170],proxy:[381,76],dns:[505,76],file:[519,170],fw:[405,246],internet:[440,327],remote:[536,327],auth:[371,334],parent:[535,334]};
 const baseW=570,baseH=390;
 let worldW=baseW,worldH=baseH,worldX=0,worldOffset=0,worldScale=1,panX=0,panY=0,cameraDrag=null;
 let sequenceAuto=true,sequenceCount=-1,sequenceStamp='',traceSource='pc',markIndex=-1,markTrace=null,markers=[],terminalHistory={},historyCursor=0;
@@ -1017,7 +1165,7 @@ const PORTS={
  dmz:{router:[-18,0,'l'],proxy:[-8,-12,'u'],dns:[8,-12,'u'],file:[18,0,'r'],fw:[0,12,'d']},
  proxy:{dmz:[-16,0,'l']},dns:{dmz:[-16,0,'l']},file:{dmz:[-16,0,'l']},
  fw:{dmz:[-18,0,'l'],internet:[18,0,'r']},
- internet:{fw:[-18,0,'l'],remote:[18,0,'r']},remote:{internet:[28,1,'r']}
+ internet:{fw:[-18,0,'l'],remote:[18,0,'r'],auth:[-3,8,'d'],parent:[18,0,'r']},remote:{internet:[28,1,'r']},auth:{internet:[16,0,'r']},parent:{internet:[-16,0,'l']}
 };
 function connectedSocket(id,peer){const [x,y]=xy(id),[dx,dy,side]=PORTS[id][peer];return {id,key:peer,x:x+dx,y:y+dy,dx:side==='l'?-1:side==='r'?1:0,dy:side==='u'?-1:side==='d'?1:0}}
 function port(a,b){const p=connectedSocket(a,b);return [p.x,p.y]}
@@ -1031,14 +1179,14 @@ function office(ms){
  r(340,286,Math.max(0,right-340),5,'#574353');
  // furnishings deliberately placed outside cable corridors and equipment footprints.
  plant(12,60);plant(306,63);plant(554,45);plant(18,293);plant(314,278);
- c.font='bold 8px monospace';c.textAlign='center';c.fillStyle='#39263b';c.fillText('OFFICE LAN  192.168.1.0/24',168,53);c.fillStyle='#e4e5ed';c.fillText('DMZ  192.168.11.0/24',446,43);c.fillText('INTERNET / REMOTE',446,303);c.textAlign='start';
+ c.font='bold 8px monospace';c.textAlign='center';c.fillStyle='#39263b';c.fillText('OFFICE LAN  192.168.1.0/24',168,53);c.fillStyle='#e4e5ed';c.fillText('DMZ  192.168.11.0/24',446,43);c.fillText(caseId>=5?'INTERNET / DNS':'INTERNET / REMOTE',446,303);c.textAlign='start';
  for(const [id,n] of Object.entries(nodes)){let [x,y]=xy(id);
   if(n.kind==='pc')computer(x,y,t);
   else if(n.kind==='printer'){
    desk(x-29,y+5);box(x-16,y-11,32,24,'#97a7b1');box(x-11,y-18,22,16,'#fffae1');r(x-9,y-15,16,.6,'#c5c9be');r(x-11,y-12,12,.6,'#c5c9be');r(x-14,y-3,28,6,'#b4c0c8');r(x-11,y+3,22,5,'#41485d');r(x-8,y+6,16,4,cream);r(x+10,y-2,2,1.5,'#6af2c1');
   }else if(n.kind==='sw'||n.kind==='router'){
    box(x-18,y-12,36,23,id==='fw'?'#985a60':'#526883');for(let j=0;j<(n.kind==='sw'?5:2);j++)r(x-13+j*6,y-1,4,5,ink);r(x-13,y-7,8,2,teal);if(n.kind==='router'){r(x+4,y-7,10,2,cream);r(x+9,y-10,3,8,cream)}if(id==='ap'){r(x-12,y-22,2,11,ink);r(x+11,y-22,2,11,ink);r(x-14,y-23,6,2,cream);r(x+9,y-23,6,2,cream)}
-  }else if(n.kind==='server'){box(x-16,y-30,32,61,id==='dns'?'#3d7777':'#4e526e');for(let j=0;j<5;j++){box(x-13,y-25+j*10,26,10,'#22243d');r(x-9,y-21+j*10,10,2,'#83819a');r(x+5,y-22+j*10,3,3,j%2===t?teal:'#ff8552')}}
+  }else if(n.kind==='server'){box(x-16,y-30,32,61,id==='dns'?'#3d7777':id==='auth'?'#785482':id==='parent'?'#496a85':'#4e526e');for(let j=0;j<5;j++){box(x-13,y-25+j*10,26,10,'#22243d');r(x-9,y-21+j*10,10,2,'#83819a');r(x+5,y-22+j*10,3,3,j%2===t?teal:'#ff8552')}}
   else if(n.kind==='cloud'){
    // Stair-stepped silhouette: Internet is a network cloud, not a router.
    const cloud=(u,v)=>((u+10)**2+(v+1)**2<=8**2)||((u+2)**2+(v+6)**2<=10**2)||((u-9)**2+(v+3)**2<=8**2)||((u-13)**2+(v-1)**2<=6**2)||(u>=-11&&u<=13&&v>=0&&v<=7);
@@ -1068,9 +1216,10 @@ function renderInspector(){
  if(n.kind==='router')h+='<p>'+(selected==='fw'?'外部側':'DMZ側')+' IP：'+esc(n.wan||'')+'/'+n.wanPrefix+'</p>';
  if(n.kind==='sw'){const t=Object.entries(macTable).filter(([k])=>k.startsWith(selected+'|'));h+='<details class="net-table" open><summary>MACアドレステーブル</summary>'+t.map(([k,e])=>'<div>'+esc(k.split('|')[1])+' → '+esc(nodes[e.peer]?.name)+'</div>').join('')+(t.length?'':'未学習')+'</details>'}
  if(n.kind==='pc'){const t=Object.entries(arp[selected+':eth0']||{});h+='<details class="net-table" open><summary>ARPキャッシュ</summary>'+t.map(([ip,e])=>'<div>'+esc(ip)+' → '+esc(e.mac)+'</div>').join('')+(t.length?'':'未学習')+'</details>'}
- if(selected==='dns')h+='<p>DNSサービス：'+(n.dnsService.enabled?'稼働':'停止')+'</p>';
+ if(selected==='dns')h+='<p>DNSサービス：'+(n.dnsService.enabled?'稼働':'停止')+'</p>'+(caseId>=5?'<p>再帰リゾルバ · キャッシュ '+Object.values(dnsCache.lab||{}).filter(e=>e.expires>labNow(nodes)).length+' 件</p>':'');
+ if(selected==='auth')h+='<p>権威ゾーン：example.<br>署名：'+(n.zone.signed?'有効':'未署名')+'</p>';if(selected==='parent')h+='<p>親ゾーン・委任情報<br>example. NS 権威DNS<br>DS：'+(n.dsTag??'なし')+'</p>';
  if(selected==='dhcp')h+='<p>配布：'+esc(n.dhcp.start)+' – '+esc(n.dhcp.end)+'<br>DNS：'+esc(n.dhcp.dns)+'</p>';
- if(selected==='fw')h+='<p>NAPT・SSL-VPN機能（外部経路は構成表示のみ）</p>';
+ if(selected==='fw')h+='<p>'+(caseId>=5?'DNSのUDP通信：NAPT（簡易モデル）':'NAPT・SSL-VPN機能（外部経路は構成表示のみ）')+'</p>';
  if(canShell(selected))h+='<hr><button id="openShell">ターミナルを開く</button>';
  if(caseId===2&&['router','dmz','file'].includes(selected))h+='<button id="openTraffic">トラフィック調査</button>';
  $('panel').innerHTML=h;
@@ -1086,7 +1235,7 @@ function renderMission(){
 function renderCases(){
  $('day').textContent='実践演習 / 場面 '+(caseId+1);
  renderMission();
- $('stageGrid').innerHTML=caseDefs.map((c,i)=>{const flags=i===caseId?currentFlags():missionFlags(i,states[i]);return '<button data-case="'+i+'" data-current="'+(i===caseId)+'"><span class="stage-label">場面 '+(i+1)+' · '+(i<3?'過去問ベース':'オリジナル')+'</span><span class="stage-title">'+esc(c.title)+'</span><span class="stage-status">'+(flags.every(Boolean)?'✓ 対応完了':i===caseId?'現在の場面':states[i]?'進行中':'未プレイ')+'</span></button>'}).join('');
+ $('stageGrid').innerHTML=caseDefs.map((c,i)=>{const flags=i===caseId?currentFlags():missionFlags(i,states[i]);return '<button data-case="'+i+'" data-current="'+(i===caseId)+'"><span class="stage-label">場面 '+(i+1)+' · '+(i<3?'過去問ベース':i>=5?'DNS実践':'オリジナル')+'</span><span class="stage-title">'+esc(c.title)+'</span><span class="stage-status">'+(flags.every(Boolean)?'✓ 対応完了':i===caseId?'現在の場面':states[i]?'進行中':'未プレイ')+'</span></button>'}).join('');
  $('stageGrid').querySelectorAll('[data-case]').forEach(b=>b.onclick=()=>{$('stageMenu').close();initCase(+b.dataset.case);storyShow()});
 }
 function storyShow(){running=false;single=false;renderPlayback();$('storyTitle').textContent='場面 '+(caseId+1)+'：'+caseDefs[caseId].title;$('storyText').textContent=caseDefs[caseId].desc+' 機器を選ぶと設定を確認でき、ターミナルから操作できます。作業目標やヒントは「作業メモ」で確認できます。';$('story').showModal()}
@@ -1098,14 +1247,14 @@ function showWork(){
  $('workGoals').innerHTML=c.goals.map((g,i)=>'<div class="work-goal '+(flags[i]?'done':'')+'"><b>'+(flags[i]?'✓':'○')+'</b><span>'+esc(g)+'</span></div>').join('');
  $('workLearning').innerHTML=done?'<h3>なぜ直ったのか</h3>'+c.explain.map(p=>'<p>'+esc(p)+'</p>').join(''):c.hints.map((h,i)=>'<details><summary>ヒント '+(i+1)+'</summary><p>'+esc(h)+'</p></details>').join('');
  $('nextCase').hidden=!done||caseId+1>=caseDefs.length;
- $('workSource').innerHTML=caseId<3?'参考：IPA <a target="_blank" rel="noopener" href="https://www.ipa.go.jp/shiken/mondai-kaiotu/nl10bi0000009lh8-att/2025r07h_ap_pm_qs.pdf#page=31">令和7年度春期 応用情報技術者試験 午後 問5</a>（演習用の簡易モデル）':'このネットワーク構成を使ったオリジナル演習。';
+ $('workSource').innerHTML=caseId<3?'参考：IPA <a target="_blank" rel="noopener" href="https://www.ipa.go.jp/shiken/mondai-kaiotu/nl10bi0000009lh8-att/2025r07h_ap_pm_qs.pdf#page=31">令和7年度春期 応用情報技術者試験 午後 問5</a>（演習用の簡易モデル）':caseId>=5?'DNS学習モデル（UDP・NAPT簡略化、ARP学習省略、親ゾーンを信頼済みと仮定。DNSSECは教材用署名・DS） · <a href="https://www.rfc-editor.org/rfc/rfc4035.html" target="_blank" rel="noopener">RFC 4035</a> · <a href="https://www.rfc-editor.org/rfc/rfc2308.html" target="_blank" rel="noopener">RFC 2308</a>':'このネットワーク構成を使ったオリジナル演習。';
  if(!$('workDialog').open)$('workDialog').showModal();
 }
 function openTraffic(){if(caseId!==2)return;running=false;single=false;renderPlayback();renderTraffic();$('trafficDialog').showModal()}
 function renderAll(){renderCases();fitWorld();renderInspector();renderShell();renderTraffic();renderObserve();renderPlayback();paint()}
 function playbackEnded(){return trace.length>0&&idx===trace.length-1&&fraction===1}
 function showSequence(show){$('sequencePanel').hidden=!show;sequenceAuto=show;$('sequenceBtn').setAttribute('aria-pressed',String(show));sequenceCount=-1;sequenceStamp='';renderObserve()}
-function buildRows(events){return buildGeneralSequence(events,traceSource,'',pending?.cmd==='dhclient'?'dhcp':pending?.cmd||'traffic')}
+function buildRows(events){if(events.some(e=>e.labSend))return buildDNSLabRows(events);return buildGeneralSequence(events,traceSource,'',pending?.cmd==='dhclient'?'dhcp':pending?.cmd||'traffic')}
 function renderObserve(){
  if($('sequencePanel').hidden)return;
  const stamp=[idx,fraction===1,trace.length].join('|');if(stamp===sequenceStamp)return;sequenceStamp=stamp;
@@ -1124,7 +1273,7 @@ function paint(){
 function cableLength(a,b){const p=cableRoute(a,b);return p.slice(1).reduce((n,q,i)=>n+Math.hypot(q[0]-p[i][0],q[1]-p[i][1]),0)}
 function startTrace(t,o,p){trace=t;outcome=o;pending=p;traceSource=p?.id||'file';idx=0;fraction=0;running=trace.length>0;single=false;last=performance.now();seqRows=buildRows(trace);sequenceStamp='';sequenceCount=-1;if(sequenceAuto)showSequence(true);eventState(trace[0]);renderObserve();renderPlayback();paint();if(!trace.length)finish()}
 function finish(){running=false;fraction=1;const was=missionComplete(),p=pending;
- if(p){append(p.id,outcome?.summary||'完了');if(p.cmd==='dhclient'&&outcome?.ok){nodes[p.id].ip=outcome.ip;nodes[p.id].dnsIP=outcome.dnsIP;if(p.id==='pcD'&&nodes.pcD.ip!==nodes.printer.ip)nodes.pcD.echoOff=false}pending=null}
+ if(p){append(p.id,outcome?.summary||'完了');if(outcome?.dnsLab&&outcome.details)append(p.id,outcome.details);if(p.cmd==='dhclient'&&outcome?.ok){nodes[p.id].ip=outcome.ip;nodes[p.id].dnsIP=outcome.dnsIP;if(p.id==='pcD'&&nodes.pcD.ip!==nodes.printer.ip)nodes.pcD.echoOff=false}pending=null}
  recordObservation(p,outcome);renderDevices();renderInspector();renderObserve();renderPlayback();renderMission();save();
  if(!was&&missionComplete()&&!progress.explained){progress.explained=true;save();showWork()}
 }
