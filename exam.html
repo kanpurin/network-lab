@@ -1,10 +1,258 @@
-<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>回線係の日誌 — 応用情報実践演習</title><style>
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#211d35;color:#fff1cc;font:14px/1.55 system-ui,sans-serif}button,input,select,textarea{font:inherit;color:inherit}button,a.nav{cursor:pointer;border:2px solid #30243e;background:#f5d79c;color:#30243e;padding:6px 10px;border-radius:2px;font-weight:700;text-decoration:none}button:hover,a.nav:hover{background:#83efd0}button:disabled{opacity:.45;cursor:default}button.current{background:#83efd0}header{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 16px;background:#352d49;flex-wrap:wrap;border-bottom:2px solid #87708c}h1,h2,h3,p{margin:0}h1{font-size:17px}h2{font-size:17px}h3{font-size:14px}small,.sub{color:#bfb7c8;font-size:12px}.navs{display:flex;gap:6px;flex-wrap:wrap}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,390px);min-height:calc(100dvh - 60px)}.lab{min-width:0;padding:12px;display:flex;flex-direction:column;gap:10px}.casebar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.casebar button{flex:1;min-width:140px;background:#493b5b;color:#fff1cc;border:1px solid #8a759c}.casebar button.current{background:#83efd0;color:#21382e;border-color:#83efd0}.casebar button small{display:block;color:inherit;font-weight:normal}.stage{position:relative;aspect-ratio:1.6;width:100%;min-height:320px;background:#29283d;border:2px solid #88778e;overflow:hidden;container-type:inline-size}.zone{position:absolute;border:1px solid #8c7e90;background:#4b3a461c;border-radius:4px;padding:8px;color:#e3d1a9;font-size:clamp(9px,1.6cqw,13px);font-weight:700;pointer-events:none}.zone.lan{left:2%;top:5%;width:52%;height:90%;background:#33635e25;border-color:#548d81}.zone.dmz{left:61%;top:5%;width:37%;height:58%;background:#bc8b3d19;border-color:#a88e50}.zone.wan{left:61%;top:69%;width:37%;height:26%;background:#57578033;border-color:#7777ab}.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.device{position:absolute;padding:0;transform:translate(-50%,-50%);background:none;border:1px solid transparent;color:#fff1cc;display:flex;flex-direction:column;align-items:center;width:14%;white-space:nowrap;font-size:clamp(9px,1.52cqw,13px);text-shadow:1px 1px #25243b;z-index:1;gap:2px}.device:hover,.device.sel{background:#81ffd522;border:1px solid #83efd0;color:#fff1cc}.device .ip{font:clamp(8px,1.3cqw,11px) monospace;color:#a4ddcc}.sprite{display:block;width:34px;height:25px;border:3px solid #8c96aa;background:#254d59;box-shadow:3px 3px #171829;position:relative}.sprite.pc:after{content:'';position:absolute;left:5px;right:5px;top:4px;height:2px;background:#80ffce;box-shadow:0 5px #80ffce}.sprite.server{width:24px;height:32px;background:repeating-linear-gradient(to bottom,#34445b 0 6px,#a4a9b9 6px 8px);border-color:#788499}.sprite.server:after{content:'';position:absolute;right:2px;top:3px;width:3px;height:3px;background:#83efd0;box-shadow:0 8px #83efd0,0 16px #83efd0}.sprite.sw,.sprite.router,.sprite.ap,.sprite.fw{width:35px;height:18px;background:repeating-linear-gradient(to right,#374458 0 5px,#80e5b7 5px 8px);border-color:#81919e}.sprite.router{background:#526586}.sprite.router:after,.sprite.fw:after{content:'↔';color:#e3d4a1;position:absolute;inset:-6px 0;font-size:20px}.sprite.fw{background:#9e5149}.sprite.printer{height:21px;background:#b8c5c2}.sprite.printer:after{content:'';position:absolute;left:6px;top:-12px;width:15px;height:12px;background:#ffedcb;border:1px solid #657287}.sprite.cloud{border-radius:45%;background:#53668b;border-color:#8fa6bc}.console{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;flex:1;min-height:240px}.pane{background:#302b43;border:1px solid #766b88;min-width:0;display:flex;flex-direction:column}.pane-head{display:flex;justify-content:space-between;align-items:center;gap:6px;background:#3b354f;padding:6px 9px;border-bottom:1px solid #766b88}.pane-body{padding:9px;overflow:auto;max-height:230px;min-height:90px}.shell{background:#152b2a;color:#b4f4c8;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 monospace;flex:1;margin:0}.command{display:flex;gap:5px;padding:5px;background:#182724}.command input{flex:1;min-width:0;background:#182724;border:1px solid #5f8b78;padding:5px;color:#dffbe0}.play{display:flex;gap:5px;align-items:center;flex-wrap:wrap}.play button{font-size:13px;padding:4px 9px}.status{font-size:12px;color:#b6dbd0;flex:1;min-width:100px}.sidebar{border-left:1px solid #766b88;padding:14px;display:flex;flex-direction:column;gap:12px;background:#28243b}.intro{background:#39334c;padding:11px;border:1px solid #786883}.intro p{margin-top:6px}.section{background:#302b43;border:1px solid #766b88;padding:10px}.section h3{color:#f6dca5;margin-bottom:6px}.section label{display:block;margin:6px 0}.section input:not([type=checkbox]),.section select,.section textarea{width:100%;background:#211e32;border:1px solid #80738e;padding:6px;color:#fff1cc;border-radius:2px}.question{border-top:1px solid #65596d;padding:9px 0}.question:first-child{border-top:0}.question p{margin-bottom:6px}.feedback{font-size:12px;color:#b8eccc;margin:4px 0;white-space:pre-wrap}.wrong{color:#ffb4a2}.source{font-size:11px;color:#bfb7c8}a{color:#83efd0}pre.fields{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 monospace;margin:0}.logline{padding:4px;border-bottom:1px solid #554b66;font-size:12px;cursor:pointer}.logline.active{background:#40594f;color:#c5ffe5}.logline.error{color:#ffb4a2}table{border-collapse:collapse;width:100%;font:11px/1.5 monospace}th,td{padding:5px 4px;border-bottom:1px solid #65596d;text-align:left}.meter{height:8px;background:#252035;margin:6px 0}.meter span{height:100%;display:block;background:#83efd0}.meter.hot span{background:#ff9c76}.panel-actions{display:flex;gap:6px;flex-wrap:wrap}.badge{display:inline-block;color:#83efd0;font:11px monospace}.notice{color:#c7bdd1;font-size:12px}#packetInfo{color:#b6dbd0}.seq-arr{position:relative;border-top:2px solid #83efd0;width:80%;margin:3px auto}.seq-arr:after{content:'▶';position:absolute;right:-3px;top:-10px;color:#83efd0;font-size:10px}.seq-row{padding:5px;text-align:center;margin-bottom:3px;background:#38364e;font:11px/1.45 monospace}.seq-row.current{background:#40594f}.seq-sides{display:flex;justify-content:space-between;color:#ffe2a6}.tabs{display:flex;gap:4px}.tabs button{font-size:12px;padding:3px 7px}.hidden,[hidden]{display:none!important}@media(max-width:950px){.layout{grid-template-columns:1fr}.sidebar{border-left:0;border-top:1px solid #766b88}.stage{min-height:unset}.console{min-height:220px}}@media(max-width:550px){.lab{padding:6px}.stage{aspect-ratio:1.16}.console{grid-template-columns:1fr}.sprite{transform:scale(.72);margin:-3px}.device{font-size:9px}.device .ip{font-size:8px}.zone{font-size:10px}.sidebar{padding:8px}}
-@media(min-width:951px){.layout{height:calc(100dvh - 68px);min-height:560px;overflow:hidden}.lab{min-height:0;overflow:hidden}.casebar{flex:none}.stage{flex:1;min-height:250px;aspect-ratio:auto}.play{flex:none}.console{flex:0 0 220px;min-height:0;overflow:hidden}.pane{min-height:0}.pane-body{flex:1;min-height:0;max-height:none}.pane-head,.command{flex:none}.sidebar{min-height:0;overflow-y:auto}.sidebar>*{flex:none}}
-@media(min-width:951px) and (max-height:750px){.console{flex-basis:172px}.stage{min-height:220px}.lab{gap:6px;padding:8px}}
-</style></head><body><header><div><h1>回線係の日誌 / 科目B演習</h1><small>令和7年春期・午後問5　社内LANの障害対応</small></div><div class="navs"><a class="nav" href="./">DAYモードに戻る</a><button id="resetCase">この場面をリセット</button></div></header>
-<div class="layout"><main class="lab"><nav class="casebar" id="cases"></nav><div class="stage" id="stage"><div class="zone lan">社内 LAN / 192.168.1.0/24</div><div class="zone dmz">DMZ / 192.168.11.0/24</div><div class="zone wan">外部ネットワーク（構成表示）</div><svg class="wires" id="wires" viewBox="0 0 1000 625" preserveAspectRatio="none"></svg><div id="devices"></div></div><div class="play"><button id="prev" title="前のイベント">|◀</button><button id="play">▶</button><button id="next" title="次のイベント">▶|</button><span class="badge" id="counter">—</span><span class="status" id="status">機器をクリックして詳細を確認できます。</span></div><div class="console"><section class="pane"><div class="pane-head"><strong id="terminalTitle">PC-C ターミナル</strong><select id="terminalHost" aria-label="操作対象" style="background:#28243b;color:#fff1cc"></select></div><pre class="pane-body shell" id="shell"></pre><form class="command" id="command"><span style="color:#83efd0">$</span><input id="cmd" placeholder="help" autocomplete="off" spellcheck="false" aria-label="コマンド"><button>実行</button></form></section><section class="pane"><div class="pane-head"><strong>通信観察</strong><div class="tabs"><button id="seqTab" class="current">シーケンス</button><button id="logTab">ログ</button><button id="fieldTab">詳細</button></div></div><div class="pane-body" id="observe"></div></section></div></main><aside class="sidebar"><section class="intro" id="intro"></section><section class="section" id="inspector"></section><section class="section hidden" id="traffic"></section><section class="section"><h3>設問（演習用に再構成）</h3><div id="questions"></div><button id="grade">解答を確認</button><p id="score" class="feedback"></p></section><p class="source">出典：独立行政法人情報処理推進機構（IPA）<br><a target="_blank" rel="noopener" href="https://www.ipa.go.jp/shiken/mondai-kaiotu/nl10bi0000009lh8-att/2025r07h_ap_pm_qs.pdf#page=31">令和7年度春期 応用情報技術者試験 午後 問5（公式問題冊子）</a><br>設問は原文ではなく演習用に再構成。無線認証・SSL-VPN・外部プロキシ処理は構成表示／知識問題のみ。実際の印刷処理・SNMP通信自体は簡略化。</p></aside></div><script>
-function normalizeDNS(s){return String(s||'').trim().toLowerCase().replace(/\.$/,'')}
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>回線係の日誌 — 科目B演習</title><style>
+*{box-sizing:border-box}body{margin:0;background:#211d35;color:#fff1cc;font:bold clamp(13px,2vw,19px)/1.5 monospace;display:grid;min-height:100dvh;place-items:center}main{width:min(100%,1100px)}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:9px}button,select{font:inherit;color:#30243e;background:#ffe6aa;border:2px solid #342440;box-shadow:0 3px #936052;padding:5px 10px;cursor:pointer;border-radius:0}button:hover,button:focus-visible{background:#ffaf65}button:active{transform:translateY(2px)}canvas{width:100%;image-rendering:pixelated;display:block}#room{position:relative}#room button{position:absolute;transform:translate(-50%,-50%);padding:1px 4px;font-size:clamp(10px,1.6vw,17px);white-space:nowrap}#room button:before{content:'▸ ';color:#bb442f}#room button:hover{background:#9df1d1}#speech{padding:12px 16px;border:4px double #ffdf99;background:#382c50;min-height:4.7em;margin:5px}b,#score{color:#ffce73}#old{color:#f9ab95;font-size:.85em}input{min-width:60px;flex:1;accent-color:#ffae62}dialog{background:#fff0c4;color:#312644;border:5px solid #312644;box-shadow:0 0 0 4px #e6aa68;width:min(90%,460px)}dialog::backdrop{background:#18172c99}select{display:block;margin:6px 0 15px}summary{cursor:pointer}#win{background:#98edc4;color:#222039;padding:12px}header strong{letter-spacing:.12em}footer{font-size:.85em}details{margin:12px} @media(max-width:540px){#room button{padding:0 2px}button{padding:5px}header{font-size:12px}}
+#book{padding:0;width:min(92vw,540px);max-height:82dvh}#book header{position:sticky;top:0;background:#342947;color:#ffe6aa}#book details{border-bottom:1px solid #bf9966;padding-bottom:8px}#book summary{padding:6px;color:#823a28}#book p{font-weight:normal;margin:6px;line-height:1.7}#book aside{background:#d5ebcf;padding:9px;font-size:.92em}#scene{padding:10px 15px;background:#f4d599}#guide{background:#332846;border-left:5px solid #83efd0;padding:8px 12px;font-size:.94em;line-height:1.55}#guide b{color:#83efd0}#guide button{float:right;font-size:.82em;padding:3px 6px;margin-left:6px}#guide:after{display:block;content:"";clear:both}main button.cue{outline:3px solid #8affdc;outline-offset:2px;background:#ffbf62!important;color:#251736;z-index:2}#room button.cue:after{content:'▼';position:absolute;bottom:110%;left:40%;color:#aaffdd;text-shadow:2px 2px #211d35}#guideText{display:block}#tutorial{font-size:.9em}#guide{padding:22px;border:4px solid #ffe6aa;background:#382c50;color:#fff1cc;width:min(90vw,480px);box-shadow:0 0 0 4px #211d35,0 12px 40px #0008}#guide::backdrop{background:#18172cb0}#guide h2{font-size:1.25em;color:#ffce73;margin:12px 0}#guide p{font-weight:normal;line-height:1.8;margin:12px 0 24px}.guideName{color:#83efd0;font-size:.85em}.guideActions{display:flex;justify-content:space-between;gap:10px}#guide button{float:none;margin:0;padding:8px 12px}#guideOK{background:#83efd0}</style><style>
+main{padding:12px}#board{position:relative;background:#b88765;border:5px solid #513d51;aspect-ratio:384/218;overflow:hidden}#links{position:absolute;inset:0;width:100%;height:100%}.device{position:absolute;transform:translate(-50%,-50%);background:none;border:0;box-shadow:none;color:#fff1cc;padding:4px;text-shadow:1px 2px #30243e}.device svg{display:block;width:clamp(42px,9vw,88px);height:auto;margin:auto}.device.selected{outline:3px solid #83efd0;background:#83efd033;filter:drop-shadow(0 0 8px #83efd0)}.device:hover{background:#ffffff33}.device span{display:block;font-size:clamp(10px,2vw,16px)}#packet{position:absolute;transform:translate(-50%,-50%);width:25px;height:25px;border:2px solid white;border-radius:50%;background:#63f4c1;box-shadow:0 0 12px #63f4c1;padding:0;z-index:5}#panel{background:#382c50;padding:12px;min-height:100px}#panel input,#panel select{font:inherit;max-width:100%;display:inline-block;margin:4px;color:#30243e}#panel label{display:block}#story p{line-height:1.8}#story h2{color:#a14138}#inspect pre{white-space:pre-wrap;font-size:.85em}#status{padding:10px;background:#30243e}#book{max-height:80vh}button[hidden]{display:none}
+ 
+/* Keep the office fixed when its inspector changes height. */
+html{scrollbar-gutter:stable both-edges}body{display:block;min-height:100dvh}main{margin:0 auto}
+#board{background:#32283e;border:4px solid #513d51;overflow:hidden}
+#map{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#devices{position:absolute;inset:0;pointer-events:none}
+#board .device{pointer-events:auto;position:absolute;transform:translate(-50%,-50%);width:12%;height:15%;padding:0;background:transparent;border:2px solid transparent;box-shadow:none;outline:none;color:#fff1cc;text-shadow:1px 1px #30243e}
+#board .device:active,#board .device:focus,#board #packet:active{transform:translate(-50%,-50%)}
+#board .device:hover,#board .device:focus-visible{border:2px dashed #ffe6aa;background:#ffe6aa16}
+#board .device.selected{border:2px solid #83efd0;background:#83efd022;box-shadow:0 0 12px #83efd0;filter:none}
+#board .device span{position:absolute;top:100%;left:50%;transform:translate(-50%,2px);white-space:nowrap;background:#32283edc;border:1px solid #a78979;padding:0 4px;font-size:clamp(9px,1.5vw,14px);line-height:1.35}
+#board .device.selected span{color:#83efd0;border-color:#83efd0}
+#board .device[data-kind="server"]{width:10%;height:30%}
+#board #packet{width:clamp(14px,2.4vw,24px);height:clamp(14px,2.4vw,24px);box-shadow:0 0 10px #63f4c1,0 0 18px #63f4c1;z-index:5}
+#day{color:#ffad74}#status{border:4px double #ffdf99;background:#382c50}
+
+/* Full-viewport game: all HUD elements overlay the same office. */
+html,body{width:100%;height:100%;overflow:hidden;scrollbar-gutter:auto}
+body{background:#32283e;margin:0;font-size:clamp(12px,1.1vw,16px)}
+main{width:100%;height:100dvh;max-width:none;margin:0;padding:0;position:relative;overflow:hidden}
+#board{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;border:0;background:#32283e;overflow:hidden}
+#map{width:100%;height:100%;display:block}
+#hud{position:absolute;z-index:10;top:clamp(8px,1.4vw,20px);left:clamp(8px,1.4vw,20px);right:clamp(8px,1.4vw,20px);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;padding:0}
+#hud strong,#hud .tools{pointer-events:auto}
+#saveIndicator{color:#83efd0;font-size:10px;letter-spacing:0;white-space:nowrap}#saveIndicator[data-error="true"]{color:#ff9d90}
+#hud strong{display:flex;gap:10px;align-items:center;background:#32283ef2;border:3px solid #ffe6aa;box-shadow:3px 4px #32283e80;padding:8px 13px;line-height:1.35;letter-spacing:.06em;font-size:clamp(14px,1.6vw,21px)}
+#hud .tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#hud button,#dock button,#inspector button{font-size:inherit;line-height:1.35;padding:6px 9px}
+#dock{position:absolute;z-index:10;left:clamp(8px,1.4vw,20px);bottom:clamp(8px,1.4vw,20px);width:min(60%,660px);display:grid;gap:7px;pointer-events:none}
+#dock>*{pointer-events:auto}
+#status{padding:9px 12px;min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#382c50f5;border:3px solid #ffe6aa;box-shadow:3px 4px #32283e80;line-height:1.4}
+#statusText{flex:1}#dock nav{justify-content:flex-start;padding:0;gap:7px}
+.playback{display:flex;align-items:center;gap:4px;flex:none}
+#dock .playback button{width:42px;height:38px;min-width:42px;display:grid;place-items:center;padding:0;box-sizing:border-box;transform:none}
+#dock .playback button:active{transform:none;box-shadow:none}
+.transport-icon{display:block;width:20px;height:20px;position:relative;pointer-events:none;color:inherit}
+.transport-icon:before,.transport-icon:after{content:"";position:absolute;top:50%;transform:translateY(-50%);background:currentColor}
+.transport-icon[data-icon="play"]:before,.transport-icon[data-icon="next"]:before{width:12px;height:16px;clip-path:polygon(0 0,100% 50%,0 100%);left:4px}
+.transport-icon[data-icon="next"]:before{left:2px}
+.transport-icon[data-icon="next"]:after{width:3px;height:16px;right:2px}
+.transport-icon[data-icon="prev"]:before{width:12px;height:16px;clip-path:polygon(100% 0,0 50%,100% 100%);right:2px}
+.transport-icon[data-icon="prev"]:after{width:3px;height:16px;left:2px}
+.transport-icon[data-icon="pause"]:before,.transport-icon[data-icon="pause"]:after{width:4px;height:16px;left:4px}
+.transport-icon[data-icon="pause"]:after{left:12px}
+.transport-icon[data-icon="replay"]:before{width:14px;height:14px;border:2px solid currentColor;border-left-color:transparent;border-radius:50%;background:none;left:1px}
+.transport-icon[data-icon="replay"]:after{width:7px;height:8px;clip-path:polygon(0 0,100% 50%,0 100%);left:0;top:5px;transform:rotate(90deg)}
+#playbackState{font-size:11px;color:#fff1cc;white-space:nowrap;min-width:4.5em;text-align:center}
+#dock .playback #pause[data-playing="true"]{background:#83efd0}
+#dock .playback #playbackCount{min-width:6.5ch;text-align:center}
+#dock .playback button{min-width:38px;white-space:nowrap;font-size:16px;line-height:1.2}#dock .playback button:disabled{opacity:.45;cursor:default;box-shadow:none;background:#e2c69b;transform:none}#playbackCount{font-size:12px;white-space:nowrap;color:#fff1cc;background:#32283eeb;padding:3px 6px;font-variant-numeric:tabular-nums}
+#inspector{position:absolute;right:clamp(8px,1.4vw,20px);bottom:clamp(8px,1.4vw,20px);z-index:12;width:clamp(260px,29vw,400px);max-height:42dvh;display:flex;flex-direction:column;background:#382c50f7;color:#fff1cc;border:3px solid #ffe6aa;box-shadow:4px 5px #32283e99}
+#inspector[hidden]{display:none}
+#inspector header{padding:6px 10px;flex-wrap:nowrap;border-bottom:2px solid #a88b76;background:#30243e;font-size:.9em}
+#inspector header strong{letter-spacing:0;color:#83efd0}
+#inspector header button{padding:0 8px;box-shadow:none}
+#panel{min-height:0;padding:9px 11px;overflow:auto;overscroll-behavior:contain;font-size:clamp(12px,1.05vw,15px);background:transparent;overflow-wrap:anywhere;font-weight:normal;line-height:1.4}
+#panel>b{font-size:1.12em;font-weight:bold}
+#panel label{display:grid;grid-template-columns:minmax(80px,1fr) minmax(90px,1.1fr);align-items:center;gap:6px;margin:4px 0}
+#panel input,#panel select{min-width:0;width:100%;margin:0;font-size:inherit;padding:4px 5px;border:2px solid #a78979;background:#ffebc2}
+#panel button{margin:3px 2px 3px 0;font-weight:bold}
+#panel hr{border:0;border-top:1px solid #a88b76;margin:7px 0}
+#board .device span{font-size:clamp(10px,1.1vw,15px)}
+#packet{z-index:8}
+@media (max-aspect-ratio:5/4), (max-width:700px){
+ #hud{top:8px;left:8px;right:8px;gap:5px;flex-wrap:wrap}
+ #hud strong{padding:5px 8px;font-size:15px}
+ #hud .tools{gap:4px}
+ #hud button,#dock button,#inspector button{padding:5px 7px;font-size:12px}
+ #dock{left:8px;right:8px;bottom:8px;width:auto;gap:5px}
+ #status{min-height:36px;padding:6px 8px;font-size:12px}
+ #dock nav{gap:5px}
+ #inspector{left:8px;right:8px;bottom:94px;width:auto;max-height:min(39dvh,330px)}
+ #panel{font-size:13px}
+ #panel label{grid-template-columns:minmax(110px,1fr) minmax(90px,1.2fr)}
+ #board .device span{font-size:11px}
+}
+@media (max-height:460px) and (min-aspect-ratio:5/4){
+ #hud{top:5px;left:5px;right:5px}#hud strong{padding:3px 7px;font-size:13px}
+ #hud button,#dock button,#inspector button{padding:3px 6px;font-size:11px}
+ #dock{left:5px;bottom:5px;width:57%;gap:4px}#status{padding:4px 7px;min-height:26px;font-size:11px}
+ #inspector{right:5px;bottom:5px;max-height:55dvh;width:32vw;min-width:220px}
+ #panel{font-size:11px}
+}
+#board .device.selected{border-color:#83efd0c0;background:#83efd010;box-shadow:0 0 7px #83efd080}
+#board #packet{width:clamp(10px,1.25vw,17px);height:clamp(10px,1.25vw,17px);border:1px solid #ffffff;box-shadow:0 0 7px #63f4c1,0 0 11px #63f4c1}
+
+#mission{padding:10px 12px;background:#382c50f8;border:3px solid #83efd0;box-shadow:3px 4px #32283e80;font-size:clamp(12px,1.1vw,16px);line-height:1.45}
+.mission-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:5px}
+#missionTitle{color:#83efd0}#missionCount{font-size:.83em;color:#ffe0a9;white-space:nowrap}
+#missionText{font-weight:normal}#missionFocus{margin-top:6px;background:#83efd0;color:#30243e}
+#dock #status{font-size:.88em;min-height:30px;padding:5px 10px;opacity:.98}
+#board .device.guided:not(.selected){border:2px dashed #ffdc79;box-shadow:0 0 8px #ffdc7966}
+#board .device.guided:after{content:'▼';position:absolute;bottom:100%;left:50%;transform:translateX(-50%);color:#ffdc79;font-size:clamp(13px,1.5vw,20px);text-shadow:1px 2px #32283e;line-height:1.2}
+#panel .hint-action{background:#83efd0;border-color:#245c5e;outline:2px solid #83efd0;outline-offset:1px}
+#stepHelp{line-height:1.7;padding:22px}
+#stepHelp h2{margin:0;color:#8b4439;font-size:1.2em}
+#stepHelp p{font-weight:normal;white-space:pre-line}
+#stepOK{background:#83efd0}
+@media (max-width:700px),(max-aspect-ratio:5/4){
+ #mission{font-size:12px;padding:6px 8px}
+ #missionFocus{margin-top:3px}
+ #dock{gap:4px}
+ #inspector{bottom:calc(var(--dock-height,190px) + 16px);max-height:min(35dvh,300px)}
+}
+@media (max-height:460px) and (min-aspect-ratio:5/4){
+ #mission{font-size:11px;padding:4px 7px}
+ #missionFocus{margin-top:2px}#missionText{line-height:1.25}
+ #dock{width:55%;max-width:460px}
+}
+
+/* Device-local inspector, positioned by the shared game coordinates. */
+#inspector{
+ inset:auto;left:0;top:0;right:auto;bottom:auto;
+ width:clamp(260px,26vw,345px);min-width:0;max-width:calc(100% - 20px);
+ max-height:calc(100% - 20px);z-index:15;
+ background:#382c50fc;box-shadow:4px 5px #32283e99;
+}
+#inspector::before{
+ content:"";position:absolute;width:13px;height:13px;background:#382c50;
+ border-left:3px solid #ffe6aa;border-bottom:3px solid #ffe6aa;
+ transform:rotate(45deg);pointer-events:none;z-index:-1;
+}
+#inspector[data-side="right"]::before{left:-10px;top:calc(var(--arrow-offset,22px) - 7px)}
+#inspector[data-side="left"]::before{right:-10px;top:calc(var(--arrow-offset,22px) - 7px);transform:rotate(225deg)}
+#inspector[data-side="below"]::before{top:-10px;left:calc(var(--arrow-offset,22px) - 7px);transform:rotate(135deg)}
+#inspector[data-side="above"]::before{bottom:-10px;left:calc(var(--arrow-offset,22px) - 7px);transform:rotate(-45deg)}
+#inspector[data-side="fallback"]::before{display:none}
+#inspector header{flex:none}
+#panel{scrollbar-width:thin;scrollbar-color:#b5a09b #30243e}
+@media (max-width:700px),(max-aspect-ratio:5/4){#inspector{width:min(325px,calc(100% - 20px));max-width:calc(100% - 20px)}}
+@media(max-height:460px) and (min-aspect-ratio:5/4){#inspector{width:clamp(235px,30vw,325px)}}
+
+#map{cursor:grab;touch-action:none;user-select:none}
+#map.dragging{cursor:grabbing}
+#board .device{touch-action:none;user-select:none}
+#devices .jack-hit{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);width:var(--hit,20px);height:var(--hit,20px);border:0;background:transparent;box-shadow:none;padding:0;touch-action:none;cursor:crosshair;z-index:4}
+#devices .jack-hit::before{content:"";position:absolute;inset:25%;border:1.5px solid #ffdf99;border-radius:3px;box-shadow:0 0 5px #31243e;background:#ffdf9933;pointer-events:none}
+#devices .jack-hit[data-used="true"]::before{border-color:#95e5c5;background:#95e5c511;box-shadow:none}
+#devices .jack-hit[data-used="true"]{cursor:pointer}
+#devices .jack-hit[data-down="true"]::before{border-color:#ff8e72}
+#devices .jack-hit:hover::before,#devices .jack-hit:focus-visible::before,#devices .jack-hit.wire-target::before,#devices .jack-hit.wire-source::before{inset:12%;border:2px solid #aaffdd;background:#83efd055;box-shadow:0 0 10px #83efd0}
+#devices .jack-hit[data-used="true"]:hover::before{border-color:#ff9d90;background:#ff8e7244;box-shadow:0 0 8px #ff8e72}
+#devices .jack-hit.wire-invalid::before{border-color:#ff8e72;background:#ff8e7244;box-shadow:0 0 8px #ff8e72}
+#devices .jack-hit.wire-ready::before{border-color:#aaffdd}
+#devices .jack-hit .port-label{position:absolute;top:100%;left:50%;transform:translateX(-50%);color:#fff1cc;background:#32283ee8;padding:0 2px;font-size:10px;white-space:nowrap;pointer-events:none}
+#board.wiring,#board.wiring .device{cursor:crosshair}
+#board.wiring .device.wire-hover{border:2px dashed #aaffdd;background:#83efd022}
+#board.wiring .device.wire-blocked{border:2px dashed #ff8e72}
+#resetView:disabled{opacity:.65;cursor:default;transform:none}
+
+#trace{width:min(92vw,740px);max-height:85dvh;padding:0;overflow:auto}
+#trace header{position:sticky;top:0;background:#30243e;color:#ffe6aa;padding:8px 12px;z-index:1}
+#traceSummary{padding:10px 12px;font-weight:bold}
+#traceList{display:grid;gap:4px;padding:0 12px}
+#traceList button{text-align:left;white-space:normal;font-size:.8em;line-height:1.4;padding:7px 8px;background:#fff5d6;box-shadow:none;border:1px solid #aa8c69}
+#traceList button[data-level="error"]{background:#ffdad0;border-color:#a8443f}
+#traceList button[data-level="warn"]{background:#ffedb6}
+#traceList button[data-level="success"]{background:#c5f0cb}
+#traceList button.active{outline:2px solid #397e75}
+#traceFields{white-space:pre-wrap;margin:12px;padding:11px;background:#e7d2ab;line-height:1.5;font-size:.8em;overflow-wrap:anywhere}
+#panel .net-table{font-size:.88em;line-height:1.5;background:#30243e77;padding:6px;margin:6px 0;border:1px solid #a78979}
+#panel .net-table summary{cursor:pointer;color:#83efd0;font-weight:bold}
+#panel .net-table div{overflow-wrap:anywhere}
+#panel .link-row{display:flex;gap:4px;align-items:center;flex-wrap:wrap;border-top:1px dashed #a7897966;padding-top:4px;margin-top:4px}
+#panel .link-down{color:#ff9d90}#panel .link-up{color:#83efd0}
+#panel .small-check{display:flex;gap:6px;grid-template-columns:none;align-items:center;margin:6px 0}
+#panel .small-check input{width:auto;min-width:0}
+#packet[data-level="error"]{background:#ff766f;box-shadow:0 0 9px #ff766f,0 0 14px #ff766f}
+#packet[data-level="warn"],#packet[data-protocol="ARP"]{background:#ffd36d;box-shadow:0 0 9px #ffd36d}
+#packet[data-protocol="DHCP"]:not([data-level="error"]){background:#a3b2ff;box-shadow:0 0 10px #a3b2ff,0 0 18px #a3b2ff}
+#fanoutMarkers{position:absolute;inset:0;pointer-events:none;z-index:8}
+#fanoutMarkers button{position:absolute;transform:translate(-50%,-50%);width:clamp(10px,1.25vw,17px);height:clamp(10px,1.25vw,17px);border:1px solid white;border-radius:50%;padding:0;background:#63f4c1;box-shadow:0 0 7px #63f4c1,0 0 11px #63f4c1;pointer-events:auto}
+#fanoutMarkers button[data-protocol="ARP"]{background:#ffd36d;box-shadow:0 0 9px #ffd36d,0 0 14px #ffd36d}
+#fanoutMarkers button[data-protocol="DHCP"]{background:#a3b2ff;box-shadow:0 0 10px #a3b2ff,0 0 18px #a3b2ff}
+#fanoutMarkers button:active{transform:translate(-50%,-50%)}
+#panel textarea{font:inherit;width:100%;min-width:0;resize:vertical;background:#fff4d7;border:2px solid #a78979;color:#30243e;padding:5px;line-height:1.4}
+#stageMenu{width:min(680px,92vw);max-height:86dvh;overflow:auto;padding:16px;color:#fff1cc;background:#30243e;border:3px solid #e2c69b}#stageMenu header{display:flex;align-items:center;justify-content:space-between;padding:0;gap:12px}#stageMenu h2{margin:0;font-size:1.2rem}#stageMenu p{color:#e2c69b;font-size:.9rem;line-height:1.6}#stageGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#stageGrid button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;min-height:68px;padding:8px 10px;white-space:normal;width:100%}#stageGrid button[data-current="true"]{background:#83efd0;opacity:1;cursor:default}#stageGrid .stage-label{font-size:.78rem;font-weight:bold;opacity:.8}#stageGrid .stage-title{font-weight:bold}#stageGrid .stage-status{font-size:.75rem;color:#554333}@media(max-width:500px){#stageGrid{grid-template-columns:1fr}}
+#packet[data-protocol="TCP"]:not([data-level="error"]){background:#ffae68;box-shadow:0 0 9px #ffae68}
+#packet[data-protocol="DNS"]:not([data-level="error"]),#fanoutMarkers button[data-protocol="DNS"]{background:#f7a5ed;box-shadow:0 0 9px #f7a5ed}
+#packet[data-kind="decision"]{border-radius:3px;width:clamp(13px,1.5vw,20px);height:clamp(13px,1.5vw,20px)}
+#terminal{position:absolute;z-index:13;top:76px;right:20px;width:min(460px,calc(100% - 24px));height:min(330px,45dvh);min-height:160px;display:flex;flex-direction:column;background:#172525f7;color:#d9f5d9;border:3px solid #ffdf99;box-shadow:4px 5px #32283e99;font:normal 13px/1.5 monospace}
+#terminal[hidden]{display:none}
+#terminal header{padding:5px 8px;background:#30243e;color:#ffe6aa;flex:none;flex-wrap:nowrap;cursor:grab;touch-action:none;user-select:none;border-bottom:1px solid #a78979}
+#terminal header button{padding:0 8px;box-shadow:none;cursor:pointer}
+#terminal pre{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+#terminal form{display:flex;align-items:center;gap:6px;flex:none;padding:6px 10px;background:#162020;border-top:1px solid #46605a}
+#terminalPrompt{color:#8affcc;white-space:nowrap;font-weight:bold}
+#terminal input{background:transparent;color:#e6ffdf;border:0;font:inherit;flex:1;min-width:0;outline:0;padding:5px 0}
+#terminal input:focus{box-shadow:0 1px #8affcc}
+#terminal form button{font-size:12px;padding:4px 7px;box-shadow:none}
+#terminal .termHint{padding:4px 10px;color:#91bca9;font-size:11px;background:#172525;flex:none}
+@media(max-width:700px),(max-aspect-ratio:5/4){#terminal{right:8px;top:90px;width:min(420px,calc(100% - 16px));height:min(290px,42dvh);font-size:12px}}
+/* Live end-to-end TCP sequence, inside the office. */
+#sequencePanel{position:absolute;z-index:14;right:20px;bottom:20px;width:min(365px,calc(100% - 24px));max-height:min(48dvh,420px);display:flex;flex-direction:column;overflow:hidden;background:#252439f7;color:#fff1cc;border:3px solid #ffdf99;box-shadow:4px 5px #32283e99;font-size:12px}
+#sequencePanel[hidden]{display:none}
+#sequencePanel header{display:flex;justify-content:space-between;align-items:center;padding:5px 9px;background:#30243e;border-bottom:1px solid #796b80;flex:none;cursor:grab;touch-action:none;user-select:none}
+#sequencePanel header button{padding:0 8px;box-shadow:none;cursor:pointer}
+#sequencePeople{display:flex;justify-content:space-between;gap:8px;padding:8px 10px 6px;flex:none}
+#sequencePeople>div{width:44%;text-align:center;background:#39364d;border:1px solid #938e9c;padding:5px 3px;overflow-wrap:anywhere}
+#sequencePeople strong,#sequencePeople small{display:block}
+#sequencePeople small{font:11px monospace;color:#c0d5d0}
+#sequenceRows{position:relative;overflow:auto;min-height:60px;overscroll-behavior:contain;padding:0 10px 5px}
+#sequenceRows:not(.seq-empty){background:linear-gradient(to right,transparent calc(23% - .5px),#827d92 calc(23% - .5px),#827d92 calc(23% + .5px),transparent calc(23% + .5px),transparent calc(77% - .5px),#827d92 calc(77% - .5px),#827d92 calc(77% + .5px),transparent calc(77% + .5px))}
+.seq-empty{padding:12px!important;text-align:center;color:#c1b7c7}
+.seq-phase{position:relative;font-size:10px;text-align:center;color:#f9d89e;margin:8px 0 1px;background:#252439}
+.seq-row{position:relative;text-align:center;padding:5px 2px;margin:3px 0;color:#c5b8ce}
+.seq-row.seq-current{background:#40594f8c;color:#b8ffe3}
+.seq-row.seq-failed{color:#ffb4a2}
+.seq-label,.seq-meta{position:relative;background:#28283c;padding:1px 4px;display:table;margin:auto;line-height:1.4;font:11px/1.5 monospace}
+.seq-label{font-size:12px;font-weight:bold;color:inherit}
+.seq-meta{color:#c5c8d5;font-size:10px}
+.seq-arrow{position:relative;width:54%;margin:4px auto;height:0;border-top:2px solid currentColor}
+.seq-pending .seq-arrow,.seq-failed .seq-arrow{border-top-style:dashed}
+.seq-arrow::after{content:"";position:absolute;right:-1px;top:-5px;border-left:7px solid currentColor;border-top:4px solid transparent;border-bottom:4px solid transparent}
+.seq-in .seq-arrow::after{left:-1px;right:auto;border-left:0;border-right:7px solid currentColor}
+#sequenceSummary{flex:none;padding:6px 9px;border-top:1px solid #796b80;color:#c5d5d2;overflow-wrap:anywhere}
+#sequenceBtn[aria-pressed="true"]{background:#83efd0}
+@media(max-width:700px),(max-aspect-ratio:5/4){#sequencePanel{right:8px;bottom:calc(var(--dock-height,160px) + 12px);max-height:min(44dvh,350px);width:min(340px,calc(100% - 16px))}}
+/* Multi-party sequences use a single scrolling surface for sticky participants and lifelines. */
+#sequenceRows.seq-general{padding:0;background:none;overflow:auto}
+.seq-grid{min-width:var(--min);background:repeating-linear-gradient(to right,transparent 0,transparent calc(var(--col) / 2 - .5px),#827d92 calc(var(--col) / 2 - .5px),#827d92 calc(var(--col) / 2 + .5px),transparent calc(var(--col) / 2 + .5px),transparent var(--col))}
+.seq-grid-head{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;padding:5px 2px;background:#252439}
+.seq-grid-head>div{padding:5px 2px;text-align:center;background:#39364d;border:1px solid #938e9c;font-size:11px;overflow-wrap:anywhere}
+.seq-grid .seq-row{margin:3px 0;padding:5px 2px}
+.seq-grid .seq-meta{max-width:97%;white-space:normal;overflow-wrap:anywhere}
+.seq-grid .seq-arrow{margin:5px 0 5px var(--left);width:var(--span)}
+.seq-note{background:#39364df5;border:1px solid #665a77;margin:5px 8px;padding:5px 7px;font-size:11px;color:#e9d9b9;overflow-wrap:anywhere}
+.seq-note.seq-current{border-color:#83efd0;background:#40594f;color:#dbffeb}
+.seq-note.seq-failed{border-color:#c87469;color:#ffb4a2}
+.seq-grid .seq-phase{margin-top:8px}
+/* Exam-specific dialogs retain the DAY game palette and controls. */
+#hud strong{flex-wrap:wrap;max-width:55%}#hud #day{white-space:nowrap;font-size:.8em}
+#examQuestions,#trafficDialog{width:min(620px,94vw);max-height:86dvh;overflow:auto;padding:16px 20px}
+#examQuestions h2,#trafficDialog h2{margin:0;color:#8b4439;font-size:1.15em}#examQuestions header,#trafficDialog header{position:sticky;top:-16px;z-index:3;background:#fff0c4;padding:7px 0}
+#examQuestions .question{border-top:1px solid #b49b7f;padding:10px 0;font-size:.9em;font-weight:normal}#examQuestions input,#examQuestions select,#examQuestions textarea,#traffic input:not([type=checkbox]){font:inherit;width:100%;padding:6px 8px;border:2px solid #a78979;background:#fff9e5;color:#30243e;margin:4px 0}
+#examQuestions textarea{resize:vertical}#examQuestions .feedback,#traffic .feedback{font-weight:bold;color:#28734c;font-size:.87em}#examQuestions .wrong,#traffic .wrong{color:#a8443f}
+#examQuestions .source,#traffic .notice{font-weight:normal;font-size:.78em;line-height:1.5}#examQuestions a{color:#276b70}#traffic table{width:100%;border-collapse:collapse;font:12px/1.5 monospace}#traffic th,#traffic td{border-bottom:1px solid #a78979;padding:5px;text-align:left}
+#traffic label{display:block;margin:8px 0}#traffic .meter{height:10px;background:#c4b194}#traffic .meter span{display:block;height:100%;background:#369a7c}#traffic .meter.hot span{background:#c65e4b}.panel-actions{display:flex;gap:4px;flex-wrap:wrap}#panel p{margin:5px 0}#panel code{font:inherit}#panel h3{margin:0 0 7px;color:#83efd0}
+#board .device[data-kind="cloud"]{height:12%}#missionText{max-height:4.5em;overflow:auto}#examQuestions dialog[hidden]{display:none}
+</style><main><div id="board"><canvas id="map" width="384" height="260" aria-hidden="true"></canvas><div id="devices"></div><button id="packet" hidden aria-label="通信の詳細"></button><div id="fanoutMarkers"></div>
+<header id="hud"><strong>回線係の日誌 <span id="day"></span><span id="saveIndicator" title="このブラウザに進捗を自動保存">自動保存</span></strong><div class="tools"><button id="stageSelect">場面選択</button><button id="backDay" onclick="location.href='./'">DAYモード</button><button id="resetView" disabled>視点を戻す</button><button id="help">操作ガイド</button><button id="questionBtn">設問・解答</button><button id="resetGame">場面リセット</button></div></header>
+<div id="dock"><section id="mission" aria-live="polite"><div class="mission-head"><strong id="missionTitle"></strong><span id="missionCount"></span></div><div id="missionText"></div><button id="missionFocus" hidden></button></section><div id="status" aria-live="polite"><span id="statusText"></span></div><nav><div class="playback" role="group" aria-label="通信の再生操作"><button id="stepPrev" title="前のコマ" aria-label="前のコマ" disabled><span class="transport-icon" data-icon="prev"></span></button><button id="pause" title="再生" aria-label="再生" disabled><span id="playIcon" class="transport-icon" data-icon="play"></span></button><button id="stepNext" title="次のコマ" aria-label="次のコマ" disabled><span class="transport-icon" data-icon="next"></span></button><span id="playbackCount" aria-label="通信イベントの位置">—</span><span id="playbackState">待機中</span></div><button id="detail">通信詳細</button><button id="logBtn">通信ログ</button><button id="sequenceBtn" aria-pressed="false" hidden>シーケンス図</button><button id="trafficBtn" hidden>トラフィック調査</button></nav></div>
+<section id="terminal" aria-label="仮想ターミナル" hidden><header id="terminalHead"><strong id="terminalTitle">ターミナル</strong><button id="terminalClose" aria-label="ターミナルを閉じる">×</button></header><pre id="terminalOutput" role="log" aria-live="polite"></pre><form id="terminalForm"><span id="terminalPrompt"></span><input id="terminalInput" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="シェルコマンド" placeholder="help"><button type="submit">実行 ↵</button></form><div class="termHint">help：コマンド一覧　↑/↓：履歴</div></section>
+<section id="sequencePanel" aria-label="通信シーケンス図" hidden><header id="sequenceHead"><strong id="sequenceTitle">シーケンス図</strong><button id="sequenceClose" aria-label="シーケンス図を閉じる">×</button></header><div id="sequencePeople"></div><div id="sequenceRows" class="seq-empty"></div><div id="sequenceSummary"></div></section>
+<section id="inspector" aria-label="機器情報" hidden><header><strong>機器情報</strong><button id="closePanel" aria-label="機器情報を閉じる">×</button></header><div id="panel"></div></section>
+</div></main><dialog id="stageMenu"><header><h2>科目B演習・場面選択</h2><button id="stageMenuClose">×</button></header><p>令和7年度春期 午後問5 / 社内LANの障害対応</p><div id="stageGrid"></div></dialog>
+<dialog id="story"><h2 id="storyTitle"></h2><p id="storyText"></p><button id="storyOK">わかった ▶</button></dialog>
+<dialog id="inspect"><h2>通信詳細</h2><pre id="fields"></pre><button id="inspectClose">閉じる</button></dialog>
+<dialog id="trace"><header><strong>通信ログ</strong><button id="traceClose">閉じる</button></header><div id="traceSummary"></div><div id="traceList"></div><pre id="traceFields"></pre></dialog>
+<dialog id="examQuestions"><header><h2 id="questionTitle">設問・解答</h2><button id="questionsClose">×</button></header><p id="questionContext" style="font-weight:normal;font-size:.9em"></p><div id="questions"></div><button id="grade">解答を確認</button><p id="score" class="feedback"></p><p class="source">出典：IPA <a target="_blank" rel="noopener" href="https://www.ipa.go.jp/shiken/mondai-kaiotu/nl10bi0000009lh8-att/2025r07h_ap_pm_qs.pdf#page=31">令和7年度春期 応用情報技術者試験 午後 問5</a><br>問題は演習用に再構成。無線認証・SSL-VPN・外部プロキシ処理は構成表示／知識問題のみ。印刷・SNMP・QoSは簡易モデルです。</p></dialog>
+<dialog id="trafficDialog"><header><h2>トラフィック調査</h2><button id="trafficClose">×</button></header><div id="traffic"></div></dialog><script>function normalizeDNS(s){return String(s||'').trim().toLowerCase().replace(/\.$/,'')}
 function ipnum(s){if(typeof s!=='string')return null;let p=s.split('.');return p.length===4&&p.every(x=>/^\d+$/.test(x)&&+x<=255)?p.reduce((a,b)=>(a*256+ +b)>>>0,0):null}
 function same(a,b,p){let x=ipnum(a),y=ipnum(b);return x!==null&&y!==null&&(p===0||(x>>>(32-p))===(y>>>(32-p)))}
 function dnsRecords(d){return d?.records||{}}
@@ -343,7 +591,7 @@ const caseDefs=[
  {q:'3. 800 Mbit/sを基準に異常を検出する場合、通知を送る条件は？',options:['800 Mbit/s以下','800 Mbit/sを超える','通信量がゼロ','常に通知する'],answer:'800 Mbit/sを超える'},
  {q:'4. QoSによって優先的に制限すべき方向は？',options:['DMZ全体','特定PCからDMZ','ファイルサーバから社内LAN','ファイルサーバからプロキシ'],answer:'ファイルサーバから社内LAN'}]}
 ];
-let caseId=0,nodes,arp,macTable,leases,dnsCache,states={},selected='pc',terminal='pc',logs={},answers={},graded={},traffic={capture:false,paused:false,qos:0,threshold:800,trap:false},trace=[],outcome=null,idx=0,fraction=0,running=false,single=false,last=0,view='seq',pending=null,snapshotBefore=null,seqRows=[];
+let caseId=0,nodes,arp,macTable,leases,dnsCache,states={},selected=null,terminal='pc',logs={},answers={},graded={},traffic={capture:false,paused:false,qos:0,threshold:800,trap:false},trace=[],outcome=null,idx=0,fraction=0,running=false,single=false,last=0,view='seq',pending=null,snapshotBefore=null,seqRows=[];
 const KEY='network-lab:ap-r7s-q5:v1';
 function initial(i){
  const n=cloneNet(template),now=Date.now(),cache={};
@@ -355,31 +603,331 @@ function initial(i){
 }
 function save(){try{states[caseId]={nodes,arp,macTable,leases,dnsCache,logs,answers,graded,traffic};localStorage.setItem(KEY,JSON.stringify({caseId,states}))}catch(e){}}
 function initCase(i,reset=false){if(nodes&&!reset)save();running=false;pending=null;trace=[];seqRows=[];outcome=null;idx=0;fraction=0;caseId=i;let st=reset?initial(i):(states[i]||initial(i));
- ({nodes,arp,macTable,leases,dnsCache,logs,answers,graded,traffic}=st);selected=terminal='pc';renderAll();save()}
-function renderAll(){renderCases();renderDevices();paint();renderInspector();renderShell();renderQuestions();renderTraffic();renderObserve();renderPlayback()}
-function renderCases(){$('cases').innerHTML=caseDefs.map((c,i)=>'<button data-case="'+i+'" class="'+(i===caseId?'current':'')+'"><small>場面 '+(i+1)+'</small>'+c.title+'</button>').join('');$('cases').querySelectorAll('button').forEach(b=>b.onclick=()=>initCase(+b.dataset.case));$('intro').innerHTML='<h2>場面 '+(caseId+1)+'　'+esc(caseDefs[caseId].title)+'</h2><p>'+esc(caseDefs[caseId].desc)+'</p><p class="notice">機器選択・仮想ターミナル・通信観察で調べてから、下の設問に回答してください。</p>'}
-function renderDevices(){$('devices').innerHTML=Object.entries(nodes).map(([id,n])=>'<button class="device '+(selected===id?'sel':'')+'" data-node="'+id+'" style="left:'+n.x+'%;top:'+n.y+'%"><span class="sprite '+(n.sprite||n.kind)+'"></span><strong>'+esc(n.name)+'</strong>'+(n.ip?'<span class="ip">'+esc(n.kind==='pc'?'端末':n.ip)+'</span>':'')+'</button>').join('');$('devices').querySelectorAll('button').forEach(b=>b.onclick=()=>{selected=b.dataset.node;if(canShell(selected))terminal=selected;renderDevices();renderInspector();renderShell();renderTraffic()})}
+ ({nodes,arp,macTable,leases,dnsCache,logs,answers,graded,traffic}=st);selected=null;terminal='pc';$('inspector').hidden=true;$('terminal').hidden=true;$('sequencePanel').hidden=true;$('sequenceBtn').setAttribute('aria-pressed','false');sequenceStamp='';sequenceAuto=true;renderAll();save()}
 function canShell(id){return ['pc','pcD','pcE','dhcp','proxy','dns','file','router'].includes(id)}
-const coord=id=>[nodes[id].x*10,nodes[id].y*6.25];
-function pathFor(a,b){const [x,y]=coord(a),[u,v]=coord(b);return [[x,y],[x+(u-x)*.52,y],[x+(u-x)*.52,v],[u,v]]}
-function point(a,b,t){const p=pathFor(a,b),d=p.slice(1).map((v,i)=>Math.hypot(v[0]-p[i][0],v[1]-p[i][1]));let rem=t*d.reduce((a,b)=>a+b,0);for(let i=0;i<d.length;i++){if(rem<=d[i]||i===d.length-1){let f=d[i]?Math.max(0,Math.min(1,rem/d[i])):0;return [p[i][0]+(p[i+1][0]-p[i][0])*f,p[i][1]+(p[i+1][1]-p[i][1])*f]}rem-=d[i]}return p.at(-1)}
-function paint(){let s=edges.map(([a,b])=>'<polyline points="'+pathFor(a,b).map(p=>p.join(',')).join(' ')+'" fill="none" stroke="'+(a==='fw'&&b==='internet'?'#a79fcb':'#719f9b')+'" stroke-width="3" stroke-linejoin="round" '+(a==='pc'?'stroke-dasharray="6 5"':'')+'/>').join('');
- const e=trace[idx],packets=e?.kind==='wire'?[{a:e.a,b:e.b}]:e?.kind==='fanout'?e.branches:[];for(const p of packets){if(!nodes[p.a]||!nodes[p.b])continue;const [x,y]=point(p.a,p.b,fraction);s+='<circle cx="'+x+'" cy="'+y+'" r="9" fill="#79fbd5" opacity=".25"/><circle cx="'+x+'" cy="'+y+'" r="4.5" fill="#aaffdc"/><circle data-packet="1" cx="'+x+'" cy="'+y+'" r="13" fill="transparent" style="pointer-events:auto;cursor:pointer"/>'}if(e?.kind==='decision'&&nodes[e.node]){const [x,y]=coord(e.node);s+='<circle cx="'+x+'" cy="'+y+'" r="26" fill="none" stroke="'+(e.level==='error'?'#ff987e':'#83efd0')+'" stroke-width="2" stroke-dasharray="5 4"/>'}$('wires').innerHTML=s}
-function renderInspector(){let n=nodes[selected];let content='<h3>'+esc(n.name)+'</h3>';if(n.ip)content+='<p>IP：<code>'+esc(n.ip)+'/'+n.prefix+'</code><br>MAC：<code>'+esc(n.mac)+'</code>'+(n.gw?'<br>GW：'+esc(n.gw):'')+(n.dnsIP?'<br>DNS：'+esc(n.dnsIP):'')+'</p>';
- if(n.kind==='router')content+='<p>'+(selected==='fw'?'外部側':'DMZ側')+' / '+esc(n.wan||'')+'</p>';
- if(n.kind==='sw'){const t=Object.entries(macTable).filter(([k])=>k.startsWith(selected+'|'));content+='<p>MACアドレステーブル</p>'+t.map(([k,e])=>'<div class="sub">'+esc(k.split('|')[1])+' → '+esc(nodes[e.peer]?.name)+'</div>').join('')+(t.length?'':'<small>未学習</small>')}
- if(n.kind==='pc'&&n.ip)content+='<div class="panel-actions"><button id="autoIp">DHCPで取得</button><button id="clearArp">ARP表消去</button></div>';
- if(selected==='dns')content+='<p>DNSサービス：'+(n.dnsService.enabled?'稼働':'停止')+'</p><button id="restartDNS">DNSサービス再起動</button>';
- if(selected==='dhcp')content+='<p>配布：192.168.1.101–200<br>DNS：192.168.11.41</p>';
- if(selected==='fw')content+='<p>NAPT・SSL-VPNを備える境界FW（演習では外部経路は構成表示のみ）</p>';
- $('inspector').innerHTML=content;
- if($('autoIp'))$('autoIp').onclick=()=>execute(selected,'dhclient');
- if($('clearArp'))$('clearArp').onclick=()=>execute(selected,'arp -d');
- if($('restartDNS'))$('restartDNS').onclick=()=>execute('dns','dnsctl restart');
+const c=$('map').getContext('2d'),ink='#32283e',cream='#ffe6aa',teal='#63f4c1';
+const DENSITY=3;
+function r(x,y,w,h,f){c.fillStyle=f;c.fillRect(Math.round(x*DENSITY)/DENSITY,Math.round(y*DENSITY)/DENSITY,w,h)}
+function box(x,y,w,h,f){r(x,y,w,h,ink);r(x+1,y+1,w-2,h-2,f);r(x+1,y+1,w-2,.65,'#ffffff55')}
+function plant(x,y){box(x-6,y,13,11,'#c96045');for(let i=-1;i<2;i++){box(x+i*6-4,y-13+(i?3:-4),9,14,i?'#338471':'#73bb65');r(x+i*6-2,y-9,2,5,'#a7d968')}}
+function desk(x,y){
+ r(x+1,y+8,60,25,'#62405235');box(x,y+13,58,13,'#975f55');
+ r(x+3,y+16,4,9,'#654253');r(x+51,y+16,4,9,'#654253');
+ box(x,y,58,18,'#dfa16b');r(x+2,y+2,54,.7,'#ffe1a6');r(x+3,y+14,52,.8,'#be825e');
+ for(let k=0;k<3;k++)r(x+5+k*15,y+5+k%2,11,.33,'#bb825b66');
 }
-function append(id,text){(logs[id]??=[]).push(text);logs[id]=logs[id].slice(-90);renderShell()}
-function renderShell(){$('terminalTitle').textContent=nodes[terminal].name+' ターミナル';$('terminalHost').innerHTML=Object.entries(nodes).filter(([id])=>canShell(id)).map(([id,n])=>'<option value="'+id+'" '+(terminal===id?'selected':'')+'>'+esc(n.name)+'</option>').join('');$('shell').textContent=(logs[terminal]||['Network Lab / AP演習\nhelp で操作一覧']).join('\n');$('shell').scrollTop=$('shell').scrollHeight}
-function execute(id,command){if(!canShell(id))return;if(running||pending){append(id,'通信の再生を完了してから実行してください。');return}terminal=id;selected=id;append(id,'$ '+command);const [cmd,...args]=command.trim().split(/\s+/),n=nodes[id];
+function person(x,y,f,t){box(x-8,y,17,15,f);box(x-9,y-16,19,19,'#ffc18e');r(x-10,y-17,21,8,ink);r(x-6,y-19,13,3,ink);r(x-10,y-11,5,9,ink);r(x-5,y-15,10,2,'#744054');r(x-2,y-7,2,3,ink);r(x+6,y-7,2,3,ink);r(x-4,y-3,3,2,'#ee775f');r(x+5,y+6+t,8,4,cream);r(x-6,y+15,5,3,ink);r(x+3,y+15,5,3,ink)}
+
+function computer(x,y,t){
+ desk(x-29,y+5);
+ box(x-16,y-11,30,21,'#646e80');r(x-14,y-9,26,15,'#243b4c');r(x-13,y-8,24,13,'#163c4c');
+ r(x-11,y-6,14,.7,teal);r(x-11,y-3,8+t*5,.7,teal);r(x-11,y,11,.6,'#5eabaf');r(x+9,y-8,2,2,'#b5feb366');
+ r(x-1,y+10,3,3,'#526374');box(x-7,y+13,14,2.4,'#80919b');
+ box(x-13,y+18,24,4.5,'#e4d7b7');for(let i=0;i<10;i++)r(x-11+i*2,y+19,1.3,.8,'#9d9390');
+ // Small desktop system unit, with its Ethernet socket visible on its right side.
+ box(x+17,y-7,11,18,'#78848a');r(x+19,y-5,6,2,'#b5bcc0');r(x+19,y+4,6,4,'#445363');
+ r(x+20,y-1,2,2,'#7df6c1');r(x+27,y-5,1,14,'#465360');
+}
+const ROUTE_EPS=1e-6;
+let routeSignature='',routeCache=new Map(),previewSignature='',previewRoute=null;
+function obstacleRects(){
+ const rects=[],pad=2.8;
+ function rect(x1,y1,x2,y2,id){rects.push({x1:x1-pad,y1:y1-pad,x2:x2+pad,y2:y2+pad,id})}
+ for(const id of Object.keys(nodes)){
+  const [x,y]=xy(id),kind=nodes[id].kind;
+  if(kind==='pc'){rect(x-16,y-11,x+28,y+11,id);rect(x-29,y+5,x+29,y+31,id)}
+  else if(kind==='printer'){rect(x-16,y-18,x+16,y+13,id);rect(x-29,y+5,x+29,y+31,id)}
+  else if(kind==='server')rect(x-16,y-30,x+16,y+35,id);
+  else rect(x-18,y-12,x+18,y+15,id);
+ }
+ return rects;
+}
+function socketExit(p,rects){let dx=p.dx,dy=p.dy,lead=[p.x,p.y],own=rects.filter(r=>r.id===p.id);
+ if(dx<0)lead[0]=Math.min(...own.map(r=>r.x1))-.2;
+ if(dx>0)lead[0]=Math.max(...own.map(r=>r.x2))+.2;
+ if(dy<0)lead[1]=Math.min(...own.map(r=>r.y1))-.2;
+ if(dy>0)lead[1]=Math.max(...own.map(r=>r.y2))+.2;
+ return {port:[p.x,p.y],lead,dx,dy}
+}
+function inside(p,r){return p[0]>r.x1+ROUTE_EPS&&p[0]<r.x2-ROUTE_EPS&&p[1]>r.y1+ROUTE_EPS&&p[1]<r.y2-ROUTE_EPS}
+function segmentBlocked(a,b,rects){
+ const h=Math.abs(a[1]-b[1])<ROUTE_EPS;
+ return rects.some(r=>h?a[1]>r.y1+ROUTE_EPS&&a[1]<r.y2-ROUTE_EPS&&Math.max(Math.min(a[0],b[0]),r.x1)<Math.min(Math.max(a[0],b[0]),r.x2)-ROUTE_EPS:a[0]>r.x1+ROUTE_EPS&&a[0]<r.x2-ROUTE_EPS&&Math.max(Math.min(a[1],b[1]),r.y1)<Math.min(Math.max(a[1],b[1]),r.y2)-ROUTE_EPS);
+}
+function simplifyPath(points){
+ const out=[];
+ for(const p of points){
+  const prev=out.at(-1);if(prev&&Math.hypot(p[0]-prev[0],p[1]-prev[1])<ROUTE_EPS)continue;
+  const q=out.at(-2);
+  if(q&&prev&&((Math.abs(q[0]-prev[0])<ROUTE_EPS&&Math.abs(prev[0]-p[0])<ROUTE_EPS&&(prev[1]-q[1])*(p[1]-prev[1])>0)||(Math.abs(q[1]-prev[1])<ROUTE_EPS&&Math.abs(prev[1]-p[1])<ROUTE_EPS&&(prev[0]-q[0])*(p[0]-prev[0])>0)))out[out.length-1]=p;else out.push(p);
+ }
+ return out;
+}
+function pathSegments(paths){return paths.flatMap(p=>p.slice(1).map((q,i)=>[p[i],q]))}
+function cablePenalty(a,b,occupied){
+ let total=0,h=Math.abs(a[1]-b[1])<ROUTE_EPS;
+ const lo=Math.min(h?a[0]:a[1],h?b[0]:b[1]),hi=Math.max(h?a[0]:a[1],h?b[0]:b[1]),fixed=h?a[1]:a[0];
+ for(const [p,q] of occupied){
+  const oh=Math.abs(p[1]-q[1])<ROUTE_EPS;
+  if(oh===h){
+   const dist=Math.abs(fixed-(h?p[1]:p[0])),ol=Math.min(h?p[0]:p[1],h?q[0]:q[1]),ohigh=Math.max(h?p[0]:p[1],h?q[0]:q[1]),overlap=Math.min(hi,ohigh)-Math.max(lo,ol);
+   if(overlap>ROUTE_EPS&&dist<4.1)total+=overlap*(dist<.8?30:dist<2.7?9:2);
+  }else{
+   const cross=h?p[0]:p[1],v1=h?p[1]:p[0],v2=h?q[1]:q[0];
+   if(cross>=lo-ROUTE_EPS&&cross<=hi+ROUTE_EPS&&fixed>=Math.min(v1,v2)-ROUTE_EPS&&fixed<=Math.max(v1,v2)+ROUTE_EPS)total+=12;
+  }
+ }
+ return total;
+}
+function routeBetweenSockets(from,to,rects,occupied=[]){
+ const a=socketExit(from,rects),b=socketExit(to,rects);
+ const start=a.lead,end=b.lead;
+ // Orthogonal visibility grid: include every obstacle edge and spare lanes.
+ const xs=new Set([start[0],end[0],-8,578]),ys=new Set([start[1],end[1],42,390]);
+ for(let x=0;x<=570;x+=8)xs.add(x);for(let y=44;y<=390;y+=8)ys.add(y);
+ for(const r of rects){xs.add(r.x1);xs.add(r.x2);ys.add(r.y1);ys.add(r.y2)}
+ for(const [p,q] of occupied){if(p[0]===q[0]){xs.add(p[0]-4);xs.add(p[0]+4)}else{ys.add(p[1]-4);ys.add(p[1]+4)}}
+ const X=[...xs].sort((a,b)=>a-b),Y=[...ys].sort((a,b)=>a-b),w=X.length,h=Y.length,n=w*h;
+ const i0=X.indexOf(start[0])+w*Y.indexOf(start[1]),i1=X.indexOf(end[0])+w*Y.indexOf(end[1]);
+ const point=i=>[X[i%w],Y[Math.floor(i/w)]];
+ const costs=new Float64Array(n*3);costs.fill(Infinity);
+ const prev=new Int32Array(n*3);prev.fill(-1);
+ const blocked=new Uint8Array(n);for(let i=0;i<n;i++)blocked[i]=rects.some(r=>inside(point(i),r))?1:0;
+ // A* with orientation states; prefer fewer turns and avoid existing runs and crossings.
+ let heap=[];
+ function push(v){heap.push(v);let i=heap.length-1;while(i>0){let p=(i-1)>>1;if(heap[p][0]<=v[0])break;heap[i]=heap[p];i=p}heap[i]=v}
+ function pop(){let top=heap[0],v=heap.pop();if(heap.length){let i=0;while(i*2+1<heap.length){let j=i*2+1;if(j+1<heap.length&&heap[j+1][0]<heap[j][0])j++;if(heap[j][0]>=v[0])break;heap[i]=heap[j];i=j}heap[i]=v}return top}
+ const initial=i0*3+(a.dx?1:2);costs[initial]=0;
+ const heuristic=i=>{let p=point(i);return Math.abs(p[0]-end[0])+Math.abs(p[1]-end[1])};
+ push([heuristic(i0),0,initial]);let goal=-1,best=Infinity;
+ while(heap.length){
+  const [f,g,state]=pop();if(g!==costs[state])continue;if(f>best)break;
+  const i=Math.floor(state/3),dir=state%3,x=i%w,y=Math.floor(i/w),p=point(i);
+  if(i===i1){const v=g+(dir===(b.dx?1:2)?0:20);if(v<best){best=v;goal=state}continue}
+  for(const [j,d] of [[x>0?i-1:-1,1],[x<w-1?i+1:-1,1],[y>0?i-w:-1,2],[y<h-1?i+w:-1,2]]){
+   if(j<0||blocked[j]||segmentBlocked(p,point(j),rects))continue;
+   // Do not double back into an endpoint's device; leave and approach from its correct side.
+   if(i===i0&&((a.dx&&(point(j)[0]-p[0])*a.dx<0)||(a.dy&&(point(j)[1]-p[1])*a.dy<0)))continue;
+   if(j===i1&&((b.dx&&(p[0]-end[0])*b.dx<0)||(b.dy&&(p[1]-end[1])*b.dy<0)))continue;
+   const q=point(j),g2=g+Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1])+(dir===d?0:20)+cablePenalty(p,q,occupied),st=j*3+d;
+   if(g2<costs[st]){costs[st]=g2;prev[st]=state;push([g2+heuristic(j),g2,st])}
+  }
+ }
+ if(goal<0)return null;
+ let path=[];for(let st=goal;st>=0;st=prev[st])path.push(point(Math.floor(st/3)));path.reverse();
+ return simplifyPath([a.port,...path,b.port]);
+}
+function ensureRoutes(){
+ const key=edges.map(([a,b])=>{const x=connectedSocket(a,b),y=connectedSocket(b,a);return a+':'+x.key+'-'+b+':'+y.key}).join(';');
+ if(key===routeSignature)return;
+ routeSignature=key;routeCache.clear();previewSignature='';const rects=obstacleRects(),routes=[];
+ // Calculate once per topology change, not on every animation frame.
+ const ordered=edges.map(([a,b])=>({a,b,p:connectedSocket(a,b),q:connectedSocket(b,a)})).sort((a,b)=>Math.hypot(a.p.x-a.q.x,a.p.y-a.q.y)-Math.hypot(b.p.x-b.q.x,b.p.y-b.q.y));
+ for(const {a,b,p,q} of ordered){
+  let path=routeBetweenSockets(p,q,rects,pathSegments(routes));
+  // No hard-coded fallback through equipment: retry with hardware only if furniture closes a lane.
+  if(!path)path=routeBetweenSockets(p,q,rects.filter(r=>r.id),pathSegments(routes));
+  if(!path)continue;
+  routeCache.set(a+'|'+b,path);routeCache.set(b+'|'+a,[...path].reverse());routes.push(path);
+ }
+}
+function cableRoute(a,b){
+ ensureRoutes();
+ return routeCache.get(a+'|'+b)||[port(a,b),port(a,b)];
+}
+function traceRoute(points){
+ c.beginPath();c.moveTo(...points[0]);for(let i=1;i<points.length;i++)c.lineTo(...points[i]);
+ c.lineJoin='round';c.lineCap='round';
+}
+function cable(a,b){
+ let p=cableRoute(a,b);traceRoute(p);c.strokeStyle='#382f3e66';c.lineWidth=2.6;c.stroke();
+ traceRoute(p);c.strokeStyle=false?'#7e444b':'#244b56';c.lineWidth=1.85;c.stroke();
+ traceRoute(p);c.strokeStyle=false?'#ff9a8a':'#83c9c8';c.lineWidth=.85;if(false)c.setLineDash([2,2]);c.stroke();c.setLineDash([]);
+}
+function pointOnCable(a,b,t){
+ let p=cableRoute(a,b),lens=p.slice(1).map((q,i)=>Math.hypot(q[0]-p[i][0],q[1]-p[i][1])),d=lens.reduce((a,b)=>a+b,0)*Math.min(1,Math.max(0,t));
+ for(let i=0;i<lens.length;i++){if(d<=lens[i]||i===lens.length-1){let f=lens[i]?Math.min(1,d/lens[i]):0;return [p[i][0]+(p[i+1][0]-p[i][0])*f,p[i][1]+(p[i+1][1]-p[i][1])*f]}d-=lens[i]}
+ return p[0]
+}
+function jack(x,y,color='#526b70'){
+ r(x-2.4,y-2.4,4.8,4.8,'#302b38');r(x-1.8,y-1.8,3.6,3.6,color);r(x-1.1,y-1.1,2.2,1.9,'#182933');r(x-1,y+1.15,2,.38,'#e5c981')
+}
+const popupGap=14;
+function intersectArea(a,b){return Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y))}
+function placePopup(a,v,w,natural,obstacles){
+ const margin=10,gap=popupGap,minH=Math.min(150,natural);
+ const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+ let candidates=[];
+ const add=(side,x,y,h)=>{
+  if(h<minH||w>v.w-2*margin)return;
+  h=Math.min(h,v.h-2*margin);
+  x=clamp(x,margin,v.w-margin-w);y=clamp(y,margin,v.h-margin-h);
+  const r={side,x,y,w,h};
+  const dx=Math.max(0,a.x-r.x-r.w,r.x-a.x-a.w),dy=Math.max(0,a.y-r.y-r.h,r.y-a.y-a.h);
+  let proximity=Math.hypot(dx,dy);
+  let score=intersectArea(a,r)*25+(natural-h)*w*.52+Math.max(0,proximity-gap)*w*.65;
+  score+=Math.abs(a.x+a.w/2-(r.x+w/2))*2+Math.abs(a.y+a.h/2-(r.y+h/2))*2;
+  for(let ob of obstacles)score+=intersectArea(ob,r)*ob.weight;
+  candidates.push({...r,score});
+ };
+ const heights=[natural,Math.max(minH,natural*.82),Math.max(minH,natural*.65),minH].map(h=>Math.min(h,v.h-2*margin));
+ // Each side candidate remains physically adjacent, with several vertical/horizontal alignments.
+ for(let h of heights){
+  for(let [side,x] of [['right',a.x+a.w+gap],['left',a.x-gap-w]]){
+   if(x<margin||x+w>v.w-margin)continue;
+   const ys=[a.y,a.y+a.h/2-h/2,a.y+a.h-h,a.y+a.h/2+gap,a.y+a.h/2-h-gap];
+   for(let o of obstacles)if(x<o.x+o.w&&x+w>o.x)ys.push(o.y-h-gap,o.y+o.h+gap);
+   for(let y of ys)add(side,x,y,h);
+  }
+  for(let side of ['below','above']){
+   let available=side==='below'?v.h-margin-(a.y+a.h+gap):a.y-gap-margin;
+   let hh=Math.min(h,available);
+   if(hh<minH)continue;
+   let y=side==='below'?a.y+a.h+gap:a.y-gap-hh;
+   const xs=[a.x,a.x+a.w/2-w/2,a.x+a.w-w];
+   for(let o of obstacles)if(y<o.y+o.h&&y+hh>o.y)xs.push(o.x-w-gap,o.x+o.w+gap);
+   for(let x of xs)add(side,x,y,hh);
+  }
+ }
+ // Extremely small viewports may not have a full side. Choose the least obstructive in-bounds fallback.
+ if(!candidates.length){
+  let h=Math.min(natural,v.h-2*margin);
+  for(let x of [margin,v.w-margin-w,a.x+a.w/2-w/2])for(let y of [margin,v.h-margin-h,a.y+a.h+gap])add('fallback',x,y,h);
+ }
+ return candidates.sort((a,b)=>a.score-b.score)[0]||{side:'fallback',x:margin,y:margin,w,h:Math.max(20,v.h-2*margin)};
+}
+function positionInspector(){
+ const pop=$('inspector'),board=$('board');
+ if(pop.hidden||!selected)return;
+ const el=$('devices').querySelector('[data-node="'+selected+'"]');
+ if(!el)return;
+ const base=board.getBoundingClientRect(),v={w:base.width,h:base.height};
+ if(v.w<20||v.h<20)return;
+ const rect=(e)=>{let b=e.getBoundingClientRect();return{x:b.left-base.left,y:b.top-base.top,w:b.width,h:b.height}};
+ let a=rect(el);
+ // Include the actual hardware edge and its name label, not just the click rectangle.
+ let extra=nodes[selected].kind==='pc'?worldScale*7:worldScale*2;
+ a={x:a.x-extra,y:a.y-worldScale,w:a.w+extra*2,h:a.h+worldScale+18};
+ const obstacles=[];
+ function protect(e,weight){if(!e)return;const b=rect(e);if(b.w&&b.h)obstacles.push({...b,weight})}
+ protect($('hud').querySelector('strong'),3);protect($('hud').querySelector('.tools'),3);protect($('dock'),4);if(!$('terminal').hidden)protect($('terminal'),4);if(!$('sequencePanel').hidden)protect($('sequencePanel'),4);
+ for(let d of $('devices').querySelectorAll('[data-node]'))if(d!==el){let b=rect(d);obstacles.push({...b,h:b.h+18,weight:3})}
+ for(let [x,y] of edges){let pts=cableRoute(x,y);for(let i=1;i<pts.length;i++){
+  let p=pts[i-1],q=pts[i],sx=screenX(p[0]),sy=screenY(p[1]),tx=screenX(q[0]),ty=screenY(q[1]),pad=worldScale*1.7+2;
+  obstacles.push({x:Math.min(sx,tx)-pad,y:Math.min(sy,ty)-pad,w:Math.abs(sx-tx)+2*pad,h:Math.abs(sy-ty)+2*pad,weight:1.8});
+ }}
+ pop.style.maxHeight=Math.min(480,v.h-20)+'px';
+ let w=pop.offsetWidth,natural=Math.min(480,v.h-20,pop.offsetHeight);
+ let r=placePopup(a,v,w,natural,obstacles);
+ pop.style.maxHeight=r.h+'px';pop.style.left=r.x+'px';pop.style.top=r.y+'px';pop.dataset.side=r.side;
+ const h=pop.offsetHeight;
+ const arrow=(r.side==='left'||r.side==='right')?Math.max(14,Math.min(h-14,a.y+a.h/2-r.y)):Math.max(14,Math.min(w-14,a.x+a.w/2-r.x));
+ pop.style.setProperty('--arrow-offset',arrow+'px');
+}
+function buildGeneralSequence(trace,client,server,kind){
+ const rows=[],packets=[];
+ const ipNode=ip=>Object.keys(nodes).find(id=>nodes[id].ip===ip||nodes[id].wan===ip)||('ip:'+ip);
+ const macNode=mac=>Object.keys(nodes).find(id=>nodes[id].mac===mac||nodes[id].wanMac===mac);
+ const sig=f=>f.dhcpType?'dhcp|'+f.dhcpType+'|'+f.xid+'|'+f.srcMAC:f.etherType==='0x0806'?'arp|'+f.type+'|'+f.srcMAC+'|'+f.targetIP:f.dnsType?'dns|'+f.dnsType+'|'+f.dnsID:f.tcpFlags?'tcp|'+f.type+'|'+f.tcpFlags+'|'+f.tcpSeq+'|'+f.tcpAck:'icmp|'+f.icmpType+'|'+f.sequence;
+ const add=(i,e,f,to,label,meta,phase,broadcast=false)=>{
+  const r={start:i,arrival:null,from:e.node,to,frame:f,sig:sig(f),label,meta,phase,broadcast};rows.push(r);packets.push(r);return r;
+ };
+ const find=(f,pred=()=>true)=>[...packets].reverse().find(r=>r.sig===sig(f)&&pred(r));
+ const note=(i,e,phase)=>rows.push({start:i,note:true,label:nodes[e.node]?.name||'端末',meta:e.message,phase,failed:e.level==='error'});
+ const received=(r,i)=>{if(r)r.arrival=i};
+ const dhcpSend=new Set(['DHCP_DISCOVER','DHCP_OFFER','DHCP_REQUEST','DHCP_ACK','DHCP_NAK','DHCP_DECLINE']);
+ const routingNotes=new Set(['VLAN_FILTER','NAPT_OUT','NAPT_IN','ACL_PERMIT','ACL_DENY','TTL_EXPIRED','NO_ROUTE','INVALID_GATEWAY','LINK_DOWN','NO_LINK','ARP_TIMEOUT','DHCP_TIMEOUT','DHCP_BOUND','DHCP_DUPLICATE','DHCP_REJECTED','DNS_CACHE_HIT','DNS_NO_SERVER','DNS_TIMEOUT','DNS_SERVICE_OFF','TIMEOUT','TCP_TIMEOUT','TCP_REFUSED','ICMP_BLOCK','INVALID_SOURCE','INVALID_DEST','LOCAL','DHCP_NO_OFFER','DHCP_DISABLED','DHCP_BROADCAST_DROP','DHCP_WAIT','DHCP_REQUEST_LOST','DHCP_ACK_LOST','ARP_HIT','SNMP_TRAP','DUPLICATE_IP','WRONG_HOST']);
+ for(let i=0;i<trace.length;i++){
+  const e=trace[i],f=e.frame,c=e.code;
+  if(e.kind==='wire'&&f?.rateMbit!==undefined&&nodes[e.a]?.ip===f.srcIP){
+   const dest=ipNode(f.dstIP);const row=add(i,{...e,node:e.a},f,dest,'集計トラフィック',f.rateMbit+' Mbit/s（模擬）','トラフィック');
+   const end=trace.findIndex((x,j)=>j>=i&&x.kind==='wire'&&x.b===dest&&x.frame?.srcIP===f.srcIP&&x.frame?.dstIP===f.dstIP);
+   if(end>=0)row.arrival=end;continue;
+  }
+  if(e.kind==='wire'||e.kind==='fanout'){
+   if(f&&(f.dhcpType||f.etherType==='0x0806')){
+    const r=find(f);if(r){const targets=e.kind==='fanout'?e.branches.map(b=>b.b):[e.b];if(targets.some(b=>r.broadcast&&r.to==='@lan'?nodes[b]?.kind!=='sw':b===r.to))received(r,i)}
+   }continue;
+  }
+  if(e.kind!=='decision')continue;
+  if(kind==='tcp'&&day>=8){
+   if(['NAPT_OUT','NAPT_IN','ACL_PERMIT','ACL_DENY','TTL_EXPIRED','NO_ROUTE','ARP_TIMEOUT','LINK_DOWN','TCP_TIMEOUT','TCP_REFUSED'].includes(c))note(i,e,c.startsWith('NAPT')?'アドレス・ポート変換':c.startsWith('ACL')?'アクセス制御':'TCP通信');
+   continue;
+  }
+  if(f?.dhcpType&&dhcpSend.has(c)){
+   const label='DHCP '+f.dhcpType;
+   const opts=[f.requestedIP?'希望 '+f.requestedIP:'',f.yiaddr&&f.yiaddr!=='0.0.0.0'?'割当 '+f.yiaddr:'',f.serverId?'Server ID '+f.serverId:'',f.router?'GW '+f.router:'',f.dnsServer?'DNS '+f.dnsServer:''].filter(Boolean);
+   const target=f.srcPort===67?client:f.serverId?ipNode(f.serverId):'@lan';
+   add(i,e,f,target,label,'Broadcast（同一LAN内） · UDP '+f.srcPort+' → '+f.dstPort+(opts.length?' · '+opts.join(' · '):''),'DHCP（DORA）',true);continue;
+  }
+  if(f?.etherType==='0x0806'&&['ARP_QUERY','ARP_REPLY','DHCP_PROBE','DHCP_CONFLICT'].includes(c)){
+   const broadcast=f.operation===1;
+   add(i,e,f,broadcast?'@lan':macNode(f.dstMAC)||ipNode(f.targetIP),f.type,broadcast?'Broadcast · '+(c==='DHCP_PROBE'?'重複確認 ':'Who has ')+f.targetIP:f.senderIP+' → '+f.srcMAC,c.startsWith('DHCP')?'IP重複確認':'ARP',broadcast);continue;
+  }
+  if(f?.dnsType&&['DNS_QUERY','DNS_RESPONSE','DNS_NXDOMAIN'].includes(c)){
+   if(c!=='DNS_QUERY'){const req=[...packets].reverse().find(r=>r.frame.dnsType==='Query'&&r.frame.dnsID===f.dnsID);received(req,i)}
+   add(i,e,f,ipNode(f.dstIP),f.dnsType==='Query'?'DNS Query (A)':f.rcode==='NXDOMAIN'?'DNS Response · NXDOMAIN':'DNS Response · NOERROR',f.qname+(f.answerIP?' → '+f.answerIP+' · TTL '+f.dnsTTL+'s':'')+' · UDP '+f.srcPort+' → '+f.dstPort,'DNS');continue;
+  }
+  if(f?.dnsType&&['DNS_ANSWER','DNS_NXDOMAIN_RECEIVED','DNS_SERVICE_OFF'].includes(c))received(find(f),i);
+  if(f?.icmpType!==undefined&&!f.tcpFlags){
+   if(c==='ICMP_ERROR')add(i,e,f,ipNode(f.dstIP),f.type,'Type '+f.icmpType+' / Code '+f.code,'ICMP');
+   else if(['ROUTE','NO_ROUTE','INVALID_GATEWAY'].includes(c)&&[0,8].includes(f.icmpType)&&(nodes[e.node]?.ip===f.srcIP||nodes[e.node]?.wan===f.srcIP)&&!find(f)){
+    add(i,e,f,f.icmpType===0?client:ipNode(f.dstIP),f.icmpType===8?'ICMP Echo Request':'ICMP Echo Reply','Type '+f.icmpType+' · TTL '+f.ttl+' · Seq '+f.sequence,'ICMP');
+   }
+   if(['ECHO_REQUEST','ECHO_REPLY','ICMP_BLOCK','ERROR_RECEIVED'].includes(c))received(find(f),i);
+  }
+  if(false&&['MAC_LEARN','FLOOD','UNICAST','FILTER'].includes(c))note(i,e,'L2スイッチ');
+  else if(c==='FORWARD')note(i,e,'ルーティング');
+  else if(c==='ROUTE'&&e.message.includes('静的経路'))note(i,e,'静的ルーティング');
+  else if(routingNotes.has(c)&&!(c==='DHCP_BROADCAST_DROP'&&kind!=='dhcp'))note(i,e,c.startsWith('DHCP')?'DHCP（DORA）':c.startsWith('ARP')?'ARP':c.startsWith('DNS')?'DNS':c.startsWith('VLAN')?'VLAN':c.startsWith('ACL')?'アクセス制御':c.startsWith('NAPT')?'アドレス・ポート変換':'通信状況');
+ }
+ if(kind==='tcp'&&day>=8){
+  for(const r of buildSequence(trace,client,server)){
+   const f=r.frame;
+   rows.push({...r,to:r.to||ipNode(r.direction==='out'?f.dstIP:f.srcIP),label:f.httpMethod?'HTTP '+f.httpMethod:f.httpStatus?'HTTP '+f.httpStatus+' OK':f.tcpFlags.replaceAll(',',' / '),meta:'Seq='+f.tcpSeq+' Ack='+f.tcpAck+(f.payloadLength?' Len='+f.payloadLength:'')});
+  }
+  rows.sort((a,b)=>a.start-b.start);
+ }
+ return rows;
+}
+function renderGeneralSequence(list){
+ const visible=seqRows.filter(r=>r.start<=idx),all=seqRows.filter(r=>!r.note),ids=[...new Set([traceSource,...all.flatMap(r=>[r.from,r.to])].filter(Boolean))];
+ const n=Math.max(2,ids.length);while(ids.length<n)ids.push('@empty');
+ const name=id=>id==='@lan'?'同一LAN':id==='@empty'?'—':id.startsWith('ip:')?id.slice(3):nodes[id]?.name||id;
+ $('sequencePeople').innerHTML='';$('sequencePeople').style.display='none';
+ list.className=visible.length?'seq-general':'seq-empty';
+ if(!visible.length){list.textContent='通信イベントを待っています。';return}
+ const seen=new Set([traceSource,...visible.filter(r=>!r.note).flatMap(r=>[r.from,r.to])]);
+ const oldScroll=list.scrollTop,oldLeft=list.scrollLeft;
+ let phase='';
+ const body=visible.map((r,i)=>{
+  const current=i===visible.length-1&&!playbackEnded();
+  const phaseHead=r.phase!==phase?'<div class="seq-phase">'+esc(r.phase)+'</div>':'';phase=r.phase;
+  if(r.note)return phaseHead+'<div class="seq-note '+(current?'seq-current ':'')+(r.failed?'seq-failed':'')+'"><strong>'+esc(r.label)+'</strong>：'+esc(r.meta)+'</div>';
+  const a=ids.indexOf(r.from),b=ids.indexOf(r.to),arrived=r.arrival!==null&&(r.arrival<idx||r.arrival===idx&&fraction===1);
+  const failed=!arrived&&playbackEnded(),status=arrived?(r.broadcast&&r.to==='@lan'?'LAN配信済':'受信済'):failed?'未到達':'処理中';
+  return phaseHead+'<div class="seq-row '+(a>b?'seq-in ':'')+(current?'seq-current ':'')+(failed?'seq-failed ':!arrived?'seq-pending ':'')+'"><span class="seq-label">'+esc(r.label)+'</span><div class="seq-arrow" style="--left:'+((Math.min(a,b)+.5)/n*100)+'%;--span:'+(Math.max(.12,Math.abs(a-b))/n*100)+'%"></div><span class="seq-meta">'+esc(r.meta)+' · '+status+'</span></div>';
+ }).join('');
+ list.innerHTML='<div class="seq-grid" style="--n:'+n+';--col:'+100/n+'%;--min:'+Math.max(220,n*78)+'px"><div class="seq-grid-head">'+ids.map(id=>'<div>'+esc(seen.has(id)?name(id):'—')+'</div>').join('')+'</div>'+body+'</div>';
+ list.scrollLeft=oldLeft;
+ if(visible.length!==sequenceCount){list.scrollTop=list.scrollHeight;sequenceCount=visible.length}else list.scrollTop=oldScroll;
+}
+function describeEvent(e){
+ let text=(e.kind==='fanout'?'同時転送：'+e.branches.map(b=>nodes[b.a].name+' → '+nodes[b.b].name).join(' / '):e.kind==='wire'?'区間：'+nodes[e.a].name+' → '+nodes[e.b].name:'機器：'+nodes[e.node]?.name)+'\n判定：'+e.code+'\n'+e.message;
+ if(!e.frame)return text;
+ const f=e.frame;const section=(title,fields)=>{const lines=fields.filter(([k])=>f[k]!==undefined).map(([k,label])=>label+'：'+(typeof f[k]==='object'?JSON.stringify(f[k]):f[k]));if(lines.length)text+='\n\n【'+title+'】\n'+lines.join('\n')};
+ section('Ethernet',[['srcMAC','送信元MAC'],['dstMAC','宛先MAC'],['etherType','EtherType']]);
+ section('ARP',[['operation','Operation'],['senderIP','送信元IP'],['targetIP','対象IP'],['targetMAC','対象MAC']]);
+ section('IPv4',[['srcIP','送信元IP'],['dstIP','宛先IP'],['ttl','TTL'],['protocol','Protocol']]);
+ if(f.protocol===17)section('UDP',[['srcPort','送信元ポート'],['dstPort','宛先ポート']]);
+ section('DHCP',[['dhcpType','メッセージ'],['xid','Transaction ID'],['clientMAC','Client MAC'],['broadcast','Broadcast flag'],['ciaddr','ciaddr'],['yiaddr','yiaddr'],['giaddr','giaddr'],['serverId','Server Identifier'],['requestedIP','Requested IP'],['subnetPrefix','配布プレフィックス'],['router','Router option'],['dnsServer','DNS Server option (6)'],['leaseTime','Lease time (秒)']]);
+ section('VLAN',[['vlan','内部VLAN ID（アクセスポートではタグなし）']]);
+ section('TCP',[['srcPort','送信元ポート'],['dstPort','宛先ポート'],['tcpFlags','Flags'],['tcpSeq','Sequence'],['tcpAck','Acknowledgment'],['payloadLength','Payload bytes'],['httpMethod','HTTP Method'],['httpPath','HTTP Path'],['httpStatus','HTTP Status']].filter(()=>f.protocol===6));
+ section('NAPT',[['natBefore','変換前'],['natAfter','変換後']]);
+ section('DNS',[['dnsType','種類'],['dnsID','Transaction ID'],['qname','問い合わせ名'],['qtype','レコード種別'],['rcode','応答コード'],['answerIP','応答IP'],['dnsTTL','TTL (秒)']]);
+ if(f.icmpType!==undefined)section('ICMP',[['type','種類'],['icmpType','Type'],['code','Code'],['identifier','Identifier'],['sequence','Sequence'],['reason','理由'],['original','元のIPヘッダ（抜粋）']]);
+ return text;
+}function execute(id,command){if(!canShell(id))return;if(running||pending){append(id,'通信の再生を完了してから実行してください。');return}terminal=id;selected=id;append(id,'$ '+command);const [cmd,...args]=command.trim().split(/\s+/),n=nodes[id];
  if(cmd==='help'){append(id,'ip addr / ip route / ip neigh / arp -a\nping <IPまたは機器名> / nslookup <名前>\ndhclient / arp -d [IP]\nDNSサーバ：dnsctl restart\n通信量調査：capture / snmp / qos（画面操作も可）');return}
  if(cmd==='ip'&&args[0]==='addr'){append(id,(n.ip||'未設定')+'/'+n.prefix+'  MAC '+n.mac);return}
  if(cmd==='ip'&&args[0]==='route'){append(id,'直結 '+n.ip+'/'+n.prefix+'\ndefault via '+(n.gw||'未設定'));return}
@@ -397,35 +945,160 @@ function execute(id,command){if(!canShell(id))return;if(running||pending){append
  const sim=simulateNetwork(cfg);startTrace(sim.events,sim.outcome,{id,cmd,sim});renderDevices();renderInspector();renderShell();
 }
 function eventState(e){if(!e?.state)return;const st=e.state;arp=cloneNet(st.arp);macTable=cloneNet(st.macTable);if(st.dnsCache)dnsCache=cloneNet(st.dnsCache);if(st.dhcp){leases=cloneNet(st.dhcp.leases);Object.assign(nodes[st.dhcp.id],cloneNet(st.dhcp.client))}}
-function buildRows(events){const rows=[];for(let i=0;i<events.length;i++){const e=events[i],f=e.frame;if((e.kind==='wire'||e.kind==='fanout')&&f){const b=e.kind==='fanout'?e.branches.map(x=>nodes[x.b]?.name).join('・'):nodes[e.b]?.name;const a=nodes[e.kind==='fanout'?e.node:e.a]?.name;
- rows.push({i,from:a,to:b,type:f.type,meta:f.srcIP?(f.srcIP+' → '+f.dstIP):f.senderIP?f.senderIP+' → '+f.targetIP:''})}
- else if(e.kind==='decision'&&['ARP_HIT','ARP_LEARN','DUPLICATE_IP','DNS_SERVICE_OFF','DNS_ANSWER','DNS_NXDOMAIN_RECEIVED','DHCP_BOUND','ICMP_BLOCK','TIMEOUT','DNS_TIMEOUT','QOS','SNMP_TRAP'].includes(e.code))rows.push({i,note:e.message,type:e.code});}return rows}
-function startTrace(t,o,p){trace=t;outcome=o;pending=p;idx=0;fraction=0;running=trace.length>0;single=false;last=performance.now();seqRows=buildRows(trace);eventState(trace[0]);renderObserve();renderPlayback();if(!trace.length)finish()}
-function finish(){running=false;fraction=1;if(pending){append(pending.id,outcome?.summary||'完了');if(pending.cmd==='dhclient'&&outcome?.ok){nodes[pending.id].ip=outcome.ip;nodes[pending.id].dnsIP=outcome.dnsIP}pending=null}renderDevices();renderInspector();renderObserve();renderPlayback();save()}
-function jump(i,frac=0){idx=Math.max(0,Math.min(trace.length-1,i));fraction=frac;eventState(trace[idx]);renderObserve();renderPlayback();renderInspector()}
-function renderPlayback(){$('play').textContent=running?'Ⅱ':'▶';$('play').disabled=!trace.length;$('prev').disabled=!trace.length||idx===0&&fraction===0;$('next').disabled=!trace.length||idx===trace.length-1&&fraction===1;$('counter').textContent=trace.length?(idx+1)+' / '+trace.length:'—';$('status').textContent=trace[idx]?.message||'機器を選んで調査を開始してください。'}
-function renderObserve(){const el=$('observe');if(!trace.length){el.textContent='通信すると、イベント・パケットの情報が表示されます。';return}if(view==='field'){el.innerHTML='<pre class="fields">'+esc(JSON.stringify(trace[idx]?.frame||{message:trace[idx]?.message},null,2))+'</pre>'}
- else if(view==='log'){el.innerHTML=trace.slice(0,idx+1).map((e,i)=>'<div class="logline '+(e.level==='error'?'error ':'')+(i===idx?'active':'')+'" data-i="'+i+'">'+(i+1)+' '+esc(e.message)+'</div>').join('');el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{running=false;jump(+b.dataset.i,1);view='field';renderObserve()})}
- else el.innerHTML=seqRows.filter(r=>r.i<=idx).map(r=>r.note?'<div class="logline">'+esc(r.note)+'</div>':'<div class="seq-row '+(r.i===idx?'current':'')+'"><div class="seq-sides"><span>'+esc(r.from)+'</span><span>'+esc(r.to)+'</span></div>'+esc(r.type)+'<div class="seq-arr"></div>'+esc(r.meta)+'</div>').join('')||'<small>通信開始を待っています。</small>';
- el.scrollTop=el.scrollHeight}
-function tick(t){if(running&&trace.length){const e=trace[idx];fraction=Math.min(1,fraction+Math.min(80,Math.max(0,t-last))/(e.kind==='decision'?250:650));if(fraction===1){if(idx===trace.length-1)finish();else if(single){running=false;single=false;renderPlayback()}else jump(idx+1,0)}}last=t;paint();requestAnimationFrame(tick)}
-$('prev').onclick=()=>{if(!trace.length)return;running=false;jump(fraction>0&&fraction<1?idx:idx-1,fraction>0&&fraction<1?0:1)};
-$('next').onclick=()=>{if(!trace.length)return;if(running||fraction===1){if(idx===trace.length-1){finish();return}jump(idx+1,0)}single=true;running=true;last=performance.now();renderPlayback()};
-$('play').onclick=()=>{if(!trace.length)return;if(running){running=false;single=false}else{if(idx===trace.length-1&&fraction===1)jump(0,0);running=true;single=false;last=performance.now()}renderPlayback()};
-for(const [id,v] of [['seqTab','seq'],['logTab','log'],['fieldTab','field']])$(id).onclick=()=>{view=v;for(const k of ['seqTab','logTab','fieldTab'])$(k).classList.toggle('current',k===id);renderObserve()};
-$('wires').onclick=e=>{if(e.target?.dataset?.packet){view='field';for(const k of ['seqTab','logTab','fieldTab'])$(k).classList.toggle('current',k==='fieldTab');renderObserve()}};
-$('command').onsubmit=e=>{e.preventDefault();const cmd=$('cmd').value.trim();if(cmd){$('cmd').value='';execute(terminal,cmd);save()}};
-$('terminalHost').onchange=()=>{terminal=$('terminalHost').value;selected=terminal;renderDevices();renderShell();renderInspector()};
 function renderQuestions(){const qs=caseDefs[caseId].tasks;$('questions').innerHTML=qs.map((q,i)=>'<div class="question"><p>'+esc(q.q)+'</p>'+(q.options?'<select data-answer="'+i+'"><option value="">選択してください</option>'+q.options.map(o=>'<option '+(answers[i]===o?'selected':'')+'>'+esc(o)+'</option>').join('')+'</select>':q.type==='text'?'<textarea rows="2" data-answer="'+i+'">'+esc(answers[i]||'')+'</textarea>':'<input data-answer="'+i+'" value="'+esc(answers[i]||'')+'" autocomplete="off">')+(graded[i]?'<div class="feedback '+(graded[i].ok===false?'wrong':'')+'">'+esc(graded[i].text)+'</div>':'')+'</div>').join('');$('questions').querySelectorAll('[data-answer]').forEach(el=>el.oninput=()=>{answers[el.dataset.answer]=el.value;delete graded[el.dataset.answer];save()});$('score').textContent=''}
 $('grade').onclick=()=>{let ok=0,auto=0;caseDefs[caseId].tasks.forEach((q,i)=>{const answer=(answers[i]||'').trim();if(q.manual){graded[i]={text:'自己採点：'+q.answer};return}auto++;const yes=[q.answer,...(q.aliases||[])].some(a=>a.toLowerCase()===answer.toLowerCase());if(yes)ok++;graded[i]={ok:yes,text:yes?'正解':'正答例：'+q.answer}});renderQuestions();$('score').textContent='自動採点 '+ok+' / '+auto+'（記述の自己採点は除く）';save()};
 const flows=[['file','pcE',310],['file','pcD',270],['file','pc',240],['pcD','file',60],['pc','file',40],['proxy','pc',30]];
 function flowRates(){let sum=flows.filter(f=>f[0]==='file').reduce((a,f)=>a+f[2],0);return flows.map(([a,b,r])=>[a,b,traffic.paused&&(a==='file'||b==='file')?0:a==='file'&&traffic.qos?Math.round(r*Math.min(1,traffic.qos/sum)):r])}
 function getRate(){return flowRates().filter(f=>f[0]==='file').reduce((a,f)=>a+f[2],0)}
-function capture(){if(pending||running)return;traffic.capture=true;let ev=[];for(const [a,b,r] of flowRates().filter(f=>f[2]>0)){const path=a==='file'||a==='proxy'?[a,'dmz','router','sw',...(b==='pc'?['ap']:[]),b]:[a,...(a==='pc'?['ap']:[]),'sw','router','dmz',b];const frame={type:'集計トラフィック（模擬）',srcIP:nodes[a].ip,dstIP:nodes[b].ip,rateMbit:r};for(let i=0;i<path.length-1;i++)ev.push({kind:'wire',a:path[i],b:path[i+1],node:path[i+1],frame,message:nodes[a].name+' → '+nodes[b].name+' '+r+' Mbit/s'});}if(traffic.trap&&getRate()>traffic.threshold)ev.push({kind:'decision',node:'router',code:'SNMP_TRAP',message:'SNMP Trap（模擬）：トラフィック量 '+getRate()+' Mbit/s > '+traffic.threshold});startTrace(ev,{ok:true,summary:'キャプチャ完了'},null);renderTraffic();save()}
-function renderTraffic(){const el=$('traffic');el.classList.toggle('hidden',caseId!==2);if(caseId!==2)return;if(!traffic.capture){el.innerHTML='<h3>DMZ：トラフィック調査</h3><button id="capture">ミラーキャプチャ</button><p class="notice">通信量を測定します（演習用の模擬レート）。</p>';$('capture').onclick=capture;return}el.innerHTML='<h3>DMZ：トラフィック調査</h3><div class="panel-actions"><button id="capture">ミラーキャプチャ</button><button id="pauseTraffic">'+(traffic.paused?'ファイル転送を再開':'ファイル転送を一時停止')+'</button></div>'+(traffic.capture?'<p class="sub">送受信元別の観測量（演習用の模擬レート）</p><table><tr><th>送信元IP</th><th>宛先IP</th><th>Mb/s</th></tr>'+flowRates().map(([a,b,r])=>'<tr><td>'+nodes[a].ip+'</td><td>'+nodes[b].ip+'</td><td>'+r+'</td></tr>').join('')+'</table><p>ファイルサーバ送信量：<strong>'+getRate()+' Mbit/s</strong></p><div class="meter '+(getRate()>800?'hot':'')+'"><span style="width:'+Math.min(100,getRate()/10)+'%"></span></div>':'')+'<label>SNMP監視しきい値（Mbit/s）<input id="threshold" type="number" min="1" max="1000" value="'+traffic.threshold+'"></label><label><input id="trap" type="checkbox" '+(traffic.trap?'checked':'')+'> しきい値超過を通知する</label><label>ファイルサーバ送信QoS上限（0＝制限しない）<input id="qos" type="number" min="0" max="1000" value="'+traffic.qos+'"></label><button id="trafficSave">監視・QoS設定を保存</button><p class="notice">SNMP・QoSは集計量を用いた教育用モデル。実パケット送信・実時間の帯域制御は行いません。</p>'+(traffic.trap&&getRate()>traffic.threshold?'<p class="feedback wrong">SNMP Trap：しきい値超過を検知</p>':'');
+function capture(){if(pending||running)return;traffic.capture=true;let ev=[];for(const [a,b,r] of flowRates().filter(f=>f[2]>0)){const path=a==='file'||a==='proxy'?[a,'dmz','router','sw',...(b==='pc'?['ap']:[]),b]:[a,...(a==='pc'?['ap']:[]),'sw','router','dmz',b];const frame={type:'集計トラフィック（模擬）',srcIP:nodes[a].ip,dstIP:nodes[b].ip,rateMbit:r};for(let i=0;i<path.length-1;i++)ev.push({kind:'wire',a:path[i],b:path[i+1],node:path[i+1],frame,message:nodes[a].name+' → '+nodes[b].name+' '+r+' Mbit/s'});}if(traffic.trap&&getRate()>traffic.threshold)ev.push({kind:'decision',node:'router',code:'SNMP_TRAP',message:'SNMP Trap（模擬）：トラフィック量 '+getRate()+' Mbit/s > '+traffic.threshold}); $('trafficDialog').close();startTrace(ev,{ok:true,summary:'キャプチャ完了'},null);renderTraffic();save()}
+function renderTraffic(){const el=$('traffic');$('trafficBtn').hidden=caseId!==2;if(caseId!==2)return;if(!traffic.capture){el.innerHTML='<h3>DMZ：トラフィック調査</h3><button id="capture">ミラーキャプチャ</button><p class="notice">通信量を測定します（演習用の模擬レート）。</p>';$('capture').onclick=capture;return}el.innerHTML='<h3>DMZ：トラフィック調査</h3><div class="panel-actions"><button id="capture">ミラーキャプチャ</button><button id="pauseTraffic">'+(traffic.paused?'ファイル転送を再開':'ファイル転送を一時停止')+'</button></div>'+(traffic.capture?'<p class="sub">送受信元別の観測量（演習用の模擬レート）</p><table><tr><th>送信元IP</th><th>宛先IP</th><th>Mb/s</th></tr>'+flowRates().map(([a,b,r])=>'<tr><td>'+nodes[a].ip+'</td><td>'+nodes[b].ip+'</td><td>'+r+'</td></tr>').join('')+'</table><p>ファイルサーバ送信量：<strong>'+getRate()+' Mbit/s</strong></p><div class="meter '+(getRate()>800?'hot':'')+'"><span style="width:'+Math.min(100,getRate()/10)+'%"></span></div>':'')+'<label>SNMP監視しきい値（Mbit/s）<input id="threshold" type="number" min="1" max="1000" value="'+traffic.threshold+'"></label><label><input id="trap" type="checkbox" '+(traffic.trap?'checked':'')+'> しきい値超過を通知する</label><label>ファイルサーバ送信QoS上限（0＝制限しない）<input id="qos" type="number" min="0" max="1000" value="'+traffic.qos+'"></label><button id="trafficSave">監視・QoS設定を保存</button><p class="notice">SNMP・QoSは集計量を用いた教育用モデル。実パケット送信・実時間の帯域制御は行いません。</p>'+(traffic.trap&&getRate()>traffic.threshold?'<p class="feedback wrong">SNMP Trap：しきい値超過を検知</p>':'');
  $('capture').onclick=capture;$('pauseTraffic').onclick=()=>{traffic.paused=!traffic.paused;renderTraffic();save()};$('trafficSave').onclick=()=>{traffic.threshold=Math.min(1000,Math.max(1,Number($('threshold').value)||800));traffic.trap=$('trap').checked;traffic.qos=Math.min(1000,Math.max(0,Number($('qos').value)||0));renderTraffic();save()}}
-$('resetCase').onclick=()=>{if(confirm('この場面だけ初期状態に戻しますか？'))initCase(caseId,true)};
-try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved&&saved.states){states=saved.states;caseId=[0,1,2].includes(saved.caseId)?saved.caseId:0}}catch(e){}
-initCase(caseId);requestAnimationFrame(tick);
+const POS={pc:[64,83],pcD:[64,169],pcE:[64,250],ap:[175,76],sw:[170,170],printer:[266,76],dhcp:[235,250],router:[317,170],dmz:[405,170],proxy:[381,76],dns:[505,76],file:[519,170],fw:[405,246],internet:[440,327],remote:[536,327]};
+const baseW=570,baseH=390;
+let worldW=baseW,worldH=baseH,worldX=0,worldOffset=0,worldScale=1,panX=0,panY=0,cameraDrag=null;
+let sequenceAuto=true,sequenceCount=-1,sequenceStamp='',traceSource='pc',markIndex=-1,markTrace=null,markers=[],terminalHistory={},historyCursor=0;
+function xy(id){return POS[id]||[0,0]}
+function screenX(x){return (x+worldX+panX)*worldScale}
+function screenY(y){return (y+worldOffset+panY)*worldScale}
+function clampCamera(){panX=Math.max(-150,Math.min(150,panX));panY=Math.max(-125,Math.min(125,panY))}
+function fitWorld(){
+ const b=$('board'),w=b.clientWidth,h=b.clientHeight;if(!w||!h)return;
+ const portrait=matchMedia('(max-aspect-ratio:5/4), (max-width:700px)').matches;
+ const hudPx=portrait?$('hud').getBoundingClientRect().bottom+4:0;
+ worldScale=Math.max(.01,Math.min(w/baseW,Math.max(1,h-hudPx)/baseH));worldW=Math.ceil(w/worldScale*DENSITY)/DENSITY;worldH=Math.ceil(h/worldScale*DENSITY)/DENSITY;worldX=(worldW-baseW)/2;worldOffset=hudPx/worldScale;
+ const m=$('map');m.width=Math.round(worldW*DENSITY);m.height=Math.round(worldH*DENSITY);m.style.width=worldW*worldScale+'px';m.style.height=worldH*worldScale+'px';
+ renderDevices();paint();positionInspector();
+}
+const PORTS={
+ pc:{ap:[28,1,'r']},pcD:{sw:[28,1,'r']},pcE:{sw:[28,1,'r']},
+ ap:{pc:[-18,0,'l'],sw:[0,12,'d']},
+ sw:{pcD:[-18,-4,'l'],pcE:[-18,5,'l'],ap:[-8,-12,'u'],printer:[9,-12,'u'],dhcp:[8,12,'d'],router:[18,0,'r']},
+ printer:{sw:[-16,1,'l']},dhcp:{sw:[-16,0,'l']},
+ router:{sw:[-18,0,'l'],dmz:[18,0,'r']},
+ dmz:{router:[-18,0,'l'],proxy:[-8,-12,'u'],dns:[8,-12,'u'],file:[18,0,'r'],fw:[0,12,'d']},
+ proxy:{dmz:[-16,0,'l']},dns:{dmz:[-16,0,'l']},file:{dmz:[-16,0,'l']},
+ fw:{dmz:[-18,0,'l'],internet:[18,0,'r']},
+ internet:{fw:[-18,0,'l'],remote:[18,0,'r']},remote:{internet:[28,1,'r']}
+};
+function connectedSocket(id,peer){const [x,y]=xy(id),[dx,dy,side]=PORTS[id][peer];return {id,key:peer,x:x+dx,y:y+dy,dx:side==='l'?-1:side==='r'?1:0,dy:side==='u'?-1:side==='d'?1:0}}
+function port(a,b){const p=connectedSocket(a,b);return [p.x,p.y]}
+function office(ms){
+ const t=Math.floor(ms/360)%2;
+ c.setTransform(DENSITY,0,0,DENSITY,0,0);r(0,0,worldW,worldH,ink);c.setTransform(DENSITY,0,0,DENSITY,(worldX+panX)*DENSITY,(worldOffset+panY)*DENSITY);
+ const left=-worldX-panX,right=worldW-worldX-panX,bottom=worldH-worldOffset-panY,top=Math.min(0,-panY);
+ for(let x=4+Math.floor((left-4)/16)*16;x<right;x+=16)for(let y=42;y<bottom;y+=17){const ext=x>348&&y>288,dmz=x>=337;r(x,y,15.7,16.7,ext?'#62627d':dmz?'#798099':'#cf946b');r(x,y,15.7,.6,ext?'#8988a0':dmz?'#a1abc0':'#efb47e');r(x+3,y+6,6,.45,'#392c4817');r(x+8,y+12,4,.33,'#f9d5a32b')}
+ r(left,top,worldW,46-top,'#9a5762');r(left,3,worldW,35,'#ffd08c');r(337,top,Math.max(0,right-337),40-top,'#717594');r(333,40,7,Math.max(0,bottom-40),'#574353');r(333,40,1,Math.max(0,bottom-40),'#32283e');r(339,40,1,Math.max(0,bottom-40),'#32283e');
+ for(let x=12+Math.floor((left-12)/78)*78;x<right;x+=78){box(x,6,51,31,'#84cbe0');for(let j=0;j<7;j++)r(x+3+j*6,31-j%4*4,5,4+j%4*4,'#5686ae');r(x+24,8,3,27,ink);r(x+2,19,47,2,ink);r(x,35,53,3,cream)}
+ r(340,286,Math.max(0,right-340),5,'#574353');
+ // furnishings deliberately placed outside cable corridors and equipment footprints.
+ plant(12,60);plant(306,63);plant(554,45);plant(18,293);plant(314,278);
+ c.font='bold 8px monospace';c.textAlign='center';c.fillStyle='#39263b';c.fillText('OFFICE LAN  192.168.1.0/24',168,53);c.fillStyle='#e4e5ed';c.fillText('DMZ  192.168.11.0/24',446,43);c.fillText('INTERNET / REMOTE',446,303);c.textAlign='start';
+ for(const [id,n] of Object.entries(nodes)){let [x,y]=xy(id);
+  if(n.kind==='pc')computer(x,y,t);
+  else if(n.kind==='printer'){
+   desk(x-29,y+5);box(x-16,y-11,32,24,'#97a7b1');box(x-11,y-18,22,16,'#fffae1');r(x-9,y-15,16,.6,'#c5c9be');r(x-11,y-12,12,.6,'#c5c9be');r(x-14,y-3,28,6,'#b4c0c8');r(x-11,y+3,22,5,'#41485d');r(x-8,y+6,16,4,cream);r(x+10,y-2,2,1.5,'#6af2c1');
+  }else if(n.kind==='sw'||n.kind==='router'){
+   box(x-18,y-12,36,23,id==='fw'?'#985a60':'#526883');for(let j=0;j<(n.kind==='sw'?5:2);j++)r(x-13+j*6,y-1,4,5,ink);r(x-13,y-7,8,2,teal);if(n.kind==='router'){r(x+4,y-7,10,2,cream);r(x+9,y-10,3,8,cream)}if(id==='ap'){r(x-12,y-22,2,11,ink);r(x+11,y-22,2,11,ink);r(x-14,y-23,6,2,cream);r(x+9,y-23,6,2,cream)}
+  }else if(n.kind==='server'){box(x-16,y-30,32,61,id==='dns'?'#3d7777':'#4e526e');for(let j=0;j<5;j++){box(x-13,y-25+j*10,26,10,'#22243d');r(x-9,y-21+j*10,10,2,'#83819a');r(x+5,y-22+j*10,3,3,j%2===t?teal:'#ff8552')}}
+  else{box(x-18,y-10,36,21,'#677b9e');r(x-12,y-15,24,5,'#8baecb');r(x-9,y-4,18,2,cream);r(x-3,y-7,6,13,cream)}
+ }
+ for(const [a,b] of edges){if(a==='pc'&&b==='ap'){const p=cableRoute(a,b);traceRoute(p);c.setLineDash([3,2]);c.strokeStyle='#83c9c8';c.lineWidth=1.2;c.stroke();c.setLineDash([])}else cable(a,b)}
+ for(const [a,b] of edges)for(const [id,peer] of [[a,b],[b,a]]){const p=connectedSocket(id,peer);jack(p.x,p.y,'#79d6ad')}
+ requestAnimationFrame(office)
+}
+function renderDevices(){
+ $('devices').innerHTML=Object.entries(nodes).map(([id,n])=>{const [x,y]=xy(id);return '<button aria-label="'+esc(n.name)+'" aria-pressed="'+(selected===id)+'" data-kind="'+n.kind+'" data-node="'+id+'" class="device '+(selected===id?'selected':'')+'" style="left:'+screenX(x)+'px;top:'+screenY(y)+'px;width:'+((n.kind==='server'?38:46)*worldScale)+'px;height:'+((n.kind==='server'?65:33)*worldScale)+'px"><span>'+esc(n.name)+'</span></button>'}).join('');
+ $('devices').querySelectorAll('[data-node]').forEach(b=>b.onclick=()=>choose(b.dataset.node));
+}
+function choose(id){selected=id;$('devices').querySelectorAll('[data-node]').forEach(b=>{b.classList.toggle('selected',b.dataset.node===id);b.setAttribute('aria-pressed',String(b.dataset.node===id))});$('inspector').hidden=false;renderInspector();positionInspector()}
+function openTerminal(id){if(!canShell(id))return;selected=id;terminal=id;$('inspector').hidden=true;$('terminal').hidden=false;$('terminalInput').value='';historyCursor=(terminalHistory[id]||[]).length;renderDevices();renderShell();$('terminalInput').focus()}
+function append(id,text){(logs[id]??=[]).push(text);logs[id]=logs[id].slice(-90);renderShell()}
+function renderShell(){$('terminalTitle').textContent=nodes[terminal].name+' — ターミナル';$('terminalPrompt').textContent=nodes[terminal].name+' $';$('terminalOutput').textContent=(logs[terminal]||['Network Lab Shell — help でコマンド一覧']).join('\n');$('terminalOutput').scrollTop=$('terminalOutput').scrollHeight}
+function renderInspector(){
+ if(!selected||$('inspector').hidden)return;
+ const n=nodes[selected];
+ let h='<b>'+esc(n.name)+'</b>';
+ if(n.ip)h+='<p>IP：'+esc(n.ip)+'/'+n.prefix+'<br>MAC：'+esc(n.mac)+(n.gw?'<br>ゲートウェイ：'+esc(n.gw):'')+(n.dnsIP?'<br>DNS：'+esc(n.dnsIP):'')+'</p>';
+ if(n.kind==='router')h+='<p>'+(selected==='fw'?'外部側':'DMZ側')+' IP：'+esc(n.wan||'')+'/'+n.wanPrefix+'</p>';
+ if(n.kind==='sw'){const t=Object.entries(macTable).filter(([k])=>k.startsWith(selected+'|'));h+='<details class="net-table" open><summary>MACアドレステーブル</summary>'+t.map(([k,e])=>'<div>'+esc(k.split('|')[1])+' → '+esc(nodes[e.peer]?.name)+'</div>').join('')+(t.length?'':'未学習')+'</details>'}
+ if(n.kind==='pc'){const t=Object.entries(arp[selected+':eth0']||{});h+='<details class="net-table" open><summary>ARPキャッシュ</summary>'+t.map(([ip,e])=>'<div>'+esc(ip)+' → '+esc(e.mac)+'</div>').join('')+(t.length?'':'未学習')+'<button id="clearArp">ARP表を消去</button></details><button id="autoIp">DHCPで取得</button>'}
+ if(selected==='dns')h+='<p>DNSサービス：'+(n.dnsService.enabled?'稼働':'停止')+'</p><button id="restartDNS">DNSサービス再起動</button>';
+ if(selected==='dhcp')h+='<p>配布：192.168.1.101–200<br>DNS：192.168.11.41</p>';
+ if(selected==='fw')h+='<p>NAPT・SSL-VPN機能（外部経路は構成表示のみ）</p>';
+ if(canShell(selected))h+='<hr><button id="openShell">ターミナルを開く</button>';
+ if(caseId===2&&['router','dmz','file'].includes(selected))h+='<button id="openTraffic">トラフィック調査</button>';
+ $('panel').innerHTML=h;
+ if($('openShell'))$('openShell').onclick=()=>openTerminal(selected);
+ if($('autoIp'))$('autoIp').onclick=()=>{openTerminal(selected);execute(terminal,'dhclient')};
+ if($('clearArp'))$('clearArp').onclick=()=>{openTerminal(selected);execute(terminal,'arp -d')};
+ if($('restartDNS'))$('restartDNS').onclick=()=>{openTerminal('dns');execute('dns','dnsctl restart')};
+ if($('openTraffic'))$('openTraffic').onclick=openTraffic;
+}
+function renderCases(){
+ $('day').textContent='科目B / 場面 '+(caseId+1);
+ $('missionTitle').textContent=caseDefs[caseId].title;$('missionCount').textContent=(caseId+1)+' / 3';$('missionText').textContent=caseDefs[caseId].desc;
+ $('missionFocus').hidden=false;$('missionFocus').textContent='設問を確認';$('missionFocus').onclick=showQuestions;
+ $('stageGrid').innerHTML=caseDefs.map((c,i)=>'<button data-case="'+i+'" data-current="'+(i===caseId)+'"><span class="stage-label">場面 '+(i+1)+'</span><span class="stage-title">'+esc(c.title)+'</span><span class="stage-status">'+(i===caseId?'現在の場面':states[i]?'進行中':'未プレイ')+'</span></button>').join('');
+ $('stageGrid').querySelectorAll('[data-case]').forEach(b=>b.onclick=()=>{$('stageMenu').close();initCase(+b.dataset.case);storyShow()});
+}
+function storyShow(){running=false;single=false;renderPlayback();$('storyTitle').textContent='場面 '+(caseId+1)+'：'+caseDefs[caseId].title;$('storyText').textContent=caseDefs[caseId].desc+' 機器を押すと機器情報、ダブルクリックでターミナルを開けます。設問は「設問・解答」で確認できます。';$('story').showModal()}
+function showQuestions(){running=false;single=false;renderPlayback();$('questionTitle').textContent='場面 '+(caseId+1)+'：'+caseDefs[caseId].title;$('questionContext').textContent=caseDefs[caseId].desc;renderQuestions();$('examQuestions').showModal()}
+function openTraffic(){if(caseId!==2)return;running=false;single=false;renderPlayback();renderTraffic();$('trafficDialog').showModal()}
+function renderAll(){renderCases();fitWorld();renderInspector();renderShell();renderQuestions();renderTraffic();renderObserve();renderPlayback();paint()}
+function playbackEnded(){return trace.length>0&&idx===trace.length-1&&fraction===1}
+function showSequence(show){$('sequencePanel').hidden=!show;sequenceAuto=show;$('sequenceBtn').setAttribute('aria-pressed',String(show));sequenceCount=-1;sequenceStamp='';renderObserve()}
+function buildRows(events){return buildGeneralSequence(events,traceSource,'',pending?.cmd==='dhclient'?'dhcp':pending?.cmd||'traffic')}
+function renderObserve(){
+ if($('sequencePanel').hidden)return;
+ const stamp=[idx,fraction===1,trace.length].join('|');if(stamp===sequenceStamp)return;sequenceStamp=stamp;
+ const list=$('sequenceRows');if(!trace.length){$('sequencePeople').innerHTML='';list.className='seq-empty';list.textContent='ターミナルで通信を実行すると、ここに表示されます。';$('sequenceSummary').textContent='再生・コマ送りと連動';return}
+ $('sequenceTitle').textContent='通信シーケンス図';renderGeneralSequence(list);$('sequenceSummary').textContent=playbackEnded()?outcome?.summary||'完了':'通信の再生と連動 · Broadcastは送信元のLAN内';
+}
+function paint(){
+ const e=trace[idx];if(!e){$('packet').hidden=true;$('fanoutMarkers').innerHTML='';markers=[];markIndex=-1;return}
+ if(markIndex!==idx||markTrace!==trace){markIndex=idx;markTrace=trace;$('fanoutMarkers').innerHTML='';markers=[$('packet')];const count=e.kind==='fanout'?e.branches.length:1;for(let i=1;i<count;i++){const m=document.createElement('button');m.setAttribute('aria-label','通信詳細');m.onclick=inspectPacket;$('fanoutMarkers').append(m);markers.push(m)}
+ const protocol=e.frame?.dhcpType?'DHCP':e.frame?.dnsType?'DNS':e.frame?.type?.startsWith('ARP')?'ARP':'ICMP';
+ for(const m of markers){m.hidden=false;m.dataset.protocol=protocol;m.dataset.kind=e.kind;m.dataset.level=e.level||'info';m.title=e.message}}
+ const hops=e.kind==='fanout'?e.branches:e.kind==='wire'?[{a:e.a,b:e.b}]:[];
+ let max=Math.max(1,...hops.map(p=>cableLength(p.a,p.b)));
+ markers.forEach((m,i)=>{let p=hops[i],pos=p?pointOnCable(p.a,p.b,Math.min(1,fraction*max/Math.max(1,cableLength(p.a,p.b)))):xy(e.node);m.style.left=screenX(pos[0])+'px';m.style.top=screenY(pos[1])+'px'})
+}
+function cableLength(a,b){const p=cableRoute(a,b);return p.slice(1).reduce((n,q,i)=>n+Math.hypot(q[0]-p[i][0],q[1]-p[i][1]),0)}
+function startTrace(t,o,p){trace=t;outcome=o;pending=p;traceSource=p?.id||'file';idx=0;fraction=0;running=trace.length>0;single=false;last=performance.now();seqRows=buildRows(trace);sequenceStamp='';sequenceCount=-1;if(sequenceAuto)showSequence(true);eventState(trace[0]);renderObserve();renderPlayback();paint();if(!trace.length)finish()}
+function finish(){running=false;fraction=1;if(pending){append(pending.id,outcome?.summary||'完了');if(pending.cmd==='dhclient'&&outcome?.ok){nodes[pending.id].ip=outcome.ip;nodes[pending.id].dnsIP=outcome.dnsIP}pending=null}renderDevices();renderInspector();renderObserve();renderPlayback();save()}
+function jump(i,frac=0){idx=Math.max(0,Math.min(trace.length-1,i));fraction=frac;eventState(trace[idx]);renderObserve();renderPlayback();renderInspector();paint()}
+function renderPlayback(){
+ const end=playbackEnded(),avail=trace.length>0;
+ $('pause').disabled=!avail;$('stepPrev').disabled=!avail||idx===0&&fraction===0;$('stepNext').disabled=!avail||end;
+ $('playIcon').dataset.icon=running?'pause':end?'replay':'play';$('pause').dataset.playing=String(running);$('pause').title=running?'一時停止':end?'最初から再生':'再生';$('pause').setAttribute('aria-label',$('pause').title);
+ $('playbackCount').textContent=avail?(idx+1)+' / '+trace.length:'—';$('playbackState').textContent=!avail?'待機中':running?(single?'1コマ再生':'再生中'):end?'完了':'一時停止';$('statusText').textContent=end?outcome?.summary||'完了':trace[idx]?.message||'機器をクリックして調査を始めてください。';
+}
+function tick(t){if(running&&trace.length){if(fraction===1){if(playbackEnded())finish();else jump(idx+1,0)}else{const e=trace[idx];fraction=Math.min(1,fraction+Math.min(80,Math.max(0,t-last))/(e.kind==='decision'?550:1100));if(fraction===1){if(playbackEnded())finish();else if(single){running=false;single=false;renderPlayback()}}}}last=t;paint();renderObserve();requestAnimationFrame(tick)}
+function pausePlayback(){running=false;single=false;renderPlayback()}
+function inspectPacket(){if(!trace[idx])return;pausePlayback();$('fields').textContent=describeEvent(trace[idx])+(trace[idx].frame?.rateMbit!==undefined?'\n模擬通信量：'+trace[idx].frame.rateMbit+' Mbit/s':'');$('inspect').showModal()}
+function showTrace(){pausePlayback();$('traceSummary').textContent=playbackEnded()?outcome?.summary||'完了':'観察中 '+(idx+1)+' / '+trace.length;$('traceList').innerHTML=trace.slice(0,idx+1).map((e,i)=>'<button data-i="'+i+'" data-level="'+esc(e.level||'info')+'">'+(i+1)+'　'+esc(e.message)+'</button>').join('');$('traceFields').textContent=trace[idx]?describeEvent(trace[idx]):'まだ通信がありません';$('traceList').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('traceFields').textContent=describeEvent(trace[+b.dataset.i]);$('traceList').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b))});$('trace').showModal()}
+$('stepPrev').onclick=()=>{if(!trace.length)return;pausePlayback();if(fraction>0&&fraction<1)jump(idx,0);else if(idx>0)jump(idx-1,1);else jump(0,0)};
+$('stepNext').onclick=()=>{if(!trace.length||playbackEnded())return;if(running||fraction===1){if(idx===trace.length-1){finish();return}jump(idx+1,0)}single=true;running=true;last=performance.now();renderPlayback()};
+$('pause').onclick=()=>{if(!trace.length)return;if(running){pausePlayback();return}if(playbackEnded())jump(0,0);else if(fraction===1)jump(idx+1,0);running=true;single=false;last=performance.now();renderPlayback()};
+$('sequenceBtn').hidden=false;$('sequenceBtn').onclick=()=>showSequence($('sequencePanel').hidden);$('sequenceClose').onclick=()=>showSequence(false);
+$('packet').onclick=$('detail').onclick=inspectPacket;$('logBtn').onclick=showTrace;$('inspectClose').onclick=()=>$('inspect').close();$('traceClose').onclick=()=>$('trace').close();
+$('stageSelect').onclick=()=>{pausePlayback();renderCases();$('stageMenu').showModal()};$('stageMenuClose').onclick=()=>$('stageMenu').close();
+$('help').onclick=storyShow;$('storyOK').onclick=()=>$('story').close();$('questionBtn').onclick=showQuestions;$('questionsClose').onclick=()=>$('examQuestions').close();$('trafficBtn').onclick=openTraffic;$('trafficClose').onclick=()=>$('trafficDialog').close();
+$('closePanel').onclick=()=>{selected=null;$('inspector').hidden=true;renderDevices()};
+$('terminalClose').onclick=()=>{$('terminal').hidden=true};$('devices').addEventListener('dblclick',e=>{const b=e.target.closest('[data-node]');if(b&&canShell(b.dataset.node))openTerminal(b.dataset.node)});
+$('terminalForm').onsubmit=e=>{e.preventDefault();const input=$('terminalInput'),cmd=input.value.trim();if(cmd){(terminalHistory[terminal]??=[]).push(cmd);historyCursor=terminalHistory[terminal].length;input.value='';execute(terminal,cmd);save()}input.focus()};
+$('terminalInput').addEventListener('keydown',e=>{if(!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const h=terminalHistory[terminal]||[];historyCursor=Math.max(0,Math.min(h.length,historyCursor+(e.key==='ArrowUp'?-1:1)));$('terminalInput').value=h[historyCursor]||''});
+function dragPanel(head,panel){let d=null;$(head).addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button'))return;const p=$(panel).getBoundingClientRect();d={id:e.pointerId,x:e.clientX,y:e.clientY,left:p.left,top:p.top};$(head).setPointerCapture(e.pointerId);e.preventDefault()});$(head).addEventListener('pointermove',e=>{if(!d||d.id!==e.pointerId)return;const p=$(panel),b=$('board');p.style.right='auto';p.style.bottom='auto';p.style.left=Math.max(0,Math.min(b.clientWidth-p.offsetWidth,d.left+e.clientX-d.x))+'px';p.style.top=Math.max(0,Math.min(b.clientHeight-p.offsetHeight,d.top+e.clientY-d.y))+'px'});for(const type of ['pointerup','pointercancel','lostpointercapture'])$(head).addEventListener(type,()=>{d=null})}
+dragPanel('terminalHead','terminal');dragPanel('sequenceHead','sequencePanel');
+function updateCamera(){clampCamera();$('resetView').disabled=Math.abs(panX)<.1&&Math.abs(panY)<.1;renderDevices();positionInspector();paint()}
+$('map').addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;e.preventDefault();cameraDrag={id:e.pointerId,x:e.clientX,y:e.clientY,px:panX,py:panY};$('map').setPointerCapture(e.pointerId);$('map').classList.add('dragging')});
+$('map').addEventListener('pointermove',e=>{if(!cameraDrag||cameraDrag.id!==e.pointerId)return;panX=cameraDrag.px+(e.clientX-cameraDrag.x)/worldScale;panY=cameraDrag.py+(e.clientY-cameraDrag.y)/worldScale;updateCamera()});
+for(const type of ['pointerup','pointercancel','lostpointercapture'])$('map').addEventListener(type,()=>{cameraDrag=null;$('map').classList.remove('dragging')});
+$('resetView').onclick=()=>{panX=panY=0;updateCamera()};
+$('resetGame').onclick=()=>{if(confirm('この場面だけ初期状態に戻しますか？'))initCase(caseId,true)};
+window.addEventListener('resize',()=>{for(const id of ['terminal','sequencePanel']){const p=$(id);p.style.left='';p.style.right='';p.style.top='';p.style.bottom=''}fitWorld()});
+new ResizeObserver(()=>{document.documentElement.style.setProperty('--dock-height',$('dock').offsetHeight+'px');positionInspector()}).observe($('dock'));
+let restored=false;try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved&&saved.states){states=saved.states;caseId=[0,1,2].includes(saved.caseId)?saved.caseId:0;restored=true}}catch(e){}
+initCase(caseId);requestAnimationFrame(office);requestAnimationFrame(tick);if(!restored)storyShow();
 
 </script></body></html>
