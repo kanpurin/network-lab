@@ -220,12 +220,24 @@ main{width:100%;height:100dvh;max-width:none;margin:0;padding:0;position:relativ
 #sequenceSummary{flex:none;padding:6px 9px;border-top:1px solid #796b80;color:#c5d5d2;overflow-wrap:anywhere}
 #sequenceBtn[aria-pressed="true"]{background:#83efd0}
 @media(max-width:700px),(max-aspect-ratio:5/4){#sequencePanel{right:8px;bottom:calc(var(--dock-height,160px) + 12px);max-height:min(44dvh,350px);width:min(340px,calc(100% - 16px))}}
+/* Multi-party sequences use a single scrolling surface for sticky participants and lifelines. */
+#sequenceRows.seq-general{padding:0;background:none;overflow:auto}
+.seq-grid{min-width:var(--min);background:repeating-linear-gradient(to right,transparent 0,transparent calc(var(--col) / 2 - .5px),#827d92 calc(var(--col) / 2 - .5px),#827d92 calc(var(--col) / 2 + .5px),transparent calc(var(--col) / 2 + .5px),transparent var(--col))}
+.seq-grid-head{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;padding:5px 2px;background:#252439}
+.seq-grid-head>div{padding:5px 2px;text-align:center;background:#39364d;border:1px solid #938e9c;font-size:11px;overflow-wrap:anywhere}
+.seq-grid .seq-row{margin:3px 0;padding:5px 2px}
+.seq-grid .seq-meta{max-width:97%;white-space:normal;overflow-wrap:anywhere}
+.seq-grid .seq-arrow{margin:5px 0 5px var(--left);width:var(--span)}
+.seq-note{background:#39364df5;border:1px solid #665a77;margin:5px 8px;padding:5px 7px;font-size:11px;color:#e9d9b9;overflow-wrap:anywhere}
+.seq-note.seq-current{border-color:#83efd0;background:#40594f;color:#dbffeb}
+.seq-note.seq-failed{border-color:#c87469;color:#ffb4a2}
+.seq-grid .seq-phase{margin-top:8px}
 </style><main>
 <div id="board"><canvas id="map" width="384" height="260" aria-hidden="true"></canvas><div id="devices"></div><button id="packet" hidden aria-label="通信の詳細"></button><div id="fanoutMarkers"></div>
 <header id="hud"><strong>回線係の日誌 <span id="day"></span><span id="saveIndicator" title="このブラウザに進捗を自動保存">自動保存</span></strong><div class="tools"><button id="stageSelect">ステージ選択</button><button id="resetView" disabled>視点を戻す</button><button id="help">操作ガイド</button><button id="readBook">用語集</button><button id="resetGame">最初から</button></div></header>
 <div id="dock"><section id="mission" aria-live="polite"><div class="mission-head"><strong id="missionTitle"></strong><span id="missionCount"></span></div><div id="missionText"></div><button id="missionFocus" hidden></button></section><div id="status" aria-live="polite"><span id="statusText"></span><button id="cancelWire" hidden>配線を中止</button></div><nav><div class="playback" role="group" aria-label="通信の再生操作"><button id="stepPrev" title="前のコマ" aria-label="前のコマ" disabled><span class="transport-icon" data-icon="prev"></span></button><button id="pause" title="再生" aria-label="再生" disabled><span id="playIcon" class="transport-icon" data-icon="play"></span></button><button id="stepNext" title="次のコマ" aria-label="次のコマ" disabled><span class="transport-icon" data-icon="next"></span></button><span id="playbackCount" aria-label="通信イベントの位置">—</span><span id="playbackState">待機中</span></div><button id="detail">通信詳細</button><button id="logBtn">通信ログ</button><button id="sequenceBtn" aria-pressed="false" hidden>シーケンス図</button><button id="advance" hidden>次の日へ ▶</button></nav></div>
 <section id="terminal" aria-label="仮想ターミナル" hidden><header id="terminalHead"><strong id="terminalTitle">ターミナル</strong><button id="terminalClose" aria-label="ターミナルを閉じる">×</button></header><pre id="terminalOutput" role="log" aria-live="polite"></pre><form id="terminalForm"><span id="terminalPrompt"></span><input id="terminalInput" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="シェルコマンド" placeholder="help"><button type="submit">実行 ↵</button></form><div class="termHint">help：コマンド一覧　↑/↓：履歴</div></section>
-<section id="sequencePanel" aria-label="TCPシーケンス図" hidden><header id="sequenceHead"><strong>TCP シーケンス図</strong><button id="sequenceClose" aria-label="シーケンス図を閉じる">×</button></header><div id="sequencePeople"></div><div id="sequenceRows" class="seq-empty"></div><div id="sequenceSummary"></div></section>
+<section id="sequencePanel" aria-label="通信シーケンス図" hidden><header id="sequenceHead"><strong id="sequenceTitle">シーケンス図</strong><button id="sequenceClose" aria-label="シーケンス図を閉じる">×</button></header><div id="sequencePeople"></div><div id="sequenceRows" class="seq-empty"></div><div id="sequenceSummary"></div></section>
 <section id="inspector" aria-label="機器情報" hidden><header><strong>機器情報</strong><button id="closePanel" aria-label="機器情報を閉じる">×</button></header><div id="panel"></div></section>
 </div></main><dialog id="stageMenu" aria-labelledby="stageMenuTitle"><header><h2 id="stageMenuTitle">ステージ選択</h2><button id="stageMenuClose" aria-label="閉じる">×</button></header><p>未プレイのDAYも選択できます。各DAYの進捗は個別に保存します。</p><div id="stageGrid"></div></dialog><dialog id="story"><h2 id="storyTitle"></h2><p id="storyText"></p><button onclick="story.close()">わかった ▶</button></dialog><dialog id="stepHelp"><h2 id="stepTitle"></h2><p id="stepText"></p><button id="stepOK">わかった ▶</button></dialog><dialog id="inspect"><h2>通信詳細</h2><pre id="fields"></pre><button onclick="inspect.close()">閉じる</button></dialog><dialog id="trace"><header><strong>通信ログ</strong><button onclick="document.getElementById('trace').close()">閉じる</button></header><div id="traceSummary"></div><div id="traceList"></div><pre id="traceFields"></pre></dialog><dialog id="book" aria-label="用語集"><header>回線係の用語集<button autofocus onclick="document.getElementById('book').close()">戻る</button></header><div id="scene"></div><details><summary>サブネットマスク</summary><p>IPv4アドレスのどこまでがネットワーク部かを示す値。/16 は先頭16ビット、/24 は先頭24ビットを使う。</p><aside>▶ PCと通信先の先頭2組、次に先頭3組を比べよう。PCの判定はどう変わる？</aside></details>
 <details><summary>IPアドレス</summary><p>ネットワークを越えてパケットを届けるための論理的な住所。</p><aside>▶ 支社サーバは 10.4.2.8。途中のルータを通るときも、この通信の宛先IPは同じ。</aside></details>
@@ -630,7 +642,7 @@ function getGuide(){
  return step;
 }
 function playbackEnded(){return events.length>0&&idx===events.length-1&&progress===1}
-let sequenceAuto=true,sequenceEvents=null,sequenceRows=[],sequenceStamp='',sequenceCount=-1,sequenceDrag=null;
+let sequenceAuto=true,sequenceEvents=null,sequenceRows=[],sequenceStamp='',sequenceCount=-1,sequenceDrag=null; $('sequencePanel').hidden=true;
 function buildSequence(trace,client,server){
  const rows=[],signature=f=>[f.type,f.tcpFlags,f.tcpSeq,f.tcpAck,f.httpMethod||'',f.httpStatus||''].join('|');
  const received=/^(TCP_(SYN_RECEIVED|PORT_CLOSED|SYN_ACK|RST|ESTABLISHED|ACK_RECEIVED|FIN_RECEIVED|FIN_ACK)|HTTP_(REQUEST|RESPONSE))$/;
@@ -650,23 +662,110 @@ function buildSequence(trace,client,server){
  }
  return rows;
 }
+// Build a logical, multi-party view of the events actually emitted by the simulator.
+function buildGeneralSequence(trace,client,server,kind){
+ const rows=[],packets=[];
+ const ipNode=ip=>Object.keys(nodes).find(id=>nodes[id].ip===ip||nodes[id].wan===ip)||('ip:'+ip);
+ const macNode=mac=>Object.keys(nodes).find(id=>nodes[id].mac===mac||nodes[id].wanMac===mac);
+ const sig=f=>f.dhcpType?'dhcp|'+f.dhcpType+'|'+f.xid+'|'+f.srcMAC:f.etherType==='0x0806'?'arp|'+f.type+'|'+f.srcMAC+'|'+f.targetIP:f.dnsType?'dns|'+f.dnsType+'|'+f.dnsID:f.tcpFlags?'tcp|'+f.type+'|'+f.tcpFlags+'|'+f.tcpSeq+'|'+f.tcpAck:'icmp|'+f.icmpType+'|'+f.sequence;
+ const add=(i,e,f,to,label,meta,phase,broadcast=false)=>{
+  const r={start:i,arrival:null,from:e.node,to,frame:f,sig:sig(f),label,meta,phase,broadcast};rows.push(r);packets.push(r);return r;
+ };
+ const find=(f,pred=()=>true)=>[...packets].reverse().find(r=>r.sig===sig(f)&&pred(r));
+ const note=(i,e,phase)=>rows.push({start:i,note:true,label:nodes[e.node]?.name||'端末',meta:e.message,phase,failed:e.level==='error'});
+ const received=(r,i)=>{if(r)r.arrival=i};
+ const dhcpSend=new Set(['DHCP_DISCOVER','DHCP_OFFER','DHCP_REQUEST','DHCP_ACK','DHCP_NAK','DHCP_DECLINE']);
+ const routingNotes=new Set(['VLAN_FILTER','NAPT_OUT','NAPT_IN','ACL_PERMIT','ACL_DENY','TTL_EXPIRED','NO_ROUTE','INVALID_GATEWAY','LINK_DOWN','NO_LINK','ARP_TIMEOUT','DHCP_TIMEOUT','DHCP_BOUND','DHCP_DUPLICATE','DHCP_REJECTED','DNS_CACHE_HIT','DNS_NO_SERVER','DNS_TIMEOUT','DNS_SERVICE_OFF','TIMEOUT','TCP_TIMEOUT','TCP_REFUSED','ICMP_BLOCK','INVALID_SOURCE','INVALID_DEST','LOCAL','DHCP_NO_OFFER','DHCP_DISABLED','DHCP_BROADCAST_DROP','DHCP_WAIT','DHCP_REQUEST_LOST','DHCP_ACK_LOST','ARP_HIT']);
+ for(let i=0;i<trace.length;i++){
+  const e=trace[i],f=e.frame,c=e.code;
+  if(e.kind==='wire'||e.kind==='fanout'){
+   if(f&&(f.dhcpType||f.etherType==='0x0806')){
+    const r=find(f);if(r){const targets=e.kind==='fanout'?e.branches.map(b=>b.b):[e.b];if(targets.some(b=>r.broadcast&&r.to==='@lan'?b!=='sw':b===r.to))received(r,i)}
+   }continue;
+  }
+  if(e.kind!=='decision')continue;
+  if(kind==='tcp'&&day>=8){
+   if(['NAPT_OUT','NAPT_IN','ACL_PERMIT','ACL_DENY','TTL_EXPIRED','NO_ROUTE','ARP_TIMEOUT','LINK_DOWN','TCP_TIMEOUT','TCP_REFUSED'].includes(c))note(i,e,c.startsWith('NAPT')?'アドレス・ポート変換':c.startsWith('ACL')?'アクセス制御':'TCP通信');
+   continue;
+  }
+  if(f?.dhcpType&&dhcpSend.has(c)){
+   const label='DHCP '+f.dhcpType;
+   const opts=[f.requestedIP?'希望 '+f.requestedIP:'',f.yiaddr&&f.yiaddr!=='0.0.0.0'?'割当 '+f.yiaddr:'',f.serverId?'Server ID '+f.serverId:'',f.router?'GW '+f.router:'',f.dnsServer?'DNS '+f.dnsServer:''].filter(Boolean);
+   const target=f.srcPort===67?client:f.serverId?ipNode(f.serverId):'@lan';
+   add(i,e,f,target,label,'Broadcast（同一LAN内） · UDP '+f.srcPort+' → '+f.dstPort+(opts.length?' · '+opts.join(' · '):''),'DHCP（DORA）',true);continue;
+  }
+  if(f?.etherType==='0x0806'&&['ARP_QUERY','ARP_REPLY','DHCP_PROBE','DHCP_CONFLICT'].includes(c)){
+   const broadcast=f.operation===1;
+   add(i,e,f,broadcast?'@lan':macNode(f.dstMAC)||ipNode(f.targetIP),f.type,broadcast?'Broadcast · '+(c==='DHCP_PROBE'?'重複確認 ':'Who has ')+f.targetIP:f.senderIP+' → '+f.srcMAC,c.startsWith('DHCP')?'IP重複確認':'ARP',broadcast);continue;
+  }
+  if(f?.dnsType&&['DNS_QUERY','DNS_RESPONSE','DNS_NXDOMAIN'].includes(c)){
+   if(c!=='DNS_QUERY'){const req=[...packets].reverse().find(r=>r.frame.dnsType==='Query'&&r.frame.dnsID===f.dnsID);received(req,i)}
+   add(i,e,f,ipNode(f.dstIP),f.dnsType==='Query'?'DNS Query (A)':f.rcode==='NXDOMAIN'?'DNS Response · NXDOMAIN':'DNS Response · NOERROR',f.qname+(f.answerIP?' → '+f.answerIP+' · TTL '+f.dnsTTL+'s':'')+' · UDP '+f.srcPort+' → '+f.dstPort,'DNS');continue;
+  }
+  if(f?.dnsType&&['DNS_ANSWER','DNS_NXDOMAIN_RECEIVED','DNS_SERVICE_OFF'].includes(c))received(find(f),i);
+  if(f?.icmpType!==undefined&&!f.tcpFlags){
+   if(c==='ICMP_ERROR')add(i,e,f,ipNode(f.dstIP),f.type,'Type '+f.icmpType+' / Code '+f.code,'ICMP');
+   else if(['ROUTE','NO_ROUTE','INVALID_GATEWAY'].includes(c)&&[0,8].includes(f.icmpType)&&e.node===ipNode(f.srcIP)&&!find(f)){
+    add(i,e,f,f.icmpType===0?client:ipNode(f.dstIP),f.icmpType===8?'ICMP Echo Request':'ICMP Echo Reply','Type '+f.icmpType+' · TTL '+f.ttl+' · Seq '+f.sequence,'ICMP');
+   }
+   if(['ECHO_REQUEST','ECHO_REPLY','ICMP_BLOCK','ERROR_RECEIVED'].includes(c))received(find(f),i);
+  }
+  if(day===1&&['MAC_LEARN','FLOOD','UNICAST','FILTER'].includes(c))note(i,e,'L2スイッチ');
+  else if(c==='FORWARD'&&day>=2)note(i,e,'ルーティング');
+  else if(c==='ROUTE'&&day===7&&e.message.includes('静的経路'))note(i,e,'静的ルーティング');
+  else if(routingNotes.has(c)&&!(c==='DHCP_BROADCAST_DROP'&&day!==3))note(i,e,c.startsWith('DHCP')?'DHCP（DORA）':c.startsWith('ARP')?'ARP':c.startsWith('DNS')?'DNS':c.startsWith('VLAN')?'VLAN':c.startsWith('ACL')?'アクセス制御':c.startsWith('NAPT')?'アドレス・ポート変換':'通信状況');
+ }
+ if(kind==='tcp'&&day>=8){
+  for(const r of buildSequence(trace,client,server)){
+   const f=r.frame;
+   rows.push({...r,to:r.to||ipNode(r.direction==='out'?f.dstIP:f.srcIP),label:f.httpMethod?'HTTP '+f.httpMethod:f.httpStatus?'HTTP '+f.httpStatus+' OK':f.tcpFlags.replaceAll(',',' / '),meta:'Seq='+f.tcpSeq+' Ack='+f.tcpAck+(f.payloadLength?' Len='+f.payloadLength:'')});
+  }
+  rows.sort((a,b)=>a.start-b.start);
+ }
+ return rows;
+}
+function renderGeneralSequence(list){
+ const visible=sequenceRows.filter(r=>r.start<=idx),all=sequenceRows.filter(r=>!r.note),ids=[...new Set([source,...all.flatMap(r=>[r.from,r.to])].filter(Boolean))];
+ const n=Math.max(2,ids.length);while(ids.length<n)ids.push('@empty');
+ const name=id=>id==='@lan'?'同一LAN':id==='@empty'?'—':id.startsWith('ip:')?id.slice(3):nodes[id]?.name||id;
+ $('sequencePeople').innerHTML='';$('sequencePeople').style.display='none';
+ list.className=visible.length?'seq-general':'seq-empty';
+ if(!visible.length){list.textContent='通信イベントを待っています。';return}
+ const seen=new Set([source,...visible.filter(r=>!r.note).flatMap(r=>[r.from,r.to])]);
+ const oldScroll=list.scrollTop,oldLeft=list.scrollLeft;
+ let phase='';
+ const body=visible.map((r,i)=>{
+  const current=i===visible.length-1&&!playbackEnded();
+  const phaseHead=r.phase!==phase?'<div class="seq-phase">'+esc(r.phase)+'</div>':'';phase=r.phase;
+  if(r.note)return phaseHead+'<div class="seq-note '+(current?'seq-current ':'')+(r.failed?'seq-failed':'')+'"><strong>'+esc(r.label)+'</strong>：'+esc(r.meta)+'</div>';
+  const a=ids.indexOf(r.from),b=ids.indexOf(r.to),arrived=r.arrival!==null&&(r.arrival<idx||r.arrival===idx&&progress===1);
+  const failed=!arrived&&playbackEnded(),status=arrived?(r.broadcast&&r.to==='@lan'?'LAN配信済':'受信済'):failed?'未到達':'処理中';
+  return phaseHead+'<div class="seq-row '+(a>b?'seq-in ':'')+(current?'seq-current ':'')+(failed?'seq-failed ':!arrived?'seq-pending ':'')+'"><span class="seq-label">'+esc(r.label)+'</span><div class="seq-arrow" style="--left:'+((Math.min(a,b)+.5)/n*100)+'%;--span:'+(Math.max(.12,Math.abs(a-b))/n*100)+'%"></div><span class="seq-meta">'+esc(r.meta)+' · '+status+'</span></div>';
+ }).join('');
+ list.innerHTML='<div class="seq-grid" style="--n:'+n+';--col:'+100/n+'%;--min:'+Math.max(220,n*78)+'px"><div class="seq-grid-head">'+ids.map(id=>'<div>'+esc(seen.has(id)?name(id):'—')+'</div>').join('')+'</div>'+body+'</div>';
+ list.scrollLeft=oldLeft;
+ if(visible.length!==sequenceCount){list.scrollTop=list.scrollHeight;sequenceCount=visible.length}else list.scrollTop=oldScroll;
+}
 function showSequence(show){
  $('sequencePanel').hidden=!show;sequenceAuto=show;sequenceStamp='';sequenceCount=-1;
  $('sequenceBtn').setAttribute('aria-pressed',String(show));renderSequence();
 }
 function renderSequence(){
- $('sequenceBtn').hidden=day<5;
- if(day<5||$('sequencePanel').hidden)return;
+ $('sequenceBtn').hidden=false;
+ if($('sequencePanel').hidden)return;
  if(events!==sequenceEvents){
-  sequenceEvents=events;sequenceRows=traceKind==='tcp'?buildSequence(events,source,destination):[];sequenceStamp='';sequenceCount=-1;
+  sequenceEvents=events;sequenceRows=traceKind==='tcp'&&day<8?buildSequence(events,source,destination):buildGeneralSequence(events,source,destination,traceKind);sequenceStamp='';sequenceCount=-1;
  }
- const usable=traceKind==='tcp'&&tracePlayable&&events.length;
+ const usable=tracePlayable&&events.length;const general=traceKind!=='tcp'||day>=8;
  const stamp=[usable,idx,progress===1,source,destination,day].join('|');
  if(sequenceStamp===stamp)return;sequenceStamp=stamp;
  const list=$('sequenceRows');
+ $('sequenceTitle').textContent=usable?({tcp:'TCP',dhcp:'DHCP',dns:'DNS',dnsPing:'DNS・ICMP',ping:'ARP・ICMP'}[traceKind]||'通信')+' シーケンス図':'通信シーケンス図';
  if(!usable){
-  $('sequencePeople').innerHTML='';list.className='seq-empty';list.textContent='PCのターミナルから curl を実行すると、TCPのやり取りがここに表示されます。';$('sequenceSummary').textContent='送信先までのやり取りを表示（中継機器は省略）';return;
+  $('sequencePeople').innerHTML='';list.className='seq-empty';list.textContent='ターミナルで通信を実行すると、ここにシーケンスが表示されます。';$('sequenceSummary').textContent='再生・コマ送りと連動';return;
  }
+ if(general){renderGeneralSequence(list);$('sequenceSummary').textContent=playbackEnded()?traceResult.summary:'通信の再生と連動 · Broadcastは送信元のLAN内';return}
+ $('sequencePeople').style.display='';
  const first=sequenceRows[0]?.frame,endpoint=(id,ip,port,label)=>'<div><strong>'+esc(nodes[id]?.name||label)+'</strong><small>'+esc(ip||'—')+(port?':'+port:'')+'</small></div>';
  $('sequencePeople').innerHTML=endpoint(source,first?.srcIP||nodes[source]?.ip,first?.srcPort,'クライアント')+endpoint(destination,first?.dstIP||nodes[destination]?.ip,first?.dstPort,'宛先');
  const visible=sequenceRows.filter(r=>r.start<=idx);let phase='';
@@ -1389,25 +1488,25 @@ function startPing(a,b,target,ttl){
  traceKind='ping';singleStep=false;tracePassedBefore=new Set(passed);traceLabBefore=new Set(labPassed);const sim=simulateNetwork({nodes,edges,down:[...downLinks],ports:routerPorts,ports2:routerPorts2,switchPorts,natTable,arp:netCache,macTable:nodes.sw.table,dnsCache,source:a,destination:b,target,ttl});
  events=sim.events;traceResult=sim.outcome;idx=0;progress=0;source=a;destination=b;result=!!b&&sim.outcome.ok&&sim.outcome.responder===b&&(target===nodes[b].ip||isRouterId(b)&&target===nodes[b].wan);
  tracePlayable=events.length>0;running=tracePlayable;last=performance.now();$('packet').hidden=!events.length;
- if(running){applyEvent(events[0]);renderPacketPosition()}else status(sim.outcome.summary);return true;
+ if(sequenceAuto)showSequence(true);if(running){applyEvent(events[0]);renderPacketPosition()}else status(sim.outcome.summary);return true;
 }
 function startDHCP(a){
  if(running||day<3||!canTerminal(a))return false;
  for(const key of [...passed])if(key.startsWith(a+'>')||key.endsWith('>'+a))passed.delete(key);
  traceKind='dhcp';singleStep=false;tracePassedBefore=new Set(passed);traceLabBefore=new Set(labPassed);const sim=simulateNetwork({mode:'dhcp',nodes,edges,down:[...downLinks],ports:routerPorts,ports2:routerPorts2,switchPorts,natTable,arp:netCache,macTable:nodes.sw.table,dnsCache,source:a,leases:dhcpLeases,xid:Math.floor(Math.random()*0x100000000)});
- events=sim.events;traceResult=sim.outcome;idx=0;progress=0;source=a;destination='';result=false;tracePlayable=events.length>0;running=tracePlayable;last=performance.now();if(running){applyEvent(events[0]);renderPacketPosition()}return true;
+ events=sim.events;traceResult=sim.outcome;idx=0;progress=0;source=a;destination='';result=false;tracePlayable=events.length>0;running=tracePlayable;last=performance.now();if(sequenceAuto)showSequence(true);if(running){applyEvent(events[0]);renderPacketPosition()}return true;
 }
 function startTCP(a,target,port){
  if(running||day<5||!canTerminal(a))return false;
  traceKind='tcp';singleStep=false;tracePassedBefore=new Set(passed);traceLabBefore=new Set(labPassed);
  const sim=simulateNetwork({mode:'tcp',nodes,edges,down:[...downLinks],ports:routerPorts,ports2:routerPorts2,switchPorts,natTable,arp:netCache,macTable:nodes.sw.table,dnsCache,source:a,target:target.ip,destination:target.id,tcpPort:port});
- events=sim.events;traceResult=sim.outcome;idx=0;progress=0;source=a;destination=target.id;result=false;tracePlayable=events.length>0;running=tracePlayable;last=performance.now();if(day===5&&sequenceAuto)showSequence(true);if(running){applyEvent(events[0]);renderPacketPosition()}return true;
+ events=sim.events;traceResult=sim.outcome;idx=0;progress=0;source=a;destination=target.id;result=false;tracePlayable=events.length>0;running=tracePlayable;last=performance.now();if(sequenceAuto)showSequence(true);if(running){applyEvent(events[0]);renderPacketPosition()}return true;
 }
 function startDNS(a,q,ping=false,ttl=64){
  if(running||day<4||!canTerminal(a))return false;
  traceKind=ping?'dnsPing':'dns';singleStep=false;tracePassedBefore=new Set(passed);traceLabBefore=new Set(labPassed);
  const sim=simulateNetwork({mode:traceKind,nodes,edges,down:[...downLinks],ports:routerPorts,ports2:routerPorts2,switchPorts,natTable,arp:netCache,macTable:nodes.sw.table,dnsCache,source:a,qname:q,dnsID:Math.floor(Math.random()*65536),ttl});
- events=sim.events;traceResult=sim.outcome;idx=0;progress=0;source=a;destination=ping&&sim.outcome.responder||'';result=false;tracePlayable=events.length>0;running=tracePlayable;last=performance.now();if(running){applyEvent(events[0]);renderPacketPosition()}return true;
+ events=sim.events;traceResult=sim.outcome;idx=0;progress=0;source=a;destination=ping&&sim.outcome.responder||'';result=false;tracePlayable=events.length>0;running=tracePlayable;last=performance.now();if(sequenceAuto)showSequence(true);if(running){applyEvent(events[0]);renderPacketPosition()}return true;
 }
 function stageWin(){if(day>=5)return labSteps().every(s=>s.done);return day===0?passed.has('pc>printer'):day===1?passed.has('pc>printer')&&passed.has('pc2>printer'):day===2?passed.has('pc>server'):day===3?nodes.pc3.lease&&nodes.pc4.lease&&passed.has('pc3>printer')&&passed.has('pc4>server'):['pc3>dns','dns>pc3','dns>pc4','pc4>dns'].every(k=>passed.has(k))&&nodes.pc4.lease?.dns===nodes.dns.ip&&nodes.dns.dnsService.enabled}
 function finish(){
