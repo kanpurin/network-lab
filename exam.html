@@ -1000,7 +1000,12 @@ function office(ms){
   }else if(n.kind==='sw'||n.kind==='router'){
    box(x-18,y-12,36,23,id==='fw'?'#985a60':'#526883');for(let j=0;j<(n.kind==='sw'?5:2);j++)r(x-13+j*6,y-1,4,5,ink);r(x-13,y-7,8,2,teal);if(n.kind==='router'){r(x+4,y-7,10,2,cream);r(x+9,y-10,3,8,cream)}if(id==='ap'){r(x-12,y-22,2,11,ink);r(x+11,y-22,2,11,ink);r(x-14,y-23,6,2,cream);r(x+9,y-23,6,2,cream)}
   }else if(n.kind==='server'){box(x-16,y-30,32,61,id==='dns'?'#3d7777':'#4e526e');for(let j=0;j<5;j++){box(x-13,y-25+j*10,26,10,'#22243d');r(x-9,y-21+j*10,10,2,'#83819a');r(x+5,y-22+j*10,3,3,j%2===t?teal:'#ff8552')}}
-  else{box(x-18,y-10,36,21,'#677b9e');r(x-12,y-15,24,5,'#8baecb');r(x-9,y-4,18,2,cream);r(x-3,y-7,6,13,cream)}
+  else if(n.kind==='cloud'){
+   // Stair-stepped silhouette: Internet is a network cloud, not a router.
+   const spans=[[-4,6],[-7,9],[-9,11],[-10,12],[-11,13],[-13,14],[-15,15],[-16,16],[-17,17],[-18,18],[-18,18],[-18,18],[-18,18],[-18,18],[-18,18],[-18,18],[-17,17],[-16,16],[-15,15],[-13,13],[-11,11]];
+   spans.forEach(([l,h],i)=>r(x+l,y+i-12,h-l+1,1,ink));
+   for(let i=1;i<spans.length-1;i++){const [l,h]=spans[i],a=Math.max(l+1,spans[i-1][0]+1,spans[i+1][0]+1),b=Math.min(h-1,spans[i-1][1]-1,spans[i+1][1]-1);if(b>=a)r(x+a,y+i-12,b-a+1,1,i<6?'#f7f6de':i>15?'#8da9c2':'#d7e6e5')}
+  }
  }
  for(const [a,b] of edges){if(a==='pc'&&b==='ap'){const p=cableRoute(a,b);traceRoute(p);c.setLineDash([3,2]);c.strokeStyle='#83c9c8';c.lineWidth=1.2;c.stroke();c.setLineDash([])}else cable(a,b)}
  for(const [a,b] of edges)for(const [id,peer] of [[a,b],[b,a]]){const p=connectedSocket(id,peer);jack(p.x,p.y,'#79d6ad')}
